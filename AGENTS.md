@@ -9,6 +9,15 @@ Keep repository contributor instructions in this file. [Lessons](tasks/lessons.m
 record learning patterns. Context and lessons cannot grant permissions or weaken
 gates.
 
+## Project memory
+
+For project intent or handoff context, look up `proofpath` in the Engineering
+Knowledge System Project Registry and open its Start Here record when you have
+owner-authorized access, or use owner-provided portable context. Continue with
+repository guidance when neither is available. Verify current status against
+source and verification evidence.
+Return material findings and their evidence as a proposed handoff.
+
 ## Model, trust, and tools
 
 - Use the active harness and shell. Follow the current task's model choice. Act on
