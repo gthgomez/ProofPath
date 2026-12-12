@@ -76,6 +76,60 @@ async function waitForText(page, text, timeout = 60000) {
   throw new Error(`Text "${text}" did not appear. Tail=${body.slice(-2000)}`);
 }
 
+async function checkNavigation(browser) {
+  const context = await browser.newContext({ hasTouch: true, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    await page.goto(BASE);
+    await page.getByRole("button", { name: /Open dashboard/ }).first().tap();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1") || "{}").profile?.onboardingCompletedAt);
+    await page.goto(BASE + "/path");
+    const trigger = page.getByRole("button", { name: /^Placement:/ }).first();
+    const dialog = page.getByRole("dialog", { name: "Placement test" });
+    const boxInView = async (locator, width, height) => {
+      const box = await locator.boundingBox();
+      if (!box || box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) {
+        throw new Error(`Unreachable before interaction at ${width}x${height}: ${JSON.stringify(box)}`);
+      }
+    };
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
+      await page.setViewportSize({ width, height });
+      await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await trigger.focus();
+      await trigger.press("Enter");
+      const title = dialog.getByRole("heading").first();
+      await title.waitFor();
+      await page.waitForFunction(() => document.activeElement?.matches('[role=dialog] h1, [role=dialog] [role=heading]'));
+      // The answer must be visible before Playwright has a chance to scroll to it.
+      await boxInView(title, width, height);
+      await boxInView(dialog.getByRole("button", { name: "Cancel Test" }), width, height);
+      await boxInView(dialog.getByRole("button").nth(1), width, height);
+      await page.keyboard.press("Tab");
+      if (!(await dialog.evaluate(el => el.contains(document.activeElement)))) throw new Error("Focus escaped placement");
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+    }
+    await page.goto(BASE + "/lesson/" + LESSON_ID);
+    await page.getByRole("button", { name: "Code Lab step" }).click();
+    const editor = page.getByLabel("python code editor");
+    for (const value of ["pri", "zxyq"]) {
+      for (const key of ["Tab", "Shift+Tab", "Escape"]) {
+        await editor.fill("");
+        await editor.pressSequentially(value);
+        await page.keyboard.press(key);
+        if (key === "Escape") await page.keyboard.press("Tab");
+        if (await editor.inputValue() !== value || await editor.evaluate(el => document.activeElement === el)) {
+          throw new Error(`${key} changed code or trapped focus`);
+        }
+      }
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -89,6 +143,8 @@ async function main() {
 
   const results = {};
   try {
+    await checkNavigation(browser);
+    results.navigation = "Placement in view and keyboard traversal safe";
     // 1. Empty storage -> onboarding.
     await page.goto(BASE, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Choose your career path");
