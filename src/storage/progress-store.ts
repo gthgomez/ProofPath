@@ -19,7 +19,7 @@ import type {
   WeeklyReportSnapshot
 } from "@/domain/types";
 
-const DATABASE_VERSION = 11;
+const DATABASE_VERSION = 12;
 const PROGRESS_ROW_ID = "default";
 
 type TransactionalSQLiteDatabase = SQLiteDatabase & {
@@ -27,6 +27,7 @@ type TransactionalSQLiteDatabase = SQLiteDatabase & {
 };
 
 interface ProgressMetadataRow {
+  restore_transaction_id: string | null;
   updated_at: string;
 }
 
@@ -57,6 +58,7 @@ interface MissionPhaseRow {
 }
 
 interface QuizAttemptRow {
+  imported_at: string | null;
   id: string;
   quiz_id: string;
   selected_choice_indexes: string;
@@ -66,6 +68,7 @@ interface QuizAttemptRow {
 }
 
 interface CodeRunAttemptRow {
+  imported_at: string | null;
   id: string;
   lesson_id: string;
   language: CodeRunAttempt["language"];
@@ -86,6 +89,7 @@ interface CodeRunAttemptRow {
 }
 
 interface EvidenceRow {
+  imported_at: string | null;
   id: string;
   type: EvidenceType;
   title: string;
@@ -1019,15 +1023,16 @@ async function saveQuizAttempts(db: SQLiteDatabase, quizAttempts: QuizAttempt[])
   for (const [index, attempt] of quizAttempts.entries()) {
     await db.runAsync(
       `INSERT INTO quiz_attempts (
-        id, quiz_id, selected_choice_indexes, score, passed, attempted_at, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        id, quiz_id, selected_choice_indexes, score, passed, attempted_at, sort_order, imported_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       attempt.id,
       attempt.quizId,
       JSON.stringify(attempt.selectedChoiceIndexes),
       attempt.score,
       attempt.passed ? 1 : 0,
       attempt.attemptedAt,
-      index
+      index,
+      attempt.importedAt ?? null
     );
   }
 }
@@ -1037,8 +1042,8 @@ async function saveCodeRunAttempts(db: SQLiteDatabase, codeRunAttempts: CodeRunA
     await db.runAsync(
       `INSERT INTO code_run_attempts (
         id, lesson_id, language, run_mode, command, code_snapshot, stdout, stderr, passed, score, runtime_ms,
-        test_results_json, hidden_check_summary_json, diagnostics_json, terminal_transcript_json, sandbox_disclosure_version, created_at, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        test_results_json, hidden_check_summary_json, diagnostics_json, terminal_transcript_json, sandbox_disclosure_version, created_at, sort_order, imported_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       attempt.id,
       attempt.lessonId,
       attempt.language,
@@ -1056,7 +1061,8 @@ async function saveCodeRunAttempts(db: SQLiteDatabase, codeRunAttempts: CodeRunA
       JSON.stringify(attempt.terminalTranscript),
       typeof attempt.sandboxDisclosureVersion === "number" ? attempt.sandboxDisclosureVersion : null,
       attempt.createdAt,
-      index
+      index,
+      attempt.importedAt ?? null
     );
   }
 }
@@ -1066,8 +1072,8 @@ async function saveEvidenceItems(db: SQLiteDatabase, evidenceItems: EvidenceItem
     await db.runAsync(
       `INSERT INTO evidence_items (
         id, type, title, body, linked_project_mission_id, linked_lesson_id, uri, repo_url, commit_hash,
-        test_status, artifact_uri, readme_status, deployment_url, verifier_output, reflection, proof_artifact_json, trust, created_at, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        test_status, artifact_uri, readme_status, deployment_url, verifier_output, reflection, proof_artifact_json, trust, created_at, sort_order, imported_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       item.id,
       item.type,
       item.title,
@@ -1091,7 +1097,8 @@ async function saveEvidenceItems(db: SQLiteDatabase, evidenceItems: EvidenceItem
         verifierOutput: item.verifierOutput
       }),
       item.createdAt,
-      index
+      index,
+      item.importedAt ?? null
     );
 
     for (const [skillIndex, skillId] of item.linkedSkillIds.entries()) {
@@ -1193,9 +1200,10 @@ async function saveNormalizedProgress(db: SQLiteDatabase, progress: UserProgress
     await deleteUserProgressRows(transactionDb);
 
     await transactionDb.runAsync(
-      "INSERT INTO progress_metadata (id, updated_at) VALUES (?, ?)",
+      "INSERT INTO progress_metadata (id, updated_at, restore_transaction_id) VALUES (?, ?, ?)",
       PROGRESS_ROW_ID,
-      parsedProgress.updatedAt
+      parsedProgress.updatedAt,
+      parsedProgress.restoreTransactionId ?? null
     );
     await transactionDb.runAsync(
       `INSERT INTO user_profile (
@@ -1249,7 +1257,7 @@ function groupValuesByReport(rows: WeeklyReportListRow[]): Map<string, string[]>
 
 async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress | null> {
   const metadata = await db.getFirstAsync<ProgressMetadataRow>(
-    "SELECT updated_at FROM progress_metadata WHERE id = ?",
+    "SELECT updated_at, restore_transaction_id FROM progress_metadata WHERE id = ?",
     PROGRESS_ROW_ID
   );
   const profile = await db.getFirstAsync<UserProfileRow>(
@@ -1290,17 +1298,17 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
     "SELECT task_id AS entity_id FROM completed_weekly_plan_tasks ORDER BY sort_order ASC"
   );
   const quizAttemptRows = await db.getAllAsync<QuizAttemptRow>(
-    `SELECT id, quiz_id, selected_choice_indexes, score, passed, attempted_at
+    `SELECT id, quiz_id, selected_choice_indexes, score, passed, attempted_at, imported_at
      FROM quiz_attempts ORDER BY sort_order ASC`
   );
   const codeRunAttemptRows = await db.getAllAsync<CodeRunAttemptRow>(
     `SELECT id, lesson_id, language, run_mode, command, code_snapshot, stdout, stderr, passed, score, runtime_ms,
-      test_results_json, hidden_check_summary_json, diagnostics_json, terminal_transcript_json, sandbox_disclosure_version, created_at
+      test_results_json, hidden_check_summary_json, diagnostics_json, terminal_transcript_json, sandbox_disclosure_version, created_at, imported_at
      FROM code_run_attempts ORDER BY sort_order ASC`
   );
   const evidenceRows = await db.getAllAsync<EvidenceRow>(
     `SELECT id, type, title, body, linked_project_mission_id, linked_lesson_id, uri, repo_url, commit_hash,
-      test_status, artifact_uri, readme_status, deployment_url, verifier_output, reflection, proof_artifact_json, trust, created_at
+      test_status, artifact_uri, readme_status, deployment_url, verifier_output, reflection, proof_artifact_json, trust, created_at, imported_at
      FROM evidence_items ORDER BY sort_order ASC`
   );
   const evidenceSkillRows = await db.getAllAsync<EvidenceSkillLinkRow>(
@@ -1359,6 +1367,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
     completedProjectMissionDeliverableIds: completedMissionDeliverableRows.map((row) => `${row.mission_id}:${row.deliverable_index}`),
     completedProjectMissionPhaseIds: completedMissionPhaseRows.map((row) => `${row.mission_id}:${row.phase_id}`),
     evidenceItems: evidenceRows.map((row) => ({
+      ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       type: row.type,
       title: row.title,
@@ -1382,6 +1391,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       createdAt: row.created_at
     })),
     quizAttempts: quizAttemptRows.map((row) => ({
+      ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       quizId: row.quiz_id,
       selectedChoiceIndexes: JSON.parse(row.selected_choice_indexes) as number[],
@@ -1390,6 +1400,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       attemptedAt: row.attempted_at
     })),
     codeRunAttempts: codeRunAttemptRows.map((row) => ({
+      ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       lessonId: row.lesson_id,
       language: row.language,
@@ -1452,6 +1463,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       projectGaps: projectGapRows.get(row.id) ?? [],
       portfolioMarkdown: optionalString(row.portfolio_markdown)
     })),
+    ...(metadata.restore_transaction_id ? { restoreTransactionId: metadata.restore_transaction_id } : {}),
     updatedAt: metadata.updated_at
   }));
 }
@@ -1470,6 +1482,15 @@ export async function prepareProgressDbSchema(db: SQLiteDatabase): Promise<void>
 }
 
 export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<void> {
+  // Add nullable columns after the legacy database copy. Its strict schema
+  // comparison must still recognize the old table layouts on a fresh install.
+  for (const table of ["progress_metadata", "quiz_attempts", "code_run_attempts", "evidence_items"]) {
+    const column = table === "progress_metadata" ? "restore_transaction_id" : "imported_at";
+    const columns = await db.getAllAsync<TableInfoRow>(`PRAGMA table_info(${table})`);
+    if (!columns.some((entry) => entry.name === column)) {
+      await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT;`);
+    }
+  }
   const versionRow = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
   const currentVersion = versionRow?.user_version ?? 0;
 
@@ -1479,6 +1500,34 @@ export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<voi
     if (!normalizedProgressExists) {
       const legacyProgress = await loadLegacyProgress(db);
       await saveNormalizedProgress(db, legacyProgress ?? createInitialProgress());
+    } else if (currentVersion === 11) {
+      // Version 11 kept these fields only in the same-transaction JSON mirror.
+      // Recover metadata for the exact stored snapshot without replacing rows.
+      const mirror = await loadLegacyProgress(db);
+      const metadata = await db.getFirstAsync<ProgressMetadataRow>(
+        "SELECT updated_at, restore_transaction_id FROM progress_metadata WHERE id = ?", PROGRESS_ROW_ID
+      );
+      if (mirror && mirror.updatedAt === metadata?.updated_at) {
+        await withStorageTransaction(db, async (tx) => {
+          if (mirror.restoreTransactionId) {
+            await tx.runAsync(
+              "UPDATE progress_metadata SET restore_transaction_id = ? WHERE id = ? AND restore_transaction_id IS NULL",
+              mirror.restoreTransactionId, PROGRESS_ROW_ID
+            );
+          }
+          for (const [table, rows] of [
+            ["quiz_attempts", mirror.quizAttempts],
+            ["code_run_attempts", mirror.codeRunAttempts],
+            ["evidence_items", mirror.evidenceItems]
+          ] as const) {
+            for (const row of rows) {
+              if (row.importedAt) {
+                await tx.runAsync(`UPDATE ${table} SET imported_at = ? WHERE id = ? AND imported_at IS NULL`, row.importedAt, row.id);
+              }
+            }
+          }
+        });
+      }
     }
 
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

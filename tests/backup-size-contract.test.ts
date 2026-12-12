@@ -98,3 +98,18 @@ describe("backup export/import size contract", () => {
     expect(parseProgressBackup(json, NOW).error).toBeUndefined();
   });
 });
+
+it("enforces draft count and individual character ceilings on export", () => {
+  const drafts = Object.fromEntries(Array.from({ length: 4999 }, (_, i) =>
+    [`draft-${i}`, { status: "reset" as const }]));
+  const backup = createProgressBackup(createInitialProgress(NOW), {
+    ...drafts,
+    "last-lesson": { status: "draft", code: "x".repeat(200_000) }
+  }, NOW);
+  expect(Object.keys(parseProgressBackup(serializeProgressBackup(backup), NOW).backup!.drafts)).toHaveLength(5000);
+  backup.drafts["last-lesson"] = { status: "draft", code: "x".repeat(200_001) };
+  expect(() => serializeProgressBackup(backup)).toThrow(/oversized editor draft.*last-lesson/);
+  backup.drafts["last-lesson"] = { status: "reset" };
+  backup.drafts.extra = { status: "reset" };
+  expect(() => serializeProgressBackup(backup)).toThrow(/too many editor drafts/);
+});

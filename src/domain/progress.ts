@@ -428,6 +428,12 @@ export function setLessonMiniProjectCompletion(progress: UserProgress, lessonId:
 
 export function recordCodeRunAttempt(progress: UserProgress, attempt: CodeRunAttempt, now = new Date().toISOString()): UserProgress {
   const normalizedAttempt = normalizeCodeRunAttempt(attempt);
+  if (normalizedAttempt.importedAt) {
+    return withTimestamp({
+      ...progress,
+      codeRunAttempts: [normalizedAttempt, ...progress.codeRunAttempts].slice(0, 250)
+    }, now);
+  }
   const proofArtifact = createProofArtifactFromAttempt(normalizedAttempt);
   const proofEvidence = proofArtifact ? createEvidenceItemFromProof(proofArtifact, now) : null;
 
@@ -668,16 +674,20 @@ export function isWeeklyTaskComplete(task: WeeklyPlanTask, progress: UserProgres
   return progress.weeklyReports.length > 0;
 }
 
+/** Historical passes observed here. A draft still needs an exact snapshot match. */
+export function getLocallyCheckedLessonIds(progress: UserProgress): string[] {
+  return uniqueValues(progress.codeRunAttempts
+    .filter((attempt) => !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
+    .map((attempt) => attempt.lessonId));
+}
+
 function deriveCompletedLessonMiniProjectIds(progress: UserProgress): string[] {
-  const fromHistory = progress.codeRunAttempts
-    .filter((attempt) => (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
-    .map((attempt) => attempt.lessonId);
-  return uniqueValues([...getDurableLessonMiniProjectIds(progress), ...fromHistory]);
+  return uniqueValues([...getDurableLessonMiniProjectIds(progress), ...getLocallyCheckedLessonIds(progress)]);
 }
 
 function deriveCompletedQuizIds(progress: UserProgress): string[] {
   const fromHistory = progress.quizAttempts
-    .filter((attempt) => attempt.passed)
+    .filter((attempt) => !attempt.importedAt && attempt.passed)
     .map((attempt) => attempt.quizId);
   return uniqueValues([...getDurableQuizIds(progress), ...fromHistory]);
 }
