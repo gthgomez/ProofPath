@@ -8,13 +8,13 @@ import { shuffleQuizChoices, workshop } from "../python/shared";
 const aiBoundaryPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "const mobileConfig = {\n  apiBaseUrl: 'https://example.test/api',\n  providerApiKey: 'sk-live-demo',\n  trackId: 'path-software-foundations'\n};",
+    starterCode: "const mobileConfig = {\n  apiBaseUrl: 'https://example.test/api',\n  providerApiKey: 'sk-live-demo',\n  trackId: 'path-software-foundations'\n};\nconsole.log('Shipped field names', Object.keys(mobileConfig));",
     expectedOutput: "providerApiKey must move behind the server boundary; apiBaseUrl and trackId may be public.",
     checkYourAnswer: "Ask whether the value would let someone spend money or impersonate the app. If yes, it is not public config."
   },
   {
     tier: "transfer",
-    starterCode: "serverRoute('/api/mentor-plan'):\n- validates the learner goal\n- calls the model provider\n- returns a plan\n\nMissing: rate limit and audit log",
+    starterCode: "const route = ['validate','generate','respond'];\nconst required = ['validate','rateLimit','generate','audit','respond'];\nconsole.log('Missing steps', required.filter(step => !route.includes(step)));",
     expectedOutput: "Add server-side rate limiting and an audit record before returning the plan.",
     checkYourAnswer: "Secrets are not the only boundary concern. Abuse controls and reviewable logs belong with the privileged call."
   }
@@ -35,7 +35,7 @@ const aiRetrievalPracticeReps: LessonPracticeBlock[] = [
   },
   {
     tier: "transfer",
-    starterCode: "const notes = [{ id: 'n1', text: 'SQLite stores progress locally.' }, { id: 'n2', text: 'Secrets stay server-side.' }];\nconst retrievedIds = ['n2'];",
+    starterCode: "const notes = [{ id: 'n1', text: 'SQLite stores progress locally.' }, { id: 'n2', text: 'Secrets stay server-side.' }];\nconst retrievedIds = ['n2'];\nconsole.log(notes.filter(note => retrievedIds.includes(note.id)));",
     expectedOutput: "An answer about secrets may cite n2, but an answer about SQLite should not pretend n2 supports it.",
     checkYourAnswer: "This rep practices topic fit. Grounding is not just citation format; the cited note must support the claim."
   }
@@ -73,7 +73,7 @@ export const aiAppsLessons: Lesson[] = [
           testingFocus: "You will test the design by labeling which values are public, which are private, and where verification or logging happens."
         },
         {
-          starterCode: "Mobile app -> /api/mentor-plan -> AI provider\n\nPublic on phone:\n- user goal\n- selected track id\n\nPrivate on server:\n- provider API key\n- rate limits\n- audit logs",
+          starterCode: "const phone = ['goal','trackId'];\nconst server = ['providerKey','auditLog','rateLimit'];\nconsole.log('Shared fields', phone.filter(field => server.includes(field)));",
           expectedOutput: "The phone never contains provider secrets, and the server owns the privileged AI call plus logging.",
           checkYourAnswer: "If a value would let someone spend money, impersonate the app, or bypass checks, it belongs behind the server boundary."
         },

@@ -87,7 +87,7 @@ var tsLibs = null;
 var buffers = null;
 
 function normalizeOutput(value) {
-  if (value === undefined || value === null) return "";
+  if (value === undefined || value === null) return String(value);
   if (typeof value === "string") return value;
   return JSON.stringify(value);
 }

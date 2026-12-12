@@ -207,7 +207,7 @@ async function importRuntimeModule(specifier: string): Promise<unknown> {
 
 function normalizeOutput(value: unknown): string {
   if (value === undefined || value === null) {
-    return "";
+    return String(value);
   }
 
   if (typeof value === "string") {
@@ -345,7 +345,7 @@ export function formatSandboxTimeoutFeedback(language: RunnerLanguage, timeoutMs
 export function createJavaScriptWorkerSource(): string {
   return `
 function normalizeOutput(value) {
-  if (value === undefined || value === null) return "";
+  if (value === undefined || value === null) return String(value);
   if (typeof value === "string") return value;
   return JSON.stringify(value);
 }

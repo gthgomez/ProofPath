@@ -29,7 +29,7 @@ const typescriptContractPracticeReps: LessonPracticeBlock[] = [
     checkYourAnswer: "Change passing to the string 'yes'. TypeScript should reject it because later logic needs a real boolean branch."
   },
   {
-    starterCode: "type MissionSummary = { title: string; artifactCount: number; nextAction: string };\nconst summary: MissionSummary = { title: 'RAG Notes', artifactCount: 3, nextAction: 'Add citation check' };",
+    starterCode: "type MissionSummary = { title: string; artifactCount: number; nextAction: string };\nconst summary: MissionSummary = { title: 'RAG Notes', artifactCount: 3, nextAction: 'Add citation check' };\nconsole.log(summary.artifactCount, summary.nextAction);",
     expectedOutput: "The object has one text title, one number count, and one next action string.",
     checkYourAnswer: "This repeats the same contract idea with new field names so you remember the shape, not just MissionCard."
   }
@@ -97,7 +97,7 @@ export const typescriptLessons: Lesson[] = [
           testingFocus: "You will test the contract by creating an example object that typechecks and would fail if a required field is missing."
       },
         {
-          starterCode: "type MissionCard = {\n  title: string;\n  proofCount: number;\n  nextAction: string;\n};\n\nconst card: MissionCard = {\n  title: \"CLI Study Tracker\",\n  proofCount: 2,\n  nextAction: \"Add check output\"\n};",
+          starterCode: "type MissionCard = {\n  title: string;\n  proofCount: number;\n  nextAction: string;\n};\n\nconst card: MissionCard = {\n  title: \"CLI Study Tracker\",\n  proofCount: 2,\n  nextAction: \"Add check output\"\n};\nconsole.log(card.title, card.proofCount);",
           expectedOutput: "TypeScript accepts the object because every required field has the expected type.",
           checkYourAnswer: "Temporarily remove proofCount or make it a string. The typecheck should fail, which proves the UI contract is doing real work."
       },
@@ -172,8 +172,8 @@ export const typescriptLessons: Lesson[] = [
       guidedExercise: "Create isMissionCard, test a complete payload, then test one payload with the wrong field type.",
       missionConnection: "This deepens the Typed Progress Board and API Contract Playground missions.",
       reflectionPrompt: "Which field would cause the clearest UI bug if you skipped runtime validation?",
-      practiceStarter: "type MissionCard = { title: string; proofCount: number; nextAction: string };\nfunction isMissionCard(value: unknown): value is MissionCard {\n  return false;\n}",
-      practiceExpected: "A complete object passes, proofCount as a string fails, and the check prints passed.",
+      practiceStarter: "type MissionCard = { title: string; proofCount: number; nextAction: string };\nfunction isMissionCard(value: unknown): value is MissionCard {\n  if (!value || typeof value !== 'object') return false;\n  const row = value as Partial<MissionCard>;\n  return typeof row.title === 'string' &&\n    typeof row.proofCount === 'number' &&\n    typeof row.nextAction === 'string';\n}\nconst card = { title: 'First app', proofCount: 2, nextAction: 'Verify' };\nconsole.log(isMissionCard(card), isMissionCard({...card, proofCount: '2'}));",
+      practiceExpected: "The complete card prints true. With a string count it prints false.",
       practiceCheck: "Do not read fields until you know the value is a non-null object. Then check each required field by type.",
       practiceReps: typescriptRuntimeValidationPracticeReps,
       miniTitle: "Guard an external mission card",
@@ -232,7 +232,7 @@ export const typescriptLessons: Lesson[] = [
           testingFocus: "You will test the reducer by sending a complete event and checking that only the matching task changes."
       },
         {
-          starterCode: "type Task = { id: string; title: string; done: boolean };\ntype Event = { type: \"complete\"; id: string };\n\nconst state: Task[] = [{ id: \"t1\", title: \"Run typecheck\", done: false }];\nconst next = reducer(state, { type: \"complete\", id: \"t1\" });\nconsole.log(next);",
+          starterCode: "type Task = { id: string; title: string; done: boolean };\ntype Event = { type: \"complete\"; id: string };\n\nfunction reducer(tasks: Task[], event: Event): Task[] {\n  return tasks.map(task => task.id === event.id ? {...task, done: true} : task);\n}\nconst state: Task[] = [{ id: \"t1\", title: \"Run typecheck\", done: false }];\nconst next = reducer(state, { type: \"complete\", id: \"t1\" });\nconsole.log(next);\nconsole.log('Before', state[0].done);",
           expectedOutput: "The task with id t1 has done: true, and the original state can still be inspected separately.",
           checkYourAnswer: "If state[0].done changed before you assigned next, you mutated the original array. Return a new array so tests and UI updates stay predictable."
       },
@@ -266,7 +266,21 @@ export const typescriptLessons: Lesson[] = [
             hiddenTests: [],
             expectedOutput: ["typed event", "passed"]
           }
-        }
+        },
+        [
+          {
+            tier: "diagnose",
+            starterCode: "const before = [{done:false}];\nconst next = [...before];\nnext[0].done = true;\nconsole.log(before[0].done);",
+            expectedOutput: "The previous state unexpectedly prints true.",
+            checkYourAnswer: "The array was copied but the task inside it is shared. Copy the changed task too."
+          },
+          {
+            tier: "transfer",
+            starterCode: "const tasks = [{id:1, done:true},{id:2, done:true}];\n// Reopen only task 2. Preserve tasks.\nconst next = tasks;\nconsole.log(next, tasks);",
+            expectedOutput: "Only the second task in next has done set to false.",
+            checkYourAnswer: "Map by id. Check both lists and confirm the first task stayed complete."
+          }
+        ]
       )
     },
 ];

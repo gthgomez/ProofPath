@@ -78,3 +78,46 @@ it("demonstrates the duplicate enrollment in the join fan-out practice before th
   const repair = query.replace("COUNT(enrollments.id)", "COUNT(DISTINCT enrollments.id)");
   expect(await inspect(repair)).toBe("Ada | 2\nGrace | 1");
 });
+
+const practiceFaults: Record<string, RegExp> = {
+  "lesson-typescript-contracts:2": /TS2353/,
+  "lesson-sql-aggregates:2": /misuse of aggregate/,
+  "lesson-sql-ctes:2": /no such column: total/
+};
+
+it.each(lessons.filter(l => !l.id.startsWith("lesson-python-")))(
+  "runs worked examples and variations independently in $id", async ({ id, workshop }) => {
+    expect(workshop.practiceReps?.length ?? 0).toBeGreaterThan(0);
+    const spec = {
+      ...workshop.miniProject.runnerSpec,
+      timeoutMs: 30000, visibleTests: [], hiddenTests: [], expectedOutput: []
+    };
+    for (const [index, block] of [workshop.practice, ...workshop.practiceReps!].entries()) {
+      const key = id + ":" + index;
+      const result = await runLessonSandbox(spec, id, block.starterCode, undefined, "run_file");
+      if (practiceFaults[key]) {
+        expect(result.passed).toBe(false);
+        expect(result.stderr).toMatch(practiceFaults[key]);
+        continue;
+      }
+      expect(result.passed, key + " " + result.stderr).toBe(true);
+      if (key === "lesson-sql-joins:2") {
+        expect(result.stdout).toBe(""); // Deliberate empty inner join.
+      } else {
+        expect(result.stdout.trim(), key).not.toBe("");
+      }
+      if (key === "lesson-typescript-runtime-validation:0") expect(result.stdout).toBe("true false");
+      if (key === "lesson-ai-retrieval-grounding:2") expect(result.stdout).toBe("null");
+      if (key === "lesson-typescript-events-state:0") expect(result.stdout).toContain("Before false");
+    }
+  }, 35000
+);
+
+it("isolates Python file names between practice runs", async () => {
+  const { id, workshop } = lessons.find(l => l.id === "lesson-python-assignment")!;
+  const run = (source: string) => runLessonSandbox(
+    { ...workshop.miniProject.runnerSpec, timeoutMs: 30000 }, id, source, undefined, "run_file"
+  );
+  expect((await run("prior_answer = 42\nprint(prior_answer)")).stdout).toBe("42");
+  expect((await run("print(prior_answer)")).stderr).toContain("NameError");
+}, 35000);

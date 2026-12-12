@@ -620,8 +620,8 @@ export const sqlLessons: Lesson[] = [
           testingFocus: "You will test the schema by inserting one valid row and showing one invalid status or missing parent row is rejected."
       },
         {
-          starterCode: "CREATE TABLE missions (id TEXT PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE evidence (\n  id TEXT PRIMARY KEY,\n  mission_id TEXT NOT NULL REFERENCES missions(id),\n  status TEXT NOT NULL CHECK (status IN ('draft', 'verified', 'stale'))\n);",
-          expectedOutput: "A valid evidence row can join back to its mission, while an invalid status such as verifed is rejected.",
+          starterCode: "-- Try both spellings against the same status rule as the table.\nWITH candidates(status) AS (VALUES ('verified'), ('verifed'))\nSELECT status, status IN ('draft', 'verified', 'stale') AS valid\nFROM candidates;",
+          expectedOutput: "The status rule yields 1 for verified and 0 for verifed. The query previews the rule on two candidates without writing to the database.",
           checkYourAnswer: "If every status inserts successfully, the constraint is not protecting the table. If evidence can point to no mission, the relationship is only implied."
       },
         {
@@ -663,7 +663,21 @@ export const sqlLessons: Lesson[] = [
             }],
             expectedOutput: ["Typed Progress Board", "verified"]
           }
-        }
+        },
+        [
+          {
+            tier: "diagnose",
+            starterCode: "WITH new_rows(mission_id) AS (VALUES ('m1'), ('m9'))\nSELECT mission_id FROM new_rows LEFT JOIN missions ON mission_id = missions.id WHERE missions.id IS NULL;",
+            expectedOutput: "Only m9 lacks a parent.",
+            checkYourAnswer: "A status check alone cannot detect this. A foreign key with enforcement enabled rejects a missing parent."
+          },
+          {
+            tier: "transfer",
+            starterCode: "-- Change the query to list just invalid booking states.\nWITH bookings(state) AS (VALUES ('open'), ('cancelled'), ('closed'))\nSELECT state FROM bookings;",
+            expectedOutput: "If only open and closed are legal, return cancelled.",
+            checkYourAnswer: "Filter for values outside the allowed set. Consider a separate NOT NULL constraint for absent values."
+          }
+        ]
       )
     },
 

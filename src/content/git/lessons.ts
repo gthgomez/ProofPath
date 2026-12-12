@@ -44,7 +44,7 @@ export const gitLessons: Lesson[] = [
       guidedExercise: "Implement stage and commit in the Code Lab simulator, then run checks until the log entry shows the staged files and the message.",
       missionConnection: "This is the mechanics behind the Portfolio README Upgrade mission's commit evidence.",
       reflectionPrompt: "What would a reviewer learn from your commit that the folder contents alone do not show?",
-      practiceStarter: "const repo = { index: {}, log: [] };\nstage(repo, \"notes.txt\", \"first draft\");",
+      practiceStarter: "function stage(repo, file, text) {\n  repo.index[file] = text;\n}\nfunction commit(repo, message) {\n  if (!Object.keys(repo.index).length) return 'nothing staged';\n  if (!message.trim()) return 'missing message';\n  repo.log.push({message, files: repo.index});\n  repo.index = {};\n  return repo.log;\n}\nconst repo = { index: {}, log: [] };\nstage(repo, \"notes.txt\", \"first draft\");\nconsole.log(commit(repo, 'Add draft notes'));",
       practiceExpected: "Staging records file contents, committing appends a log entry with a message, and inspecting the log shows both.",
       practiceCheck: "If you re-stage a file, the newest contents should be what the commit saves. If nothing is staged, the commit should be rejected.",
       commonMistakes: ["Committing without staging anything", "Saving stale contents after re-editing a file", "Writing a message that could describe any project", "Treating the log as private backup instead of inspectable history"],
@@ -68,13 +68,13 @@ export const gitLessons: Lesson[] = [
       practiceReps: [
         {
           tier: "transfer",
-          starterCode: "// New context: your study-tracker repo.\nconst tracker = { index: {}, log: [] };\nstage(tracker, \"plan.md\", \"week 2 plan\");\n// Commit the staged plan with the message \"Add week 2 plan\".\nconst trackerResult = commit(tracker, \"\");",
+          starterCode: "function stage(repo, file, text) {\n  repo.index[file] = text;\n}\nfunction commit(repo, message) {\n  if (!Object.keys(repo.index).length) return 'nothing staged';\n  if (!message.trim()) return 'missing message';\n  repo.log.push({message, files: repo.index});\n  repo.index = {};\n  return repo.log;\n}\n// New context: your study-tracker repo.\nconst tracker = { index: {}, log: [] };\nstage(tracker, \"plan.md\", \"week 2 plan\");\n// Commit the staged plan with the message \"Add week 2 plan\".\nconst trackerResult = commit(tracker, \"\");\nconsole.log(trackerResult);",
           expectedOutput: "The tracker log holds one entry whose message is Add week 2 plan and whose files include plan.md as week 2 plan.",
           checkYourAnswer: "Same cycle, new repo: stage records the latest contents, the commit message names the change, and the log entry shows both. If the message is empty, the commit is not inspectable."
         },
         {
           tier: "diagnose",
-          starterCode: "// A classmate ran commit on a fresh repo and got:\n// { status: \"rejected\", reason: \"nothing staged\" }\n// Their message was fine. Explain the rejection in one sentence.\nconst explanation = \"\";",
+          starterCode: "// A classmate ran commit on a fresh repo and got:\n// { status: \"rejected\", reason: \"nothing staged\" }\n// Their message was fine. Explain the rejection in one sentence.\nconst explanation = \"\";\nconsole.log(explanation || 'Why did a good message fail with an empty staging area?');",
           expectedOutput: "An explanation that names the empty staging area as the reason the commit was rejected.",
           checkYourAnswer: "The message was not the problem: nothing had been staged yet, so there were no contents to save. Stage first, then commit."
         }
@@ -131,7 +131,7 @@ export const gitLessons: Lesson[] = [
           testingFocus: "You will test whether the repo is reviewer-ready by linking a commit and recording the exact command that passed or failed."
         },
         {
-          starterCode: "## Verification\n\nCommand:\n```bash\nnpm run test\n```\n\nResult:\n```text\n9 passed\n```\n\nKnown gaps:\n- No deployment yet.\n- Test data is local only.",
+          starterCode: "const note = \"## Verification\\n\\nCommand:\\n```bash\\nnpm run test\\n```\\n\\nResult:\\n```text\\n9 passed\\n```\\n\\nKnown gaps:\\n- No deployment yet.\\n- Test data is local only.\";\nconsole.log(note);\nconsole.log(\"Includes Verification?\", note.includes(\"Verification\"));",
           expectedOutput: "A reviewer can see the command, the result, and the current limits without digging through your commit history.",
           checkYourAnswer: "Your README should answer: what does it do, how do I run it, how was it verified, and what is intentionally unfinished?"
         },
@@ -165,7 +165,21 @@ export const gitLessons: Lesson[] = [
             hiddenTests: [],
             expectedOutput: ["passed"]
           }
-        }
+        },
+        [
+          {
+            tier: "diagnose",
+            starterCode: "const note = { command: 'npm test', result: '', limits: 'local only' };\nconsole.log(Object.keys(note).filter(key => !note[key]));",
+            expectedOutput: "The result is missing.",
+            checkYourAnswer: "A command tells someone what to rerun. Record the observed outcome separately."
+          },
+          {
+            tier: "transfer",
+            starterCode: "const run = {command:'npm run build', exit:1, reason:'missing icon'};\n// Write a handoff including failure and the next check.\nconsole.log(run.command);",
+            expectedOutput: "Report exit 1 and the missing icon. Name the check to repeat after repair.",
+            checkYourAnswer: "A failed build is useful evidence when the boundary and next step are clear."
+          }
+        ]
       )
     },
     {
@@ -199,7 +213,7 @@ export const gitLessons: Lesson[] = [
           testingFocus: "You will test the review story by checking whether the message names intent, scope, verification, and known risk."
         },
         {
-          starterCode: "Commit message:\nfeat: add evidence status filter\n\nPR checklist:\n- Scope: filter completed evidence cards only\n- Verification: npm run test -> 12 passed\n- Risk: no storage or API changes",
+          starterCode: "const note = \"Commit message:\\nfeat: add evidence status filter\\n\\nPR checklist:\\n- Scope: filter completed evidence cards only\\n- Verification: npm run test -> 12 passed\\n- Risk: no storage or API changes\";\nconsole.log(note);\nconsole.log(\"Includes Risk?\", note.includes(\"Risk\"));",
           expectedOutput: "A reviewer can identify the intent, changed area, verification result, and risk boundary from the notes.",
           checkYourAnswer: "If the message could apply to any project, make it more specific. If the PR note has no command result, the reviewer still has to guess."
         },
@@ -233,7 +247,21 @@ export const gitLessons: Lesson[] = [
             hiddenTests: [],
             expectedOutput: ["review story", "passed"]
           }
-        }
+        },
+        [
+          {
+            tier: "diagnose",
+            starterCode: "const files = ['button.tsx','schema.sql'];\n// The summary says copy change only. Which file breaks that claim?\nconsole.log(files);",
+            expectedOutput: "schema.sql needs a separate explanation.",
+            checkYourAnswer: "A schema change can affect existing data. Ask for its migration test or move it out of this change."
+          },
+          {
+            tier: "transfer",
+            starterCode: "const review = {scope:'sort ties', case:'two equal scores', observed:''};\n// Inspect tie order and record the result.\nconst rows = [{id:2, score:5},{id:1, score:5}];\nconsole.log(rows.sort((a,b)=>a.score-b.score));",
+            expectedOutput: "The equal scores stay in input order, 2 then 1.",
+            checkYourAnswer: "Distinguish stable order from a secondary sort by id. Ask which rule the feature promises."
+          }
+        ]
       )
     },
 ];

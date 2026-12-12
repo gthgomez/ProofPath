@@ -8,13 +8,13 @@ import { shuffleQuizChoices, workshop } from "../python/shared";
 const mlMetricsPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "accuracy = 98%\nsample size = 100\npositives = 2\nsplit = held-out test set",
+    starterCode: "// An always-negative baseline on held-out examples\nconst total = 100, positives = 2;\nconsole.log('Accuracy', (total - positives) / total, 'Recall', 0 / positives);",
     expectedOutput: "The score is not trustworthy by itself: a model that always predicts negative can score 98% here while missing both positives.",
     checkYourAnswer: "Look at class balance before celebrating accuracy. What happens to the two positive examples?"
   },
   {
     tier: "transfer",
-    starterCode: "task = 'flag urgent support tickets'\nmissing an urgent ticket is costly\nfalse alarm cost is a quick human review",
+    starterCode: "// Compare two urgent ticket filters. Vary the cost of a miss.\nconst cost = (misses, alarms) => 20 * misses + alarms;\nconsole.log(cost(3, 1), cost(1, 10));",
     expectedOutput: "Favor recall for the urgent class, then report precision and the review cost alongside it.",
     checkYourAnswer: "The right metric depends on which error hurts more. Explain the tradeoff instead of choosing one number automatically."
   }
@@ -73,7 +73,7 @@ export const mlLessons: Lesson[] = [
           testingFocus: "You will test whether the metric claim is honest by naming the split, sample size, failure example, and limitation."
         },
         {
-          starterCode: "Metric: accuracy = 92%\nSample size: 50 examples\nSplit: held-out test set\nKnown failure: misses short notes with abbreviations\nLimit: minority class has 3 examples",
+          starterCode: "const test = {correct: 46, size: 50, minority: 3, miss: 'abbreviated notes'};\nconsole.log('Held-out accuracy', 100 * test.correct / test.size);\nconsole.log('Rare examples', test.minority, 'Failure', test.miss);",
           expectedOutput: "A metric note that includes score, sample size, split, one failure example, and one limitation.",
           checkYourAnswer: "If the note only says 92% accuracy, it is not enough. Add the context a reviewer needs to judge the claim."
         },
@@ -142,7 +142,7 @@ export const mlLessons: Lesson[] = [
           testingFocus: "You will test the count function against a tiny known example and then explain what the errors mean."
         },
         {
-          starterCode: "const labels = [1, 1, 0, 0];\nconst predictions = [1, 0, 1, 0];\nconst matrix = countMatrix(labels, predictions);\nconsole.log(matrix);",
+          starterCode: "function countMatrix(actual, predicted) {\n  const counts = {tp:0, fp:0, fn:0, tn:0};\n  actual.forEach((label, i) => {\n    const key = predicted[i] ? (label ? 'tp' : 'fp') : (label ? 'fn' : 'tn');\n    counts[key]++;\n  });\n  return counts;\n}\nconst labels = [1, 1, 0, 0];\nconst predictions = [1, 0, 1, 0];\nconst matrix = countMatrix(labels, predictions);\nconsole.log(matrix);",
           expectedOutput: "{ tp: 1, fp: 1, fn: 1, tn: 1 } plus a short note about the sample being too small for broad claims.",
           checkYourAnswer: "Check one row at a time. If an actual positive was predicted negative, that is a false negative, not a false positive."
         },

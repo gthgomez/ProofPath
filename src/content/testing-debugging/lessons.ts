@@ -8,13 +8,13 @@ import { checkpointQuiz, proofLesson } from "../python/shared";
 const regressionPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "function parseMinutes(value) {\n  return Number(value);\n}\n\n// Old bug: parseMinutes('') returned 0 instead of invalid.",
+    starterCode: "function parseMinutes(value) {\n  return Number(value);\n}\n\n// Old bug: parseMinutes('') returned 0 instead of invalid.\nconsole.log(parseMinutes('') === 'invalid');",
     expectedOutput: "The harness needs a blank-input case that expects 'invalid', because returning 0 silently accepts bad data.",
     checkYourAnswer: "Name the exact old-bug input. A regression case should fail if someone removes the blank check."
   },
   {
     tier: "transfer",
-    starterCode: "const cases = [\n  { input: { minutes: 45 }, expected: 45 },\n  { input: { minutes: -5 }, expected: 'invalid' }\n];",
+    starterCode: "const cases = [\n  { input: { minutes: 45 }, expected: 45 },\n  { input: { minutes: -5 }, expected: 'invalid' }\n];\nfunction parse(value) {\n  // What does Number('') do? Try rejecting blank input first.\n  return Number(value) < 0 ? 'invalid' : Number(value);\n}\nfor (const test of cases) console.log(test.input, parse(test.input.minutes) === test.expected);",
     expectedOutput: "The negative-minutes case is the transfer: the same rejection rule applies to a different invalid input.",
     checkYourAnswer: "Transfer tests keep the rule, not just one literal value. What other invalid input should share the behavior?"
   }
@@ -23,13 +23,13 @@ const regressionPracticeReps: LessonPracticeBlock[] = [
 const failureLogPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "symptom: app crashes\nhypothesis: 'the code is bad'\nfix: changed several files\nverifier: none\nresidual risk: unknown",
+    starterCode: "const log = {\n  \"symptom\": \"app crashes\",\n  \"hypothesis\": \"the code is bad\",\n  \"fix\": \"changed several files\",\n  \"verifier\": \"none\",\n  \"residualRisk\": \"unknown\"\n};\nconsole.log('What supports this fix?', log.fix, log.verifier);",
     expectedOutput: "This log is not reviewable: the hypothesis is vague, the fix is unbounded, and there is no verifier.",
     checkYourAnswer: "A useful hypothesis names a cause. A useful fix is small enough to inspect, and a verifier proves one behavior."
   },
   {
     tier: "transfer",
-    starterCode: "symptom: saved progress resets after reload\nhypothesis: provider writes before hydration\nfix: write only after load completes\nverifier: reload test passes\nresidual risk: slow devices not measured",
+    starterCode: "const log = {\n  \"symptom\": \"progress resets on reload\",\n  \"hypothesis\": \"write before hydration\",\n  \"fix\": \"wait for load\",\n  \"verifier\": \"reload test passes\",\n  \"residualRisk\": \"slow phones untested\"\n};\nconsole.log('What supports this fix?', log.fix, log.verifier);",
     expectedOutput: "This is a reviewable log: each field is concrete and the residual risk is honest.",
     checkYourAnswer: "The same five fields work for a different bug. Which new risk would you test next?"
   }
@@ -61,8 +61,8 @@ export const testingDebuggingLessons: Lesson[] = [
       guidedExercise: "First add cases for 0 and 1 minutes. Run the starter and observe the failure. Then accept only positive whole numbers and rerun the same cases.",
       missionConnection: "This starts the Regression Proof Pack mission.",
       reflectionPrompt: "Which case would catch the bug fastest if someone changed this code next week?",
-      practiceStarter: "const cases = [{ input: { minutes: 30 }, expected: 30 }, { input: { minutes: '' }, expected: 'invalid' }];",
-      practiceExpected: "The normal case returns 30, the bad case returns invalid, and the verifier prints passed.",
+      practiceStarter: "const cases = [{ input: { minutes: 30 }, expected: 30 }, { input: { minutes: '' }, expected: 'invalid' }];\nfunction parse(value) {\n  // What does Number('') do? Try rejecting blank input first.\n  return Number(value) < 0 ? 'invalid' : Number(value);\n}\nfor (const test of cases) console.log(test.input, parse(test.input.minutes) === test.expected);",
+      practiceExpected: "The 30-minute case passes. The blank input fails because Number converts it to zero. Reject blanks and rerun both cases.",
       practiceCheck: "Check that your harness proves both what should work and what should fail.",
       miniTitle: "Test both sides of the minutes boundary",
       miniGoal: "Create a tiny verifier that preserves one fixed behavior and one rejected bad input.",
@@ -102,8 +102,8 @@ export const testingDebuggingLessons: Lesson[] = [
       guidedExercise: "Fill each log field with one concrete sentence, then check that no field is empty.",
       missionConnection: "This completes the evidence pattern for the Regression Proof Pack mission.",
       reflectionPrompt: "Which remaining risk would you test next if you had another hour?",
-      practiceStarter: "const log = { symptom: '', hypothesis: '', fix: '', verifier: '', residualRisk: '' };",
-      practiceExpected: "A complete log has all five fields and the verifier prints passed.",
+      practiceStarter: "const log = { symptom: '', hypothesis: '', fix: '', verifier: '', residualRisk: '' };\nconsole.log('Still missing', Object.keys(log).filter(key => !log[key]));",
+      practiceExpected: "All five fields are missing at first. Reproduce a failure and fill the log until the missing list is empty.",
       practiceCheck: "If another person cannot reproduce what failed, the log is not reviewable yet.",
       miniTitle: "Write a reviewable failure log",
       miniGoal: "Create a complete debugging log that explains one verified fix.",
