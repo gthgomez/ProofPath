@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
 import { runLessonSandbox } from "@/sandbox/runner";
+import { firstScriptRetry } from "@/content/python/first-script-practice";
+import { runNativePythonProof } from "@/sandbox/native-python-proof-runner";
 
 beforeAll(() => {
   globalThis.__proofpathImportRuntimeModuleForTests = name => import(name);
@@ -76,4 +78,25 @@ it.each(repairs)("repairs %s practice %i after the intended %s", async (lesson, 
   const retry = await run(fixed);
   expect(retry.passed, retry.stderr).toBe(true);
   expect(retry.stdout.trim().endsWith(expected), retry.stdout).toBe(true);
+}, 35000);
+
+it("checks a different repair and ordered output after a first-script explanation", async () => {
+  const id = "lesson-python-zero-first-script-retry";
+  const spec = { ...firstScriptRetry, timeoutMs: 30000 };
+  const cases: [string, boolean][] = [
+    [spec.starterCode, false],
+    ['print("first run")', false],
+    ['print("north")\nprint("south!")', false],
+    ['print("Go!")\nprint("Ready?")', false],
+    ['print("Ready?")\nprint("Go")', false],
+    ['print("Ready? Go!")', false],
+    ['print("Ready?")\nprint("Go!")\nprint("extra")', false],
+    ['print("Ready?")\nprint("Go!")', true],
+    ["print('Ready?')\nprint('Go!')", true]
+  ];
+  for (const [source, expected] of cases) {
+    const result = await runLessonSandbox(spec, id, source);
+    expect(result.passed, source).toBe(expected);
+    expect(runNativePythonProof(spec, id, source).passed, source).toBe(expected);
+  }
 }, 35000);
