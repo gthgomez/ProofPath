@@ -150,11 +150,11 @@ function BottomNavigation({ pathname }: { pathname: string }): ReactElement {
               accessibilityLabel={item.label}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              style={(pressState) => [
+              aria-selected={selected}
+              style={StyleSheet.flatten([
                 styles.bottomNavigationItem,
-                selected ? styles.bottomNavigationItemSelected : null,
-                pressState.pressed ? styles.buttonPressed : null
-              ]}
+                selected ? styles.bottomNavigationItemSelected : null
+              ])}
             >
               <Text
                 style={[
@@ -242,6 +242,7 @@ export function ButtonShell({
     <Pressable
       accessibilityRole={accessibilityRole ?? "button"}
       accessibilityState={state}
+      aria-pressed={selected}
       disabled={disabled}
       style={(pressState) => [
         styles.button,
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderTopWidth: 1,
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
     paddingTop: spacing.sm
   },
   header: {
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
   buttonCompact: {
     flexGrow: 0,
     minHeight: sizing.minTapTarget,
-    minWidth: 0,
+    minWidth: sizing.minTapTarget,
     paddingHorizontal: spacing.md
   },
   buttonPressed: {
@@ -470,8 +471,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
-    gap: spacing.xs,
-    padding: spacing.xs
+    gap: 0,
+    padding: 0
   },
   bottomNavigationItem: {
     alignItems: "center",
@@ -481,8 +482,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     minHeight: sizing.minTapTarget,
-    minWidth: 0,
-    paddingHorizontal: spacing.xs,
+    minWidth: sizing.minTapTarget,
+    paddingHorizontal: 0,
     paddingVertical: spacing.xs
   },
   bottomNavigationItemSelected: {
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
     paddingTop: spacing.sm
   },
   progressGroup: {

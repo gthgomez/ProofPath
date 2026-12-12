@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: colors.text,
     fontSize: 15,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm
   },
