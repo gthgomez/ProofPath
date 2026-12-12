@@ -60,7 +60,8 @@ export default function LessonDetailScreen(): ReactElement {
   const [showTransfer, setShowTransfer] = useState(false);
   const checkAction = useRef<{ runChecks(): void }>(null);
   const firstUnanswered = useRef<Text>(null);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const compactLab = currentStep === "apply" && width >= 610 && height <= 500 && fontScale < 1.4;
   const split = width >= 1140 && fontScale < 1.5;
   const practiceRequests = useRef<Record<string, number>>({});
 
@@ -291,8 +292,42 @@ export default function LessonDetailScreen(): ReactElement {
     setRetrying(true);
   };
 
+  // In landscape, keep navigation beside the title so the starter is visible
+  // above the fixed run action, without shrinking the five touch targets.
+  const stepper = (
+    <Panel style={[styles.tabContainer, compactLab && styles.compactTabs]}>
+      <Row style={styles.tabRow}>
+        {STEPS.map((step, idx) => {
+          const isCompleted = workflow.completedSteps.includes(step);
+          const isCurrent = workflow.currentStep === step;
+          const isUnlocked = workflow.unlockedSteps.includes(step);
+          const stepNum = idx + 1;
+          const stepLabel = step === "apply" ? "Code Lab" : step.charAt(0).toUpperCase() + step.slice(1);
+
+          return (
+            <ButtonShell
+              key={step}
+              disabled={!isUnlocked}
+              onPress={() => setCurrentStep(step)}
+              selected={isCurrent}
+              size="compact"
+              style={styles.tabButton}
+              tone={isCurrent ? "blue" : isCompleted ? "green" : "ink"}
+              variant={isCurrent ? "primary" : "secondary"}
+              accessibilityLabel={`${stepLabel} step`}
+              accessibilityHint={isUnlocked ? `Go to step ${stepNum}: ${stepLabel}` : `Step ${stepNum} is locked.`}
+            >
+              {isCompleted ? "✓" : stepNum}
+            </ButtonShell>
+          );
+        })}
+      </Row>
+    </Panel>
+  );
+
   return (
     <Screen
+      action={compactLab ? stepper : undefined}
       wide={currentStep === "apply"}
       resetKey={`${lesson.id}-${currentStep}-${reviewing}`}
       stickyAction={(
@@ -329,35 +364,7 @@ export default function LessonDetailScreen(): ReactElement {
       )}
       title={lesson.title}
     >
-      {/* Stepper Wizard Header */}
-      <Panel style={styles.tabContainer}>
-        <Row style={styles.tabRow}>
-          {STEPS.map((step, idx) => {
-            const isCompleted = workflow.completedSteps.includes(step);
-            const isCurrent = workflow.currentStep === step;
-            const isUnlocked = workflow.unlockedSteps.includes(step);
-            const stepNum = idx + 1;
-            const stepLabel = step === "apply" ? "Code Lab" : step.charAt(0).toUpperCase() + step.slice(1);
-            
-            return (
-              <ButtonShell
-                key={step}
-                disabled={!isUnlocked}
-                onPress={() => setCurrentStep(step)}
-                selected={isCurrent}
-                size="compact"
-                style={styles.tabButton}
-                tone={isCurrent ? "blue" : isCompleted ? "green" : "ink"}
-                variant={isCurrent ? "primary" : "secondary"}
-                accessibilityLabel={`${stepLabel} step`}
-                accessibilityHint={isUnlocked ? `Go to step ${stepNum}: ${stepLabel}` : `Step ${stepNum} is locked.`}
-              >
-                {isCompleted ? "✓" : stepNum}
-              </ButtonShell>
-            );
-          })}
-        </Row>
-      </Panel>
+      {compactLab ? null : stepper}
 
       <Text accessibilityLiveRegion="polite" style={styles.stepTitle}>
         Step {workflow.stepIndex + 1} of 5: {currentStep === "apply" ? "CODE LAB" : currentStep.toUpperCase()}
@@ -783,6 +790,7 @@ const styles = StyleSheet.create({
     padding: spacing.xs,
     marginBottom: spacing.xs
   },
+  compactTabs: { width: 268, marginBottom: 0 },
   tabRow: {
     justifyContent: "space-between",
     gap: 4,
