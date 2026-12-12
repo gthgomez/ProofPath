@@ -406,6 +406,7 @@ export interface UserProfile {
 }
 
 export interface ReviewItem {
+  hintRevealed?: boolean;
   targetType: ReviewTargetType;
   targetId: string;
   dueAt: string;

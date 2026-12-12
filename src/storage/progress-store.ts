@@ -117,6 +117,7 @@ interface EvidenceSkillLinkRow {
 }
 
 interface ReviewItemRow {
+  hint_revealed: number | null;
   target_type: ReviewTargetType;
   target_id: string;
   due_at: string;
@@ -1120,8 +1121,8 @@ async function saveReviewItems(db: SQLiteDatabase, reviewItems: ReviewItem[]): P
   for (const [index, item] of reviewItems.entries()) {
     await db.runAsync(
       `INSERT INTO review_items (
-        target_type, target_id, due_at, last_reviewed_at, interval_days, repetitions, ease_factor, lapses, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        target_type, target_id, due_at, last_reviewed_at, interval_days, repetitions, ease_factor, lapses, sort_order, hint_revealed
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       item.targetType,
       item.targetId,
       item.dueAt,
@@ -1130,7 +1131,8 @@ async function saveReviewItems(db: SQLiteDatabase, reviewItems: ReviewItem[]): P
       item.repetitions,
       item.easeFactor,
       item.lapses,
-      index
+      index,
+      item.hintRevealed ? 1 : null
     );
   }
 }
@@ -1321,7 +1323,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
     "SELECT evidence_id, skill_id FROM evidence_skill_links ORDER BY evidence_id ASC, sort_order ASC"
   );
   const reviewItemRows = await db.getAllAsync<ReviewItemRow>(
-    `SELECT target_type, target_id, due_at, last_reviewed_at, interval_days, repetitions, ease_factor, lapses
+    `SELECT target_type, target_id, due_at, last_reviewed_at, interval_days, repetitions, ease_factor, lapses, hint_revealed
      FROM review_items ORDER BY sort_order ASC`
   );
   const reviewEventRows = await db.getAllAsync<ReviewEventRow>(
@@ -1428,6 +1430,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
     })),
     weeklyPlanTaskIds: completedWeeklyTaskRows.map((row) => row.entity_id),
     reviewItems: reviewItemRows.map((row) => ({
+      ...(row.hint_revealed ? { hintRevealed: true } : {}),
       targetType: row.target_type,
       targetId: row.target_id,
       dueAt: row.due_at,
@@ -1502,6 +1505,10 @@ export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<voi
     if (!columns.some((entry) => entry.name === column)) {
       await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT;`);
     }
+  }
+  const reviewColumns = await db.getAllAsync<TableInfoRow>("PRAGMA table_info(review_items)");
+  if (!reviewColumns.some(entry => entry.name === "hint_revealed")) {
+    await db.execAsync("ALTER TABLE review_items ADD COLUMN hint_revealed INTEGER;");
   }
   const versionRow = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
   const currentVersion = versionRow?.user_version ?? 0;

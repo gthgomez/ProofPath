@@ -925,9 +925,20 @@ export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedCh
       ? withDurableAchievement(quiz.id, progress.durableQuizIds)
       : progress.durableQuizIds,
     quizAttempts: [attempt, ...progress.quizAttempts].slice(0, 250),
-    reviewItems: passed
+    reviewItems: passed || getDurableQuizIds(progress).includes(quiz.id)
       ? upsertReviewItem(progress.reviewItems, "quiz", quiz.id, now)
       : removeReviewItem(progress.reviewItems, "quiz", quiz.id)
+  }, now);
+}
+
+/** Hint disclosure belongs to this pending review, even after a restart. */
+export function markReviewHint(progress: UserProgress, targetType: ReviewTargetType, targetId: string, now = new Date().toISOString()): UserProgress {
+  const key = reviewKey(targetType, targetId);
+  const pending = progress.reviewItems.find(item => reviewKey(item.targetType, item.targetId) === key);
+  if (!pending || pending.hintRevealed) return progress;
+  return withTimestamp({
+    ...progress,
+    reviewItems: progress.reviewItems.map(item => item === pending ? { ...item, hintRevealed: true } : item)
   }, now);
 }
 
@@ -935,9 +946,10 @@ export function recordReview(progress: UserProgress, targetType: ReviewTargetTyp
   const key = reviewKey(targetType, targetId);
   const existingItem = progress.reviewItems.find((item) => reviewKey(item.targetType, item.targetId) === key)
     ?? createReviewItem(targetType, targetId, now);
-  const advancedItem = advanceReviewItem(existingItem, rating, now, options.assisted);
-
-  const reviewEvent = recordReviewEvent(advancedItem, rating, now, options.assisted ?? false);
+  const assisted = existingItem.hintRevealed || options.assisted === true;
+  const advancedItem = advanceReviewItem(existingItem, rating, now, assisted);
+  delete advancedItem.hintRevealed;
+  const reviewEvent = recordReviewEvent(advancedItem, rating, now, assisted);
   if (progress.reviewEvents.some(event => event.id === reviewEvent.id)) return progress;
 
   return withTimestamp({

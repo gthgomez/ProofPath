@@ -22,6 +22,7 @@ describe("web/native progress provider parity", () => {
   it("both expose the same public operations", () => {
     for (const operation of [
       "selectRoleTarget",
+      "markReviewHint",
       "recordRecallReview",
       "recordCodeRun",
       "submitQuiz",

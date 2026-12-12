@@ -512,6 +512,7 @@ export const userProfileSchema = z.object({
 });
 
 export const reviewItemSchema = z.object({
+  hintRevealed: z.boolean().optional(),
   targetType: z.enum(["lesson", "quiz", "mission"]),
   targetId: nonEmptyString,
   dueAt: nonEmptyString,

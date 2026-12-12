@@ -3,6 +3,7 @@ import { contentPack } from "@/content/seed";
 import {
   createInitialProgress,
   recordCodeRunAttempt,
+  markReviewHint,
   recordReview,
   reconcileDerivedProgress,
   submitQuizAttempt
@@ -133,4 +134,17 @@ describe("spacing and retrieval", () => {
     expect(recall(recovered)?.item.lapses).toBe(1);
     expect(recall(recovered)?.recallPrompt).not.toEqual(recall(lapsed)?.recallPrompt);
   });
+});
+
+it("remembers a revealed hint through interruption and a failed checkpoint retry, clearing it only on rating", () => {
+  const { progress, quiz } = progressWithFirstLesson();
+  const pending = markReviewHint(progress, "quiz", quiz.id, NOW);
+  expect(markReviewHint(pending, "quiz", quiz.id, NOW)).toBe(pending);
+  const persisted = JSON.parse(JSON.stringify(pending));
+  const failed = submitQuizAttempt(persisted, quiz, quiz.questions.map(item => (item.correctChoiceIndex + 1) % item.choices.length), NOW);
+  const reviewed = recordReview(reconcileDerivedProgress(contentPack, failed, NOW), "quiz", quiz.id, "easy", NOW, { assisted: false });
+  expect(reviewed.reviewEvents[0]).toMatchObject({ intervalDays: 1, assisted: true });
+  const next = recordReview(reviewed, "quiz", quiz.id, "easy", "2026-09-29T12:00:00.000Z");
+  expect(next.reviewEvents[0]?.assisted).toBeUndefined();
+  expect(next.reviewEvents[0]?.intervalDays).toBe(3);
 });
