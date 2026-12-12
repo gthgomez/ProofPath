@@ -47,7 +47,7 @@ const PREPARATION = [
   ["lesson-python-lists", "topics[1] reads the second item 'git' because list indexes start at 0"],
   ["lesson-python-dicts", "session[\"topic\"] accesses the value stored under the key \"topic\", which is \"python\""],
   ["lesson-python-list-of-dicts", "sessions[1] reads the second dictionary because list indexes start at 0"],
-  ["lesson-python-strings-cleanup", "`slug` replaces spaces with hyphens so the value is URL/filename-friendly"]
+  ["lesson-python-strings-cleanup", "It replaces spaces in the cleaned title with hyphens"]
 ];
 
 if (!existsSync(join(DIST, "index.html"))) {
