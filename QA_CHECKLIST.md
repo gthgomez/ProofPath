@@ -13,6 +13,8 @@ bash gradlew --init-script ../scripts/android-toolchain.gradle :app:assembleDebu
 
 On Windows use `gradlew.bat` with the same arguments. Record the build revision and APK digest. On a disposable profile test both clean install and upgrade, offline start, keyboard input, rotation, TalkBack, WebView and native runner selection, Python and SQL error recovery, draft edits, import, interruption and two cold restarts. Preserve the old backup until progress, evidence origin and drafts agree. A JS bundle export alone leaves these checks open.
 
+Before a device run, use `npx tsx scripts/check-native-webview.ts` with Chromium installed. Expect four offline successes. On the device also verify runtime selection, bridge startup, timeout recovery, memory use and that running an example keeps a saved graded draft intact. Try SQL and a Python SQLite query in airplane mode. Capture the WebView version and compare cold runs against warm runs.
+
 ## 1. Content Integrity
 
 - [ ] npm run validate:content passes
