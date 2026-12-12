@@ -246,6 +246,7 @@ function outputMatchesExactSet(output: string, expectedLines: string[]): boolean
 }
 
 function passesOutputCheck(output: string, test: LessonRunnerTest): boolean {
+  if (test.expectedOutputExact !== undefined) return output === test.expectedOutputExact;
   if (test.expectedOutputExactLines && test.expectedOutputExactLines.length > 0) {
     return test.expectedOutputExactSet
       ? outputMatchesExactSet(output, test.expectedOutputExactLines)
@@ -416,6 +417,7 @@ function outputMatchesExactSet(output, expectedLines) {
 }
 
 function passesOutputCheck(output, test) {
+  if (test.expectedOutputExact !== undefined) return output === test.expectedOutputExact;
   if (test.expectedOutputExactLines && test.expectedOutputExactLines.length > 0) {
     return test.expectedOutputExactSet
       ? outputMatchesExactSet(output, test.expectedOutputExactLines)
