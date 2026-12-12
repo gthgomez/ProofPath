@@ -226,6 +226,8 @@ export interface LessonRunnerTest {
   name: string;
   code: string;
   expectedOutputIncludes?: string[];
+  /** Entire ordered output, preserving case and punctuation, without the final newline. */
+  expectedOutputExact?: string;
   /**
    * Exact-line matching for conceptual identification activities: each entry
    * must appear as a whole trimmed output line. Unlike substring matching, this
