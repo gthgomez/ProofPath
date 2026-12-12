@@ -90,7 +90,7 @@ export default function LearningPathScreen(): ReactElement {
               <Badge>{progress.placedOutLessonIds.length} placed out</Badge>
               <Badge tone="teal">{getLocallyCheckedLessonIds(progress).length} checked here</Badge>
             </Row>
-            <MutedText>Totals across paths. Placement skips lessons for navigation only. Checked here counts lessons with a stored local pass. Edited drafts need a fresh check.</MutedText>
+            <MutedText>Totals across paths. Placement counts toward path coverage and project preparation without awarding completion or portfolio proof. Checked here counts lessons with a stored local pass. Edited drafts need a fresh check.</MutedText>
             <ButtonShell variant="tertiary" accessibilityState={{ expanded: showDetails }} onPress={() => setShowDetails(value => !value)}>
               {showDetails ? "Hide path details" : "Path details and milestones"}
             </ButtonShell>
