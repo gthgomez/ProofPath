@@ -248,9 +248,9 @@ export const gitQuizzes: Quiz[] = [
         "lesson-git-stage-commit-inspect",
         "Stage and commit checkpoint",
         "a local git commit",
-        "Saving the staged contents plus a message into a log inside your own repository",
-        "Uploading files to a website before anything can be saved",
-        "Renaming files so older versions become unreachable",
+        "Recording a snapshot from the index in the local repository",
+        "Saving every edit from all tracked files",
+        "Pushing the current working tree to the shared branch",
         "A commit records what changed and why on your machine, before any remote repository is involved."
       ),
       {
@@ -262,21 +262,21 @@ export const gitQuizzes: Quiz[] = [
         {
           id: "question-git-1",
           prompt: "What is the strongest portfolio evidence?",
-          choices: ["A vague completed badge", "A repo with setup, tests, and a demo", "A private note with no commands"],
+          choices: ["A detailed feature list with screenshots", "A repo with setup, tests, and a demo", "A green badge on its own"],
           correctChoiceIndex: 1,
           explanation: "Reviewers need inspectable artifacts and commands, not only completion claims."
         },
         {
           id: "question-git-2",
           prompt: "What makes a commit useful to a reviewer?",
-          choices: ["A message that explains why the change was made", "A large bundle of unrelated edits", "A commit made without running checks"],
+          choices: ["A message that explains why the change was made", "A complete list of filenames", "The exact number of lines modified"],
           correctChoiceIndex: 0,
           explanation: "Reviewers can follow and verify work when each commit has a clear purpose and scope."
         },
         {
           id: "question-git-3",
           prompt: "Why run the checks before committing?",
-          choices: ["So the recorded state of the project actually works", "So the commit is larger", "So the README can be skipped"],
+          choices: ["To catch regressions in the staged work", "To verify future changes automatically on every contributor's machine", "To include the test outputs as staged files"],
           correctChoiceIndex: 0,
           explanation: "A commit that passes its checks is evidence, while an unverified commit is only a claim."
         }
@@ -298,14 +298,14 @@ export const gitQuizzes: Quiz[] = [
         {
           id: "question-github-review-2",
           prompt: "What belongs in a reviewer-friendly PR note?",
-          choices: ["Verification result and risk boundary", "Only marketing language", "A hidden checklist"],
+          choices: ["Verification result and risk boundary", "Time spent on each edit", "The names of all changed files"],
           correctChoiceIndex: 0,
           explanation: "Reviewers need exact evidence and a clear statement of what was not touched."
         },
         {
           id: "question-github-review-3",
           prompt: "Why keep commits focused?",
-          choices: ["So reviewers can understand and revert them more easily", "So every file changes at once", "So verification becomes optional"],
+          choices: ["They are easier to review and revert", "So the repository can merge every change without conflicts", "So Git tracks only the last modified file"],
           correctChoiceIndex: 0,
           explanation: "Focused commits make review, verification, and recovery simpler."
         }

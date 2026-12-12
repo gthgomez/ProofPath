@@ -193,21 +193,21 @@ export const aiAppsQuizzes: Quiz[] = [
         {
           id: "question-ai-boundary-1",
           prompt: "Where should a model-provider secret live?",
-          choices: ["Inside the mobile bundle", "Behind a server boundary", "In a screenshot"],
+          choices: ["In a private field of the app configuration", "Behind a server boundary", "In client code"],
           correctChoiceIndex: 1,
           explanation: "Client bundles can be inspected, so privileged secrets must stay server-side."
         },
         {
           id: "question-ai-boundary-2",
           prompt: "What should the app send when it calls a model provider?",
-          choices: ["A request proxied through a server that holds the key", "The API key copied into the request from the device", "A list of local user files"],
+          choices: ["A request proxied through a server that holds the key", "A direct call with the key hidden in a header", "A request signed with a key bundled at build time"],
           correctChoiceIndex: 0,
           explanation: "A server-side proxy keeps the credential private while the app sends only the prompt data."
         },
         {
           id: "question-ai-boundary-3",
           prompt: "Why keep model outputs behind the same review as human edits?",
-          choices: ["Generated code can be wrong in ways only checks reveal", "Models refuse to write tests", "Reviews slow down releases"],
+          choices: ["Plausible changes can still fail tests", "Because models cannot produce valid syntax", "Because generated code must use a different runtime than hand-written code"],
           correctChoiceIndex: 0,
           explanation: "Treating model output like any other draft keeps verification in charge of what ships."
         }
@@ -222,21 +222,21 @@ export const aiAppsQuizzes: Quiz[] = [
         {
           id: "question-ai-retrieval-1",
           prompt: "What should retrieval provide before answer generation?",
-          choices: ["A small evidence set with note ids", "A hidden provider key", "A production claim with no source"],
+          choices: ["A small evidence set with note ids", "A generated summary alone", "A list of the most popular notes in the entire collection"],
           correctChoiceIndex: 0,
           explanation: "The answer step should work from retrieved source records that can be checked."
         },
         {
           id: "question-ai-retrieval-2",
           prompt: "What should happen when no retrieved note supports the claim?",
-          choices: ["Return uncertainty or reject the claim", "Invent a confident answer", "Cite any random note"],
+          choices: ["Return uncertainty or reject the claim", "Use the most similar unrelated note", "Quote an earlier answer instead"],
           correctChoiceIndex: 0,
           explanation: "Unsupported answers should fail closed instead of pretending a source exists."
         },
         {
           id: "question-ai-retrieval-3",
           prompt: "Why check citation ids?",
-          choices: ["To prove claims map back to retrieved evidence", "To remove all local notes", "To skip evaluation"],
+          choices: ["To trace claims to their sources", "To confirm that the generated response contains enough citations", "To determine whether each sentence is grammatically correct"],
           correctChoiceIndex: 0,
           explanation: "Citation checks make grounding inspectable instead of decorative."
         }

@@ -121,6 +121,6 @@ export const testingDebuggingLessons: Lesson[] = [
 ];
 
 export const testingDebuggingQuizzes: Quiz[] = [
-  checkpointQuiz("quiz-testing-regression-harness", "lesson-testing-regression-harness", "Regression harness checkpoint", "a regression harness", "Preventing a fixed bug from returning with repeatable checks", "Replacing tests with a screenshot", "Removing failure cases after the fix works", "A regression harness preserves known behavior with a repeatable verifier."),
-  checkpointQuiz("quiz-debugging-failure-log", "lesson-debugging-failure-log", "Failure log checkpoint", "a debugging failure log", "Making the symptom, hypothesis, fix, verifier, and residual risk inspectable", "Hiding the failed input after it is fixed", "Claiming debugging is complete without a verifier", "A failure log lets another person understand the debugging path and remaining risk."),
+  checkpointQuiz("quiz-testing-regression-harness", "lesson-testing-regression-harness", "Regression harness checkpoint", "a regression harness", "Preventing a fixed bug from returning with repeatable checks", "Recording failures in a log without assertions", "Testing the fixed example once and closing the issue", "A regression harness preserves known behavior with a repeatable verifier."),
+  checkpointQuiz("quiz-debugging-failure-log", "lesson-debugging-failure-log", "Failure log checkpoint", "a debugging failure log", "Linking a symptom to a hypothesis, repair, check and residual risk", "Keeping only the final console output and the commit that made it green", "Listing the changes made during each debugging session", "A failure log lets another person understand the debugging path and remaining risk."),
 ];

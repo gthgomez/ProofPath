@@ -1135,8 +1135,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A response is typed unknown. Which check accepts only finite numeric scores?",
       "typeof score === \"number\" && Number.isFinite(score)",
-      "Boolean(score)",
-      "typeof score === \"string\"",
+      "typeof score === \"number\" && Number.isInteger(score)",
+      "typeof score === \"number\" && score !== null && !Number.isNaN(score)",
       "Zero is a valid finite number. A truthiness test rejects zero and can accept a string."
     ],
     [
@@ -1158,8 +1158,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which command previews changes already selected for the next commit?",
       "git diff --staged",
-      "git diff",
-      "git log -1",
+      "git show HEAD",
+      "git diff --name-only",
       "Ordinary diff compares the working tree with the index. The staged form compares the index with HEAD."
     ],
   ],
@@ -1174,8 +1174,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A new test passes even on the broken implementation. What should you inspect first?",
       "Whether its input and assertion reproduce the bug",
-      "Whether the repaired code has a shorter name",
-      "Whether the test file should be hidden",
+      "Whether the new code passes the rest of the suite",
+      "Whether the test uses the latest syntax supported by the framework",
       "A regression test needs to distinguish the faulty behavior from the corrected behavior."
     ],
   ],
@@ -1190,8 +1190,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A repair handles empty strings. Which note records a remaining uncertainty?",
       "Whitespace-only inputs have not been tried",
-      "The blank fixture now passes",
-      "The old code was replaced",
+      "Both empty-string tests passed",
+      "An empty string returns the default",
       "Residual risk names an untested case. A passing example describes what has already been checked."
     ],
   ],
@@ -1206,8 +1206,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which evidence best supports an owner-only policy?",
       "A test with an owner and a different signed-in account",
-      "A screenshot of the owner screen",
-      "A diagram of the login page",
+      "A check of the signed-out login page",
+      "A repeated request from the same owner",
       "A successful owner request does not show what happens to a second account. Test both outcomes."
     ],
   ],
@@ -1215,8 +1215,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A mobile app needs a third-party credential. Where should the privileged request be made?",
       "On a server with managed secret storage",
-      "In an app constant",
-      "In a mobile configuration file included in the bundle",
+      "In a secure setting in the installed app bundle",
+      "In a browser extension distributed with the client",
       "Distributed app files are available to their recipients. Keep privileged credentials off the device."
     ],
     [
@@ -1238,8 +1238,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "What does a test suite miss if it checks only denied requests?",
       "Whether the rightful owner still has access",
-      "Whether the denial message exists",
-      "Whether the test account is distinct",
+      "Whether every signed-in user can list every record",
+      "Whether the error message is identical for every unknown record",
       "A policy that denies everyone would pass a negative-only suite. Include a permitted case."
     ],
   ],
@@ -1247,15 +1247,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A duration must be an integer from 1 through 60. Which input must fail?",
       "A numeric value of 2.5",
-      "A numeric value of 60",
-      "A numeric value of 1",
+      "The upper limit of 60",
+      "The exact lower boundary of 1",
       "The decimal lies inside the range but violates the integer requirement."
     ],
     [
       "What should a form do with a missing required date?",
       "Explain the missing field before saving",
-      "Silently choose today",
-      "Store an empty string as a date",
+      "Delay the warning to the next visit",
+      "Set it to today and save the form",
       "A required field represents a deliberate choice. A guessed date could change the record's meaning."
     ],
   ],
@@ -1263,15 +1263,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A comment includes angle brackets that should appear literally. How should the view display it?",
       "Use the framework's text rendering",
-      "Insert it as raw markup",
-      "Discard every punctuation mark",
+      "Remove the angle brackets",
+      "Treat it as HTML markup",
       "Text rendering preserves the author's words without treating them as document structure."
     ],
     [
       "Where should encoding be chosen if one value appears in multiple output formats?",
       "At each destination according to its context",
-      "Once before storage for every destination",
-      "Only in the input form",
+      "In the first view that uses the value",
+      "Once when the original data is saved to storage",
       "A text node and a URL have different rules. A single stored encoding cannot represent every context correctly."
     ],
   ],
@@ -1279,15 +1279,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "What belongs in a diagnostic log for a failed sign-in?",
       "An error category and opaque request ID",
-      "The full submitted form",
-      "The session credential",
+      "A copy of the email address and the supplied password",
+      "The entire request to help reproduce the error",
       "A request identifier supports correlation without recording authentication material."
     ],
     [
       "A dependency changes unexpectedly between builds. Which evidence helps explain the change?",
       "A diff of the dependency lockfile",
-      "A screenshot of the splash screen",
-      "The date of the previous meeting",
+      "The list of passing checks",
+      "A count of source files",
       "A lockfile records resolved versions. Comparing revisions identifies packages that changed."
     ],
   ],
@@ -1295,15 +1295,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A required service URL is missing. What should startup report?",
       "The missing setting's name",
-      "All configuration values",
-      "A generic success message",
+      "The default credentials used for previous deployments",
+      "All current environment values",
       "Naming the missing field makes the error actionable without revealing unrelated settings."
     ],
     [
       "Which file is suitable for documenting required environment variables in source control?",
       "An example file containing placeholders",
-      "An export of live credentials",
-      "A developer's private configuration",
+      "A production configuration",
+      "A copy of the staging environment",
       "Placeholders communicate names and format. Each environment supplies its real values separately."
     ],
   ],
@@ -1311,15 +1311,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A build succeeds but a required test fails. What should the release gate do?",
       "Block that candidate until the check passes",
-      "Release because compilation succeeded",
-      "Repeat only the successful build",
+      "Start the release while the failed test runs again",
+      "Approve it if a previous revision passed the same test",
       "Compiling and meeting the tested behavior are separate requirements."
     ],
     [
       "A change lands after a green run. What evidence covers the revised build?",
       "Passing checks on the new revision",
-      "The earlier green run",
-      "A screenshot of the old release",
+      "A passing run on the parent commit in the same branch",
+      "The previous release log",
       "Verification applies to the code that ran. A later change needs its own result."
     ],
   ],
@@ -1327,15 +1327,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which detail identifies the version to restore during a drill?",
       "A previously qualified artifact identifier",
-      "The word latest",
-      "The current branch name",
+      "A branch name shared by several deployments",
+      "The timestamp when the monitoring alert was acknowledged",
       "A moving tag or branch can change. A fixed identifier names the tested fallback."
     ],
     [
       "After a simulated rollback, which observation demonstrates recovery?",
       "The affected health check returns to its expected state",
-      "The rollback command started",
-      "The incident log has a title",
+      "The deployment request has been acknowledged",
+      "The previous version has finished installing",
       "Starting the action is not proof that the service works. Recheck the original symptom."
     ],
   ],
@@ -1343,15 +1343,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Traffic doubles and total cost doubles. What happens to cost per request?",
       "It stays the same",
-      "It doubles",
-      "It halves",
+      "It falls by half as demand rises",
+      "It doubles with the traffic",
       "Dividing twice the cost by twice the traffic leaves the ratio unchanged."
     ],
     [
       "An alert reports rising errors after an update. Which comparison is most useful?",
       "Error rates before and after the same revision change",
-      "Today's error count alone",
-      "The size of the release note",
+      "Errors across weeks with very different traffic",
+      "Requests to two unrelated services",
       "Rates account for traffic volume. Match the time window to the change under investigation."
     ],
   ],
@@ -1366,8 +1366,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A field must be present and nonblank. Which case distinguishes these two checks?",
       "A present string containing only spaces",
-      "An absent key",
-      "A normal name",
+      "A short string with no leading or trailing spaces",
+      "A missing field",
       "A spaces-only value exists but contains no useful text after trimming."
     ],
   ],
@@ -1375,15 +1375,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "The contract requires a numeric count. Which pair isolates the type requirement?",
       "3 and \"3\" with all other fields unchanged",
-      "3 and 4 in unrelated rows",
-      "Two rows with the count omitted",
+      "A missing count and a missing name",
+      "3 and 4 with different row IDs",
       "Changing one property at a time ties the observed failure to the intended rule."
     ],
     [
       "Why keep an expected output with a fixture?",
       "To detect unintended changes in behavior",
-      "To guarantee that all future data are valid",
-      "To avoid running the transformation",
+      "To guarantee that future input rows will all be valid",
+      "To avoid running the transformation on later releases",
       "A fixture supplies input. A separate expectation lets the test compare the actual transformation."
     ],
   ],
@@ -1391,15 +1391,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Two rows contain the same invalid value. How can a reviewer distinguish them?",
       "Keep a source row number with each rejection",
-      "Store one copy of the value",
-      "Record only the number rejected",
+      "Group rows by the validation rule",
+      "Use the value as a unique key",
       "A row identifier preserves the connection between each rejection and its source."
     ],
     [
       "Which rejection reason helps a data owner repair a row?",
       "Quantity must be a positive whole number",
-      "Something went wrong",
-      "Processing stopped",
+      "The row could not be processed by this version",
+      "Quantity failed a check during this import",
       "State the violated constraint so the owner knows what to correct."
     ],
   ],
@@ -1407,15 +1407,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Two reports disagree. Which lineage detail helps identify a stale input?",
       "The source snapshot each report read",
-      "The color of each chart",
-      "The file extension of the reports",
+      "The name of the chart",
+      "The most recent modification date of the report template",
       "Different source versions can produce different totals even with identical transforms."
     ],
     [
       "A transformation removes duplicate IDs. Which record explains the smaller output?",
       "Input and output counts plus the deduplication rule",
-      "The destination filename alone",
-      "Only the final total",
+      "A row count and the name of the table",
+      "The list of output filenames",
       "Counts locate the change and the rule explains why records were removed."
     ],
   ],
@@ -1423,15 +1423,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A report uses the phrase last month. What makes a rerun reproducible?",
       "Record exact date boundaries and the time zone",
-      "Choose the current date each run",
-      "Keep only the month name",
+      "Save a filter that calculates the last month from today’s date",
+      "Rerun the report on the same weekday every time",
       "Relative dates move over time. Fixed bounds identify the intended records."
     ],
     [
       "A report excludes rows with missing prices. What should the author disclose?",
       "The exclusion rule and how many rows it affected",
-      "Only the final average",
-      "That all products had a price",
+      "Only the number of rows in the original source file",
+      "The average price of the remaining rows alone",
       "An average over known prices may not represent all products. Show what was excluded."
     ],
   ],

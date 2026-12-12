@@ -193,21 +193,21 @@ export const mlQuizzes: Quiz[] = [
         {
           id: "question-ml-1",
           prompt: "Why can accuracy be misleading?",
-          choices: ["It never uses numbers", "It may hide class imbalance or failure cases", "It only works for SQL"],
+          choices: ["It weights rare errors more heavily", "It may hide class imbalance or failure cases", "It counts correct positives only"],
           correctChoiceIndex: 1,
           explanation: "A single metric needs data context and error analysis."
         },
         {
           id: "question-ml-2",
           prompt: "Which situation makes a raw accuracy score look better than the model is?",
-          choices: ["A dataset where one class is almost the whole dataset", "A dataset with balanced classes", "A model with zero features"],
+          choices: ["A dataset where one class is almost the whole dataset", "A stratified split that preserves an even class distribution", "A balanced test set with similar error rates for each class"],
           correctChoiceIndex: 0,
           explanation: "Predicting the majority class can score high on accuracy while missing every rare case."
         },
         {
           id: "question-ml-3",
           prompt: "What should accompany a metric before the model ships?",
-          choices: ["An error analysis with examples the model missed", "A promise that the metric will not change", "A removal of the test dataset"],
+          choices: ["An error analysis with examples the model missed", "Training duration and the name of the algorithm used", "The same score with extra digits"],
           correctChoiceIndex: 0,
           explanation: "Looking at specific errors explains what the metric hides and where the model is unsafe to trust."
         }
@@ -222,14 +222,14 @@ export const mlQuizzes: Quiz[] = [
         {
           id: "question-ml-confusion-1",
           prompt: "What is a false negative?",
-          choices: ["An actual positive predicted as negative", "An actual negative predicted as positive", "A metric with no data"],
+          choices: ["A positive case flagged as negative", "A positive case correctly flagged as positive", "An actual negative classified as positive"],
           correctChoiceIndex: 0,
           explanation: "False negatives are missed positive cases."
         },
         {
           id: "question-ml-confusion-2",
           prompt: "Why use a confusion matrix instead of accuracy alone?",
-          choices: ["It shows the kinds of errors the model made", "It hides class imbalance", "It removes sample-size concerns"],
+          choices: ["It shows the kinds of errors the model made", "It corrects imbalanced samples", "It finds the cause of each prediction"],
           correctChoiceIndex: 0,
           explanation: "The matrix exposes false positives and false negatives that accuracy can hide."
         },
