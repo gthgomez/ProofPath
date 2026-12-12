@@ -48,7 +48,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     status?.scrollIntoView?.({ block: "nearest" });
   }, [latestRun?.id]);
   const [code, setCode] = useState(runnerSpec.starterCode);
-  const [hydrated, setHydrated] = useState(false);
+  const [draftLoad, setDraftLoad] = useState<"loading" | "ready" | "unavailable">("loading");
   const [isRunning, setIsRunning] = useState(false);
   const [activeRunMode, setActiveRunMode] = useState<CodeRunMode>("run_checks");
   const [activePhaseIndex, setActivePhaseIndex] = useState(0);
@@ -66,18 +66,19 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   useEffect(() => {
     let cancelled = false;
     editedRef.current = false;
-    setHydrated(false);
+    setDraftLoad("loading");
     setRunError(null);
     setCopyStatus(null);
 
-    // Hydrate asynchronously so native SQLite-backed drafts work. An edit made
-    // before hydration completes wins over the stored draft.
+    // Load the durable draft before exposing an editor or any run action.
+    // An explicit reset takes precedence over the last executed snapshot.
+    setDraftStatus(null);
     void getEditorDraft(lessonId)
       .then((state) => {
         if (cancelled || editedRef.current) {
           return;
         }
-        setHydrated(true);
+        setDraftLoad("ready");
         if (state.status === "draft") {
           setCode(state.code);
         } else if (state.status === "reset") {
@@ -89,6 +90,8 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       })
       .catch(() => {
         if (!cancelled && !editedRef.current) {
+          setDraftLoad("unavailable");
+          setDraftStatus("Could not load your draft. Showing the last run or starter instead.");
           setCode(latestRunRef.current?.codeSnapshot ?? runnerSpec.starterCode);
         }
       });
@@ -159,7 +162,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   useImperativeHandle(practiceAction, () => ({
     open(source, replace) {
-      if (isSaving || isRunning || (!hydrated && !editedRef.current)) return "busy";
+      if (isSaving || isRunning || (draftLoad !== "ready" && !editedRef.current)) return "busy";
       if (source === code) return "loaded";
       if (!replace && code !== runnerSpec.starterCode) return "conflict";
       invalidateRun();
@@ -171,10 +174,14 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   useImperativeHandle(footerAction, () => ({
     runChecks() {
-      if (!isSaving && !isRunning) void runCode("run_checks");
+      if (!isSaving && !isRunning && draftLoad !== "loading") void runCode("run_checks");
     }
   }));
-  useEffect(() => onBusyChange?.(isRunning), [onBusyChange, isRunning]);
+  useEffect(() => onBusyChange?.(isRunning || draftLoad === "loading"), [onBusyChange, isRunning, draftLoad]);
+
+  // Do not expose a runnable starter for a frame while a different saved
+  // program is still loading. Run actions must always see the rendered text.
+  if (draftLoad === "loading") return <MutedText accessibilityLiveRegion="polite">Loading your draft…</MutedText>;
 
   const copyRunOutput = async (): Promise<void> => {
     if (!latestRun) {
@@ -220,9 +227,9 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   const draftUnverified = Boolean(learnerLatestRun) && !currentDraftMatchesLastRun;
   // Durable achievement survives history compaction; the attempt scan covers
   // snapshots that have not (yet) been promoted.
-  const historicalPass = historicalAchievement
+  const historicalPass = !practiceLabel && (historicalAchievement
     || learnerAttemptHistory.some((attempt) => !attempt.importedAt && attempt.runMode === "run_checks" && attempt.passed)
-    || (learnerLatestRun?.runMode === "run_checks" && learnerLatestRun.passed);
+    || (learnerLatestRun?.runMode === "run_checks" && learnerLatestRun.passed));
   const proofCaptured = verifiedRun?.runMode === "run_checks" && verifiedRun.passed;
   const fileRan = verifiedRun?.runMode === "run_file" && verifiedRun.passed;
   const runtimeCapabilities = runtimeCapabilitiesFor(runnerSpec.language);

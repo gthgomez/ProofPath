@@ -57,7 +57,7 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
 
 export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], practiceAction, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   const runGenerationRef = useRef(0);
-  const [hydrated, setHydrated] = useState(false);
+  const [draftLoad, setDraftLoad] = useState<"loading" | "ready" | "unavailable">("loading");
   const webViewRef = useRef<React.ElementRef<typeof WebView>>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,19 +84,19 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   useEffect(() => {
     let cancelled = false;
     editedRef.current = false;
-    setHydrated(false);
+    setDraftLoad("loading");
     setRunError(null);
     setCopyStatus(null);
 
-    // Hydrate from the SQLite-backed draft store. An edit made before hydration
-    // wins over the stored draft, and a durable reset tombstone wins over the
-    // last executed snapshot so old code cannot reappear after a restart.
+    // Load the durable draft before exposing an editor or any run action.
+    // An explicit reset takes precedence over the last executed snapshot.
+    setDraftStatus(null);
     void getEditorDraft(lessonId)
       .then((state) => {
         if (cancelled || editedRef.current) {
           return;
         }
-        setHydrated(true);
+        setDraftLoad("ready");
         if (state.status === "draft") {
           setCode(state.code);
         } else if (state.status === "reset") {
@@ -107,6 +107,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       })
       .catch(() => {
         if (!cancelled && !editedRef.current) {
+          setDraftLoad("unavailable");
           setCode(latestRunRef.current?.codeSnapshot ?? runnerSpec.starterCode);
           setDraftStatus("Draft storage is unavailable on this device. Your edit is kept for this session only.");
         }
@@ -424,7 +425,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   useImperativeHandle(practiceAction, () => ({
     open(source, replace) {
-      if (isSaving || isRunning || (!hydrated && !editedRef.current)) return "busy";
+      if (isSaving || isRunning || (draftLoad !== "ready" && !editedRef.current)) return "busy";
       if (source === code) return "loaded";
       if (!replace && code !== runnerSpec.starterCode) return "conflict";
       invalidateRun();
@@ -462,10 +463,14 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   useImperativeHandle(footerAction, () => ({
     runChecks() {
-      if (!isSaving && !isRunning) void runCode("run_checks");
+      if (!isSaving && !isRunning && draftLoad !== "loading") void runCode("run_checks");
     }
   }));
-  useEffect(() => onBusyChange?.(isRunning), [onBusyChange, isRunning]);
+  useEffect(() => onBusyChange?.(isRunning || draftLoad === "loading"), [onBusyChange, isRunning, draftLoad]);
+
+  // Do not expose a runnable starter for a frame while a different saved
+  // program is still loading. Run actions must always see the rendered text.
+  if (draftLoad === "loading") return <MutedText accessibilityLiveRegion="polite">Loading your draft…</MutedText>;
 
   const copyRunOutput = async (): Promise<void> => {
     if (!latestRun) {
@@ -507,9 +512,9 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   const restored = Boolean(latestRun?.importedAt);
   const verifiedRun = currentDraftMatchesLastRun && !restored ? latestRun : undefined;
   const draftUnverified = Boolean(latestRun) && !currentDraftMatchesLastRun;
-  const historicalPass = historicalAchievement
+  const historicalPass = !practiceLabel && (historicalAchievement
     || learnerAttemptHistory.some((attempt) => !attempt.importedAt && attempt.runMode === "run_checks" && attempt.passed)
-    || (latestRun?.runMode === "run_checks" && latestRun.passed);
+    || (latestRun?.runMode === "run_checks" && latestRun.passed));
   const proofCaptured = verifiedRun?.runMode === "run_checks" && verifiedRun.passed;
   const fileRan = verifiedRun?.runMode === "run_file" && verifiedRun.passed;
   const runtimeCapabilities = runtimeCapabilitiesFor(runnerSpec.language);

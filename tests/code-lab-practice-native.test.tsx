@@ -43,9 +43,9 @@ it("keeps native practice separate through success, duplicate delivery and stale
       timeoutMs: 1000, allowNetwork: false, expectedOutput: ["private"],
       visibleTests: [], hiddenTests: [{ id: "private", name: "private", code: "SELECT 2;" }]
     }} />);
+  const editor = await screen.findByDisplayValue(draft);
   await act(async () => bridge.deliver({ type: "sandbox-ready", assets: {} }));
   expect(bridge.injectJavaScript).toHaveBeenCalledWith(expect.stringContaining("ProofPathSandbox.preload"));
-  const editor = await screen.findByDisplayValue(draft);
   const request = () => {
     act(() => practiceAction.current!.runFile!(source, finish));
     const payload = bridge.injectJavaScript.mock.calls.at(-1)![0].split(".run(")[1].split("); true;")[0];
@@ -100,8 +100,8 @@ it("round-trips actual graded and ungraded JS through the generated bridge scrip
   });
   bridge.injectJavaScript.mockImplementation((source: string) => runInContext(source, context));
   const script = createNativeWebViewRunnerHtml().split("<script>")[1].split("</script>")[0];
-  await act(async () => { runInContext(script, context); });
   await screen.findByDisplayValue(draft);
+  await act(async () => { runInContext(script, context); });
   await act(async () => lab.current!.runFile!("console.log('example')", practice));
   expect(practice).toHaveBeenCalledExactlyOnceWith("example");
   expect(graded).not.toHaveBeenCalled();
@@ -122,6 +122,7 @@ it("uses full Python when an ungraded edit exceeds the beginner interpreter", as
       language: "python", instructions: "Print one word.", starterCode: "print('hello')",
       timeoutMs: 1000, allowNetwork: false, expectedOutput: ["hello"], visibleTests: [], hiddenTests: []
     }} />);
+  await screen.findByDisplayValue("print('hello')");
   await act(async () => bridge.deliver({ type: "sandbox-ready", assets: {} }));
   bridge.injectJavaScript.mockClear();
   act(() => lab.current!.runFile!("print('quick')", finish));
