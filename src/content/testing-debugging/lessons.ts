@@ -14,9 +14,9 @@ const regressionPracticeReps: LessonPracticeBlock[] = [
   },
   {
     tier: "transfer",
-    starterCode: "const cases = [\n  { input: { minutes: 45 }, expected: 45 },\n  { input: { minutes: -5 }, expected: 'invalid' }\n];\nfunction parse(value) {\n  // What does Number('') do? Try rejecting blank input first.\n  return Number(value) < 0 ? 'invalid' : Number(value);\n}\nfor (const test of cases) console.log(test.input, parse(test.input.minutes) === test.expected);",
-    expectedOutput: "The negative-minutes case is the transfer: the same rejection rule applies to a different invalid input.",
-    checkYourAnswer: "Transfer tests keep the rule, not just one literal value. What other invalid input should share the behavior?"
+    starterCode: "const cases = [\n  { input: { minutes: 45 }, expected: 45 },\n  { input: { minutes: -5 }, expected: 'invalid' },\n  { input: { minutes: 0 }, expected: 'invalid' },\n  { input: { minutes: 1 }, expected: 1 }\n];\nfunction parse(value) {\n  // Only positive durations count. Which comparison misses the boundary?\n  return Number(value) < 0 ? 'invalid' : Number(value);\n}\nfor (const test of cases) console.log(test.input, parse(test.input.minutes) === test.expected);",
+    expectedOutput: "Only the zero case fails at first. Reject zero while keeping one minute valid.",
+    checkYourAnswer: "Compare the smallest valid duration with its neighbor. A strictly negative check lets zero slip through."
   }
 ];
 

@@ -9,6 +9,7 @@ The 12 December 2026 replay used disposable profiles on the reviewed revision `0
 | [Restore and interaction](https://github.com/gthgomez/ProofPath/pull/57) | `dfefb65` | `7a6cb17` | [PR](https://github.com/gthgomez/ProofPath/actions/runs/48930366606) and [main](https://github.com/gthgomez/ProofPath/actions/runs/48930675088) |
 | [Evidence, placement and practice](https://github.com/gthgomez/ProofPath/pull/58) | `ff3ffd7` | `9825b63` | [PR](https://github.com/gthgomez/ProofPath/actions/runs/48930910247) and [main](https://github.com/gthgomez/ProofPath/actions/runs/48931201873) |
 | [Pilot and checkpoint repair](https://github.com/gthgomez/ProofPath/pull/59) | `0f0bc1e` | `9c75e5f` | [PR](https://github.com/gthgomez/ProofPath/actions/runs/48933027518) and [main](https://github.com/gthgomez/ProofPath/actions/runs/48933301765) |
+| [Resume, recall and evidence](https://github.com/gthgomez/ProofPath/pull/60) | `e96166c` | `df700a5` | [PR](https://github.com/gthgomez/ProofPath/actions/runs/48933869027) and [main](https://github.com/gthgomez/ProofPath/actions/runs/48934310218) |
 
 The learning and interface authors used separate worktrees and reviewed each other's frozen changes. The coordinator integrated the reviewed commits and owned browser qualification, sandbox output matching, eight thin-track lessons, starter and mission repairs. The Drive campaign ledger holds the matched captures, later revisions and final receipts.
 
@@ -33,3 +34,21 @@ For rollback, preserve the pre-upgrade backup and journal. Revert presentation i
 - Issue [44](https://github.com/gthgomez/ProofPath/issues/44) needs an exact-build native runner trace. The strings lesson requires the fuller runner for unsupported method calls. Keep the runner-selection regression.
 - Issue [45](https://github.com/gthgomez/ProofPath/issues/45) overlaps the existing private feedback policy. Preserve useful count-free guidance, and check for absence of private names, values and output. Keep the [device checklist](../../QA_CHECKLIST.md) open.
 - A clean scoped dependency refresh removed the critical npm advisory. The remaining six high and sixteen moderate production-tree findings involve the Expo and React Native dependency graph. Plan a verified framework upgrade with native coverage before distribution. An advisory in a build dependency alone does not establish runtime exposure.
+
+## Practice and runtime follow-up
+
+Each lesson has a worked practice block and additional variations. Exercise
+these with Run file, separate from the graded draft. Keep the deliberate Python,
+SQL and TypeScript faults. Their first error is part of the task. A successful
+run alone does not demonstrate the requested change. For the Python integration
+project, verify duplicate-topic totals, malformed inputs and independent
+databases. The report must come from the learner's code.
+
+Use `npx tsx scripts/check-native-webview.ts` after installation to run the
+generated bridge under Chromium file URL restrictions with networking disabled.
+The host now attaches its WebView ref. The install step builds Android-only data
+scripts from local runtime files because file origins can block binary fetch.
+It verifies the [SQLite extension](../third-party/sqlite3.md) against Pyodide.
+Rebuild the scripts with `npm run prepare:sandbox-assets` if the runtime assets
+change. Check APK size, peak memory, actual file access and cold launch on
+physical hardware. The browser replay cannot measure those properties.

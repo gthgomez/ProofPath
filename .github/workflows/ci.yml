@@ -68,6 +68,9 @@ jobs:
       - name: Export web build with offline shell
         run: npm run build:web
 
+      - name: Offline Android asset replay in Chromium
+        run: npx tsx scripts/check-native-webview.ts
+
       - name: Runtime matrix (Python, SQL, JavaScript, TypeScript, timeouts)
         run: node scripts/e2e-runtime-matrix.mjs
 

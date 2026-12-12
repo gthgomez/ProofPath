@@ -607,7 +607,7 @@ export const sqlLessons: Lesson[] = [
         "Backend and full-stack projects need database rules that reject impossible rows, not just UI code that hopes users behave.",
         "A primary key identifies each row. A foreign key points to a real parent row. A CHECK constraint limits a value to allowed states such as draft, verified, or stale.",
         "CHECK (status IN ('draft', 'verified', 'stale')) prevents a typo like verifed from entering the evidence table.",
-        "Create a missions table and an evidence table that rejects evidence for missing missions and invalid statuses.",
+        "Inspect the status rule here. On desktop, create tables that reject missing parents and invalid statuses.",
         "This deepens the Portfolio Evidence Ledger and Job Tracker Schema missions.",
         "Which bad row should the database reject before a product query ever sees it?",
         ["Storing status as any text", "Skipping foreign keys and trusting app code only", "Testing only successful inserts"],
@@ -617,12 +617,12 @@ export const sqlLessons: Lesson[] = [
           tools: ["SQLite or Postgres", "schema sketch", "query runner"],
           synopsis: "You are learning how database constraints protect app state so reports about evidence and readiness are based on valid rows.",
           prerequisites: ["Know that tables can reference other tables.", "Understand that app data can become misleading when invalid rows are allowed."],
-          testingFocus: "You will test the schema by inserting one valid row and showing one invalid status or missing parent row is rejected."
+          testingFocus: "Code Lab checks a join on existing tables. On desktop, enable foreign keys and try a valid insert, an invalid status and a missing parent."
       },
         {
           starterCode: "-- Try both spellings against the same status rule as the table.\nWITH candidates(status) AS (VALUES ('verified'), ('verifed'))\nSELECT status, status IN ('draft', 'verified', 'stale') AS valid\nFROM candidates;",
           expectedOutput: "The status rule yields 1 for verified and 0 for verifed. The query previews the rule on two candidates without writing to the database.",
-          checkYourAnswer: "If every status inserts successfully, the constraint is not protecting the table. If evidence can point to no mission, the relationship is only implied."
+          checkYourAnswer: "The preview evaluates the rule. To prove enforcement, run the inserts on a disposable desktop database with CHECK and foreign keys enabled."
       },
         {
           title: "Constrain an evidence table",
