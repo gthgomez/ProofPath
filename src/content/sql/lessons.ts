@@ -327,7 +327,7 @@ const windowQuiz = {
       id: "quiz-sql-window-functions-q3",
       prompt: "After PARTITION BY learner, what sets the sequence for a running total?",
       choices: [
-        "An expression that sorts every row by learner alone",
+        "An expression that sorts all input rows by the learner identifier alone",
         "An ORDER BY on the column that defines the sequence",
         "A GROUP BY that combines every row for that learner into a single total"
       ],
