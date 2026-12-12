@@ -4,7 +4,7 @@ import { contentPack } from "@/content/seed";
 import { getReviewCards } from "@/domain/review-queue";
 import { getContentForRole, getNextLessonForRole, getNextMissionForRole } from "@/domain/role-routing";
 import { isLessonSatisfied } from "@/domain/progress";
-import { getEditorDraft } from "@/storage/draft-store";
+import { editorDraftStore } from "@/storage/draft-store";
 import { Columns, Feature } from "@/ui/feature";
 import { BodyText, ButtonShell, MutedText, Panel, ProgressBar, Row, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
@@ -13,23 +13,24 @@ import { useProgress } from "@/state/progress-provider";
 export default function DashboardScreen() {
   const { error, isSaving, progress, readiness, roleTarget, dismissTour } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
-  const [draftFor, setDraftFor] = useState<string>();
+  const [draftIds, setDraftIds] = useState<string[]>([]);
   const role = getContentForRole(contentPack, roleTarget.id);
-  const lesson = getNextLessonForRole(contentPack, progress);
+  const pendingDraft = role.lessons.find(item => draftIds.includes(item.id) && !isLessonSatisfied(progress, item.id));
+  const lesson = pendingDraft ?? getNextLessonForRole(contentPack, progress);
   const mission = getNextMissionForRole(contentPack, progress);
   const due = getReviewCards(role, progress).filter(card => card.isDue);
   const covered = role.lessons.filter(item => isLessonSatisfied(progress, item.id)).length;
   const completed = role.lessons.filter(item => progress.completedLessonIds.includes(item.id)).length;
   const tasks = role.weeklyPlan.tasks.filter(task => progress.weeklyPlanTaskIds.includes(task.id));
-  const resume = !!lesson && draftFor === lesson.id;
+  const resume = Boolean(pendingDraft);
   useFocusEffect(useCallback(() => {
-    if (!lesson || needsOnboarding || isCheckingOnboarding) return;
+    if (needsOnboarding || isCheckingOnboarding) return;
     let active = true;
-    void getEditorDraft(lesson.id).then(result => {
-      if (active) setDraftFor(result.status === "draft" ? lesson.id : undefined);
-    }).catch(() => { if (active) setDraftFor(undefined); });
+    void editorDraftStore.exportAll().then(drafts => {
+      if (active) setDraftIds(Object.keys(drafts).filter(id => drafts[id].status === "draft"));
+    }).catch(() => { if (active) setDraftIds([]); });
     return () => { active = false; };
-  }, [lesson?.id, needsOnboarding, isCheckingOnboarding]));
+  }, [needsOnboarding, isCheckingOnboarding]));
 
   if (isCheckingOnboarding) {
     return <Screen title="Opening your path"><MutedText accessibilityLiveRegion="polite">Reading your saved progress…</MutedText></Screen>;

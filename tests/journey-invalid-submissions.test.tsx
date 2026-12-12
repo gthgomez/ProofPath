@@ -7,6 +7,7 @@ import {
   getQuizSubmitButton,
   renderEvidenceScreen,
   renderLessonScreen,
+  readStoredProgress,
   seedOnboardingComplete,
   seedStoredProgress
 } from "./journey-helpers";
@@ -90,6 +91,9 @@ describe("invalid submissions", () => {
     // The entry appears in the portfolio list and the form clears.
     expect(await screen.findByText("1 entries")).toBeInTheDocument();
     expect(screen.getByText("Study Tracker proof")).toBeInTheDocument();
+    expect(readStoredProgress()?.evidenceItems[0]?.linkedProjectMissionId).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Export portfolio" }));
+    expect(screen.getByRole("button", { name: "Export JSON Packet" })).toBeEnabled();
     expect((screen.getByLabelText("Evidence title") as HTMLInputElement).value).toBe("");
   });
 
@@ -122,6 +126,15 @@ describe("invalid submissions", () => {
     });
     expect((screen.getByLabelText("Evidence note") as HTMLInputElement).value).toContain("Automatically verified");
     expect(screen.getByRole("button", { name: "Save evidence" })).toBeEnabled();
+  });
+
+  it("offers mission fields without manufacturing evidence from a template", () => {
+    renderEvidenceScreen({ missionId: "mission-cli-study-tracker" });
+    fireEvent.click(screen.getByRole("button", { name: "Prepare mission fields" }));
+    expect(screen.getByLabelText("Check output")).toHaveValue("");
+    expect(screen.getByLabelText("Evidence reflection")).toHaveValue("");
+    expect(screen.getByLabelText("Evidence note")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save evidence" })).toBeDisabled();
   });
 
   it("permits opening sample python lesson directly without mandatory onboarding setup", async () => {
