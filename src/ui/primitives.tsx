@@ -165,7 +165,11 @@ function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean
   const [largeLabels, setLargeLabels] = useState(false);
   const wrap = !rail && (width < 310 * fontScale || (largeLabels && width < 540));
   return (
-    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav]}>
+    <View
+      accessibilityLabel="Main navigation"
+      role={Platform.OS === "web" ? "navigation" : "tablist"}
+      style={[styles.bottomNavigation, rail && styles.railNav]}
+    >
       {rootNavItems.map((item) => {
         const selected = isNavItemSelected(pathname, item);
 
@@ -173,9 +177,9 @@ function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean
           <Link href={item.href} asChild key={item.label}>
             <Pressable
               accessibilityLabel={item.label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              aria-selected={selected}
+              accessibilityRole={Platform.OS === "web" ? "link" : "tab"}
+              accessibilityState={Platform.OS === "web" ? undefined : { selected }}
+              aria-current={selected && Platform.OS === "web" ? "page" : undefined}
               style={StyleSheet.flatten([
                 styles.bottomNavigationItem,
                 rail && styles.railItem,

@@ -19,7 +19,7 @@ const reviewRatings: Array<{ rating: ReviewRating; label: string }> = [
 ];
 
 export default function ReviewQueueScreen() {
-  const { isSaving, progress, recordRecallReview, roleTarget } = useProgress();
+  const { isSaving, progress, markReviewHint, recordRecallReview, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const cards = getReviewCards(getContentForRole(contentPack, roleTarget.id), progress);
   const due = cards.filter(card => card.isDue);
@@ -28,7 +28,7 @@ export default function ReviewQueueScreen() {
   const key = card && reviewKey(card.item.targetType, card.item.targetId);
   const [hintFor, setHintFor] = useState<string>();
   const [lastRated, setLastRated] = useState<string>();
-  const assisted = hintFor === key;
+  const assisted = card?.item.hintRevealed === true || hintFor === key;
   const event = lastRated && progress.reviewEvents.find(item => reviewKey(item.targetType, item.targetId) === lastRated);
 
   if (isCheckingOnboarding) return <Screen title="Review queue"><MutedText>Checking your schedule…</MutedText></Screen>;
@@ -64,7 +64,17 @@ export default function ReviewQueueScreen() {
               <MutedText>Try again tomorrow without a hint. This review won’t extend the interval.</MutedText>
             </>
           ) : (
-            <ButtonShell accessibilityLabel="Reveal answer hint" onPress={() => setHintFor(key)} variant="secondary">Reveal hint · records help</ButtonShell>
+            <ButtonShell
+              accessibilityLabel="Reveal answer hint"
+              disabled={isSaving}
+              onPress={() => {
+                setHintFor(key);
+                markReviewHint(card.item.targetType, card.item.targetId);
+              }}
+              variant="secondary"
+            >
+              Reveal hint · records help
+            </ButtonShell>
           ) : null}
           {card.item.lapses > 0 ? <MutedText>{card.repairPrompt}</MutedText> : null}
           <SectionTitle>How did recall feel?</SectionTitle>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type EffectCallback, type ReactNode } from "react";
 import { vi } from "vitest";
 
 /**
@@ -36,6 +36,11 @@ export function useLocalSearchParams(): Record<string, string> {
 
 export function useRouter(): typeof router {
   return router;
+}
+
+// A mounted isolated route is focused until unmount or callback replacement.
+export function useFocusEffect(effect: EffectCallback): void {
+  useEffect(effect, [effect]);
 }
 
 export function usePathname(): string {
