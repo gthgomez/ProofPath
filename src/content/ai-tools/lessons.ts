@@ -185,22 +185,22 @@ export const aiToolsQuizzes: Quiz[] = [
       questions: [
         {
           id: "question-ai-1",
-          prompt: "When is AI-generated code acceptable to ship?",
-          choices: ["When it looks plausible", "When local evidence verifies it", "When it uses modern syntax"],
+          prompt: "When is an AI suggestion ready to consider for inclusion?",
+          choices: ["When the generated code compiles", "After review and relevant local checks", "When another model confirms the explanation"],
           correctChoiceIndex: 1,
           explanation: "The proof comes from reproduction, tests, inspection, and verification output."
         },
         {
           id: "question-ai-2",
-          prompt: "What is the first thing to do with a generated code suggestion?",
-          choices: ["Run it against a small local check", "Paste it into the main branch", "Ask the model to confirm it was right"],
+          prompt: "How should you start checking a generated suggestion?",
+          choices: ["Review it before a small isolated check", "Run the suggested script with its default permissions", "Accept it and test only if a user reports a failure"],
           correctChoiceIndex: 0,
           explanation: "A local check shows whether the suggestion actually behaves as claimed."
         },
         {
           id: "question-ai-3",
           prompt: "What does the test loop add to AI assistance?",
-          choices: ["Evidence that the produced code works on real inputs", "Faster typing without review", "A reason to skip reading the diff"],
+          choices: ["Evidence that the produced code works on real inputs", "An assurance that later inputs will always work", "Confidence in the language model"],
           correctChoiceIndex: 0,
           explanation: "The loop turns model output into verified work by pairing each suggestion with a runnable check."
         }
@@ -222,14 +222,14 @@ export const aiToolsQuizzes: Quiz[] = [
         {
           id: "question-ai-diff-2",
           prompt: "Why record rejected AI suggestions?",
-          choices: ["To show the risk decision and preserve judgment", "To make the accepted code fail", "To hide what changed"],
+          choices: ["To show the risk decision and preserve judgment", "To avoid reviewing similar changes later", "To count rejected ideas as completed tasks"],
           correctChoiceIndex: 0,
           explanation: "Rejected suggestions reveal scope control and the reasons behind the final edit."
         },
         {
           id: "question-ai-diff-3",
           prompt: "Which AI suggestion should raise extra risk?",
-          choices: ["A package or schema change outside the task", "A typo fix with a passing test", "A clearer variable name inside one function"],
+          choices: ["A package or schema change outside the task", "A local variable rename that follows the existing naming convention", "A revised assertion message for an existing unit test"],
           correctChoiceIndex: 0,
           explanation: "Package and schema changes can widen blast radius beyond the requested fix."
         }

@@ -281,21 +281,21 @@ export const typescriptQuizzes: Quiz[] = [
         {
           id: "question-typescript-1",
           prompt: "Why define a data type before building a screen?",
-          choices: ["It replaces UI design", "It clarifies what the UI can safely read", "It removes the need for tests"],
+          choices: ["It converts incoming JSON to the declared shape", "It clarifies what the UI can safely read", "It makes every field optional in the view"],
           correctChoiceIndex: 1,
           explanation: "The type creates a reliable contract between content, logic, and display."
       },
         {
           id: "question-typescript-2",
           prompt: "What happens when a screen reads a field the type does not define?",
-          choices: ["TypeScript reports the mismatch before the app runs", "The field silently appears at runtime", "The screen stops needing data"],
+          choices: ["A type error flags the missing property", "The compiler creates the missing property with a default value", "The browser rejects the request"],
           correctChoiceIndex: 0,
           explanation: "A type contract catches unknown or misspelled fields before the app runs instead of inside a finished screen."
       },
         {
           id: "question-typescript-3",
           prompt: "Which change keeps a type contract trustworthy?",
-          choices: ["Updating the type whenever the data shape changes", "Casting any value to bypass the shape", "Renaming fields without touching the type"],
+          choices: ["Updating the type whenever the data shape changes", "Removing optional property definitions", "Casting new values to the previous type"],
           correctChoiceIndex: 0,
           explanation: "A contract stays reliable only when the declared type matches the data the screen actually receives."
         }
@@ -310,7 +310,7 @@ export const typescriptQuizzes: Quiz[] = [
         {
           id: "question-typescript-events-1",
           prompt: "Why model UI actions as typed events?",
-          choices: ["So state changes can be tested with known shapes", "So reducers can mutate every object", "So screens no longer need data"],
+          choices: ["So state changes can be tested with known shapes", "So every dispatch forces an immediate re-render", "So the reducer can infer the order that async requests complete in"],
           correctChoiceIndex: 0,
           explanation: "Typed events make each action explicit and let tests call state logic without rendering the UI."
       },
@@ -324,11 +324,11 @@ export const typescriptQuizzes: Quiz[] = [
         {
           id: "question-typescript-events-3",
           prompt: "Why avoid mutating the original state array?",
-          choices: ["It keeps previous state inspectable and updates predictable", "It makes TypeScript ignore errors", "It deletes old tests"],
+          choices: ["It preserves previous snapshots", "It updates every component", "It sorts new values"],
           correctChoiceIndex: 0,
           explanation: "Non-mutating updates let tests compare before and after state reliably."
         }
       ].map(shuffleQuizChoices)),
     },
-  checkpointQuiz("quiz-typescript-runtime-validation", "lesson-typescript-runtime-validation", "Runtime validation checkpoint", "runtime validation for external data", "Checking unknown payloads before treating them as typed app data", "Casting every API response directly to a TypeScript type", "Reading fields from null before checking the value", "Runtime guards protect the boundary where external data enters the app."),
+  checkpointQuiz("quiz-typescript-runtime-validation", "lesson-typescript-runtime-validation", "Runtime validation checkpoint", "runtime validation for external data", "Testing a received value before using it as typed data", "Adding type declarations to remote API responses", "Treating parsed fields as safe app data", "Runtime guards protect the boundary where external data enters the app."),
 ];

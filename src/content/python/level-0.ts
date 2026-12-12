@@ -715,8 +715,8 @@ export const level0Quizzes: Quiz[] = [
     "/workspace/project/main.py",
     "file paths and extensions",
     "The .py extension identifies this as a Python script file",
-    "The file is stored in the root directory with no folders",
-    "The path shows the file contents, not its location",
+    "The extension identifies the folder that holds this file",
+    "The last folder in the path tells Python which interpreter to run",
     "The .py extension tells the operating system this is a Python script, and the path /workspace/project/main.py shows exactly where it lives in the folder tree.",
     ["tool.files.file", "tool.files.extension", "tool.files.path"]
   ),
@@ -727,8 +727,8 @@ export const level0Quizzes: Quiz[] = [
     "$ python hello.py",
     "terminal commands",
     'The command is "python hello.py" — the $ is just the prompt symbol',
-    "The entire line including $ is the command to type",
-    "The terminal is showing the output of a previous command",
+    "Enter hello.py first and pass python as the script argument",
+    "Type the dollar sign before python to tell the shell where the command starts",
     'The $ prompt symbol waits for input. Only "python hello.py" is the command. Typing $ would cause an error.',
     ["tool.terminal.command", "tool.terminal.prompt", "tool.terminal.stdout"]
   ),
@@ -739,8 +739,8 @@ export const level0Quizzes: Quiz[] = [
     'print("first run")',
     "running Python scripts",
     'It prints the text "first run" to standard output',
-    'It saves "first run" into a variable named print',
-    'It opens a file named first_run.py and reads it',
+    "It names the script first run and waits for a second instruction",
+    "It includes both quotation marks in the output because they delimit the text",
     "print() writes its argument to stdout. This is how a script produces visible output.",
     ["py.script.run", "py.print.literal"]
   ),
@@ -751,8 +751,8 @@ export const level0Quizzes: Quiz[] = [
     'print("rerun success")',
     "the edit-save-run cycle",
     "You must save the file before rerunning, or the old version still runs",
-    "Python automatically detects changes and updates the output",
-    "You only need to save once — after that all reruns use the latest code",
+    "Once the editor shows your changes, the terminal reads the open tab on each run",
+    "Saving sends the new text straight to the existing terminal session",
     "Python runs whatever is in the file on disk. If you edit but don't save (Ctrl+S), the old code runs again.",
     ["tool.feedback_loop.rerun"]
   ),

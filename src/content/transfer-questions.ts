@@ -27,9 +27,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "What changes when you rename notes.txt to notes.py without editing it?",
-      "Its name and associated tools may change",
-      "The text becomes valid Python automatically",
-      "The file moves to a folder named py",
+      "Renaming can affect which app opens the file",
+      "Python automatically translates the text",
+      "A new folder appears",
       "An extension is a naming convention. It does not translate the contents."
     ],
   ],
@@ -44,8 +44,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "After $ python hello.py you see Hello and a new $. What should you copy to repeat the run?",
       "python hello.py",
-      "Hello",
-      "python Hello",
+      "python print(\"Hello\")",
+      "hello.py python",
       "Hello is output. Repeat the command that produced it."
     ],
     [
@@ -58,8 +58,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A terminal says it cannot open total.py. What should you verify before editing the program?",
       "The directory and filename",
-      "The number in print",
-      "The number of blank lines",
+      "The quote style of the printed text",
+      "The line numbers of the print statements",
       "The interpreter needs to locate the requested file before running its contents."
     ],
   ],
@@ -111,8 +111,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "You changed one line and the program now fails. Which comparison isolates the cause?",
       "Rerun the old and new files with the same input",
-      "Change the input and three more lines",
-      "Read only the last successful output",
+      "Rerun the newest file only, changing the input each time",
+      "Use the old file with a different input for comparison",
       "Keeping the input fixed separates the effect of the edit from the effect of a new example."
     ],
     [
@@ -148,8 +148,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "An error points just after a line with an opening parenthesis. What else is worth checking?",
       "The unfinished expression on the previous line",
-      "The color of the prompt",
-      "The spelling of the folder's parent",
+      "The last line that printed before the edit",
+      "The order in which the files were saved",
       "The parser reports where it notices a problem. The mistake may begin a line earlier."
     ],
   ],
@@ -314,8 +314,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "With city = \"Oslo\", which expression builds Oslo! from the variable?",
       "f\"{city}!\"",
-      "f\"city!\"",
-      "\"{city}!\"",
+      "f\"city\" + \"!\"",
+      "\"{city}\" + \"!\"",
       "An f-string evaluates expressions only inside braces. The exclamation mark belongs outside them."
     ],
     [
@@ -326,10 +326,10 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "The expression in braces is evaluated before formatting the line."
     ],
     [
-      "Which f-string displays two variables with a slash between them?",
+      "With left = 3 and right = 4, which f-string builds exactly 3/4 without spaces?",
       "f\"{left}/{right}\"",
-      "f\"left/right\"",
-      "f\"{left/right}\"",
+      "f\"{left}{right}\"",
+      "f\"{left} / {right}\"",
       "Keep punctuation outside braces. Putting the slash inside an expression requests division."
     ],
   ],
@@ -425,10 +425,10 @@ export const transferQuestions: Record<string, Scenario[]> = {
   ],
   "quiz-python-decisions": [
     [
-      "At exactly 12 units, which condition includes the lower limit of 12?",
+      "Which condition accepts exactly 12 units and all larger quantities?",
       "units >= 12",
-      "units > 12",
-      "units < 12",
+      "units > 12 or units < 12",
+      "units == 12",
       "Greater than alone excludes equality. Check the boundary itself."
     ],
     [
@@ -441,15 +441,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "An if condition is true. What happens to its paired else block?",
       "It is skipped for that decision",
-      "It runs after the if block",
-      "It runs before the if block",
+      "It runs after the if branch finishes",
+      "It runs before Python checks the condition",
       "A single if and else choose mutually exclusive paths."
     ],
     [
       "Which condition accepts ages 18 through 20 inclusive?",
       "18 <= age <= 20",
-      "18 < age < 20",
-      "age >= 20",
+      "18 < age <= 20",
+      "age >= 18 or age <= 20",
       "Both endpoints should be allowed. Strict inequalities would leave only 19."
     ],
   ],
@@ -465,7 +465,7 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Where should print(total) go to display only the final sum?",
       "After the loop, aligned with for",
       "Inside the loop after addition",
-      "Before the first iteration",
+      "Inside the loop just before adding the next duration",
       "The loop body runs once per item. Dedenting waits until all additions finish."
     ],
     [
@@ -500,9 +500,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "Which placement counts all records while summing only valid records?",
-      "Increase count outside the validity check but inside the loop",
-      "Increase count only inside the validity check",
-      "Increase count once before the loop",
+      "Count each row before validating it",
+      "Increment once after the loop ends",
+      "Count only rows that pass validation",
       "Every iteration contributes to the record count. Only valid values contribute to the sum."
     ],
     [
@@ -523,9 +523,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "Why does \"ice  tea\".replace(\" \", \"-\") give two hyphens?",
-      "Each space is replaced independently",
-      "The first hyphen is a prefix",
-      "replace repeats the final character",
+      "Each space becomes a hyphen",
+      "The first replacement changes the second match",
+      "Repeated spaces count as a single match",
       "The two adjacent spaces each match. Collapsing whitespace is a separate step."
     ],
     [
@@ -537,9 +537,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "What happens when you replace spaces with hyphens in an already clean slug?",
-      "No change when there are no spaces",
-      "A hyphen is added at the end",
-      "Every existing hyphen doubles",
+      "The text stays the same",
+      "Hyphens double",
+      "A trailing hyphen marks the end of the text",
       "Replacement acts only on matches. This makes a second pass safe for that example."
     ],
   ],
@@ -584,8 +584,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which pair of calculations benefits from one parameterized function?",
       "Two distances converted from miles to kilometers",
-      "A name formatter and a distance conversion",
-      "A log message and a database update",
+      "A distance conversion and a duration conversion",
+      "A display of miles and a conversion of miles into minutes",
       "Same rule and different inputs make a natural function. Unrelated tasks deserve separate names."
     ],
     [
@@ -606,16 +606,16 @@ export const transferQuestions: Record<string, Scenario[]> = {
   "quiz-python-def-call": [
     [
       "What happens if a file defines greet but never calls it?",
-      "The function becomes available without running its body",
-      "The body runs once automatically",
-      "Python prints its returned text",
+      "Python binds the name but waits to run the body",
+      "Python runs the body once and saves the result for later calls",
+      "Python runs the body immediately to check the return value",
       "A definition binds a name. Parentheses on a call start execution."
     ],
     [
       "Which statement stores the result returned by fetch_total?",
       "amount = fetch_total()",
+      "amount = print(fetch_total())",
       "amount = fetch_total",
-      "fetch_total = amount",
       "Without parentheses you bind the function object rather than obtaining its result."
     ],
     [
@@ -649,17 +649,17 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Required arguments must have values before the function body can start."
     ],
     [
-      "How can a call bind values by parameter name rather than position?",
+      "Which call uses keyword arguments to set topic to the string math and minutes to the integer 5?",
       "describe(minutes=5, topic=\"math\")",
-      "describe(\"minutes\", \"topic\")",
-      "describe(\"math\", \"5\")",
+      "describe(topic=5, minutes=\"math\")",
+      "describe(topic=\"math\", minutes=\"5\")",
       "Keyword arguments bind by name. Quoted words alone remain positional values."
     ],
     [
       "What is the role of amount in def double(amount)?",
-      "A local parameter bound on each call",
-      "An automatic default of two",
-      "The name of the function result",
+      "A fresh local name per call",
+      "A global name",
+      "A stored value shared by all future calls",
       "Each invocation receives its own argument binding for that parameter."
     ],
   ],
@@ -733,16 +733,16 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "How can you test the formatter without also testing aggregation?",
-      "Supply one known dictionary and compare its returned line",
-      "Run the entire app and check its total",
-      "Print the formatting function object",
+      "Compare one row’s return value to the expected text",
+      "Compare the full file total without inspecting the returned line",
+      "Check the row count after calling the whole application",
       "A small known input isolates formatting. A correct total can hide broken labels."
     ],
     [
       "A function both reads a file and totals rows. How can you test totals without a file?",
-      "Extract a function accepting parsed rows",
-      "Add another file read to the test",
-      "Print the path before calculating",
+      "Pass parsed rows into a helper",
+      "Move the file path into a global variable",
+      "Add a second read before each calculation",
       "Passing rows directly separates calculation behavior from file access."
     ],
     [
@@ -771,14 +771,14 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A traceback lists main, then parse, then int conversion. What explains the path into parse?",
       "The preceding caller frame",
-      "The exception type alone",
-      "The last successful print",
+      "The final line containing only the exception message",
+      "The first line of library output",
       "Caller frames show which earlier operation invoked the failing code."
     ],
     [
       "A line number changes after adding comments. What should a repair test depend on?",
       "The input and expected behavior",
-      "The old error line number alone",
+      "The old line number",
       "The exact number of source lines",
       "Line numbers help locate the code. A behavior check should survive harmless edits."
     ],
@@ -786,16 +786,16 @@ export const transferQuestions: Record<string, Scenario[]> = {
   "quiz-python-nameerror": [
     [
       "You set count = 4 and call print(Count). What is wrong?",
-      "Python treats Count and count as different names",
-      "print cannot accept an integer",
-      "An integer must be quoted",
+      "Names are case sensitive",
+      "The variable needs a type declaration",
+      "The earlier assignment printed the value and cleared its binding",
       "Name lookup is case sensitive. Match the spelling used during assignment."
     ],
     [
       "How should a script display the exact word ready with no previous assignments?",
       "print(\"ready\")",
       "print(ready)",
-      "ready()",
+      "print(str(ready))",
       "An unquoted word is a name lookup. Quoting it makes a string."
     ],
     [
@@ -807,9 +807,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "A name is assigned only when a condition is true. What happens if it is read at module level after a false condition?",
-      "A NameError if it had no earlier binding",
-      "The name takes the value False",
-      "The assignment runs automatically",
+      "A NameError on first access",
+      "It takes the last value tested in the condition",
+      "It defaults to False until the branch runs",
       "An untaken branch cannot create a binding. Define a suitable default on all required paths."
     ],
   ],
@@ -824,8 +824,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "The text \"9\" must become ten after adding one. Which works?",
       "int(\"9\") + 1",
-      "\"9\" + 1",
-      "\"9\" + \"1\"",
+      "int(\"9\" + \"1\")",
+      "str(9) + \"1\"",
       "Converting the text makes both operands numeric. Adding two strings would build 91."
     ],
     [
@@ -837,9 +837,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "A function expects a list but receives None. What helps locate the mismatch?",
-      "Check the argument type where the caller passes it",
-      "Convert every integer to text",
-      "Rename the function only",
+      "Check the value passed by the caller",
+      "Convert the result to text after the function returns",
+      "Check only the type annotation on the function",
       "Inspect the actual value crossing the function boundary before changing the implementation."
     ],
   ],
@@ -854,8 +854,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Why does int(\"\") fail even though the input is a string?",
       "It contains no digits to parse",
-      "int accepts only Boolean values",
-      "The value already equals zero",
+      "It already equals zero",
+      "It needs quotes",
       "An empty string is an invalid integer representation. It does not imply a zero."
     ],
     [
@@ -890,9 +890,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "A try block raises ValueError before its last assignment. Does that assignment run?",
-      "No, control jumps to the matching handler",
-      "Yes, after the handler returns",
-      "Yes, before the handler starts",
+      "No, execution moves to except",
+      "Yes, the rest of try runs before except",
+      "Yes, execution resumes at the failed statement",
       "The rest of the failing block is skipped. Set any required fallback in the handler."
     ],
     [
@@ -928,8 +928,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "How do you resume until the next breakpoint?",
       "Use c to continue",
-      "Use p to print",
-      "Use q to exit",
+      "Use n to finish the loop",
+      "Use q to resume",
       "Continue resumes normal execution until another stopping point or program exit."
     ],
   ],
@@ -944,15 +944,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which test catches a function that returns the string \"5\" instead of the number 5?",
       "assert parse(\"5\") == 5",
-      "assert parse(\"5\")",
-      "assert \"5\"",
-      "Nonempty text is truthy. Comparing to an integer checks the required result."
+      "assert parse(\"5\") == \"5\"",
+      "assert parse(\"5\") != 0",
+      "The string and the integer are unequal. Checking against zero would let the string pass."
     ],
     [
       "Why avoid assert for mandatory validation in deployed code?",
-      "Optimized execution can omit assertions",
-      "Assertions always change the input",
-      "Assertions cannot compare numbers",
+      "Optimization can skip assertions",
+      "Assertions convert failed comparisons into warnings",
+      "Assertions are only evaluated when running tests",
       "Use explicit validation for required behavior. Assertions are suitable for tests and internal assumptions."
     ],
     [
@@ -973,9 +973,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "What belongs in a regression test for the blank-input bug?",
-      "A blank fixture and the expected fallback",
-      "Only a comment about the issue",
-      "Only an example already known to work",
+      "A blank input and expected fallback",
+      "Only a description of the issue",
+      "A nonempty example that already passes",
       "Run the failing case before and after the change to show that it discriminates."
     ],
     [
@@ -987,9 +987,9 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "Why include a nearby valid value beside an invalid one?",
-      "To catch an overcorrection that rejects everything",
-      "To reduce the number of assertions to zero",
-      "To make both outputs identical",
+      "To detect a fix that rejects all inputs",
+      "To verify that the two cases now produce identical outputs",
+      "To avoid running the failing test after the repair",
       "A valid neighbor protects supported behavior while the failing case checks rejection."
     ],
   ],
@@ -997,22 +997,22 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "After activation, how can you install requirements using the active interpreter?",
       "python -m pip install -r requirements.txt",
-      "python -m venv requirements.txt",
-      "pip freeze > requirements.txt",
+      "python -m pip freeze > requirements.txt",
+      "python -m pip install requirements.txt",
       "The install command reads pinned requirements. Freeze writes the current environment instead."
     ],
     [
       "Which artifact should you normally share for recreation across machines?",
       "The dependency list and Python version",
-      "An absolute path to your interpreter",
-      "A copied virtual environment directory",
+      "The full path to your local Python executable",
+      "A compressed copy of the activated environment",
       "Environment directories can embed platform-specific binaries and paths. Recreate them from documented inputs."
     ],
     [
       "Activation succeeds in one shell. What should you assume about a separate new shell?",
-      "Check or activate the environment there too",
-      "Every future terminal now uses it",
-      "The new shell cannot run Python",
+      "Check the new shell separately",
+      "The project directory now selects the interpreter for every user",
+      "Activating once changes all future shells",
       "Activation changes the current shell environment. It does not configure every future process."
     ],
     [
@@ -1034,8 +1034,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which repository behavior shows inserts survive restart?",
       "Reopen the same file and read the expected rows",
-      "Query the still-open connection before commit",
-      "Recreate an empty in-memory table",
+      "Verify that the table exists",
+      "Read totals from the original connection after writing",
       "A live connection can see its own pending changes. Reopening a file checks durability."
     ],
     [
@@ -1063,16 +1063,16 @@ export const transferQuestions: Record<string, Scenario[]> = {
     ],
     [
       "Why use a context manager when patching a client method?",
-      "It restores the original method after the block",
-      "It makes requests faster after testing",
-      "It stores responses for every later test",
+      "The original method is restored",
+      "The context detects invalid server responses",
+      "The replacement persists across all tests in the file",
       "Scoping a patch prevents state leaking into unrelated tests."
     ],
     [
       "A client calls a mock twice with identical arguments. Which expectation notices the extra request?",
       "assert_called_once_with using the expected arguments",
-      "Checking only the last returned value",
-      "Checking that the mock exists",
+      "assert_any_call for the expected arguments",
+      "assert_called_with using the most recent arguments only",
       "A call-count assertion detects duplicate work that identical responses would conceal."
     ],
     [
@@ -1133,11 +1133,11 @@ export const transferQuestions: Record<string, Scenario[]> = {
   ],
   "quiz-typescript-runtime-validation": [
     [
-      "A response is typed unknown. Which check accepts only finite numeric scores?",
+      "A response is typed unknown. Which check accepts every finite number, including zero and decimals, and rejects strings, NaN and infinities?",
       "typeof score === \"number\" && Number.isFinite(score)",
-      "Boolean(score)",
-      "typeof score === \"string\"",
-      "Zero is a valid finite number. A truthiness test rejects zero and can accept a string."
+      "typeof score === \"number\" && Number.isInteger(score)",
+      "typeof score === \"number\" && score !== null && !Number.isNaN(score)",
+      "Number.isFinite accepts zero and decimals. Number.isInteger rejects decimals, and excluding NaN still allows Infinity."
     ],
     [
       "An interface requires a title, but a JSON response omits it. What will a type assertion alone do?",
@@ -1158,8 +1158,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which command previews changes already selected for the next commit?",
       "git diff --staged",
-      "git diff",
-      "git log -1",
+      "git show HEAD",
+      "git diff --name-only",
       "Ordinary diff compares the working tree with the index. The staged form compares the index with HEAD."
     ],
   ],
@@ -1174,8 +1174,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A new test passes even on the broken implementation. What should you inspect first?",
       "Whether its input and assertion reproduce the bug",
-      "Whether the repaired code has a shorter name",
-      "Whether the test file should be hidden",
+      "Whether the new code passes the rest of the suite",
+      "Whether the test uses the latest syntax supported by the framework",
       "A regression test needs to distinguish the faulty behavior from the corrected behavior."
     ],
   ],
@@ -1190,8 +1190,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A repair handles empty strings. Which note records a remaining uncertainty?",
       "Whitespace-only inputs have not been tried",
-      "The blank fixture now passes",
-      "The old code was replaced",
+      "Both empty-string tests passed",
+      "An empty string returns the default",
       "Residual risk names an untested case. A passing example describes what has already been checked."
     ],
   ],
@@ -1206,8 +1206,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which evidence best supports an owner-only policy?",
       "A test with an owner and a different signed-in account",
-      "A screenshot of the owner screen",
-      "A diagram of the login page",
+      "A check of the signed-out login page",
+      "A repeated request from the same owner",
       "A successful owner request does not show what happens to a second account. Test both outcomes."
     ],
   ],
@@ -1215,8 +1215,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A mobile app needs a third-party credential. Where should the privileged request be made?",
       "On a server with managed secret storage",
-      "In an app constant",
-      "In a mobile configuration file included in the bundle",
+      "In a secure setting in the installed app bundle",
+      "In a browser extension distributed with the client",
       "Distributed app files are available to their recipients. Keep privileged credentials off the device."
     ],
     [
@@ -1238,8 +1238,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "What does a test suite miss if it checks only denied requests?",
       "Whether the rightful owner still has access",
-      "Whether the denial message exists",
-      "Whether the test account is distinct",
+      "Whether every signed-in user can list every record",
+      "Whether the error message is identical for every unknown record",
       "A policy that denies everyone would pass a negative-only suite. Include a permitted case."
     ],
   ],
@@ -1247,15 +1247,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A duration must be an integer from 1 through 60. Which input must fail?",
       "A numeric value of 2.5",
-      "A numeric value of 60",
-      "A numeric value of 1",
+      "The upper limit of 60",
+      "The exact lower boundary of 1",
       "The decimal lies inside the range but violates the integer requirement."
     ],
     [
       "What should a form do with a missing required date?",
       "Explain the missing field before saving",
-      "Silently choose today",
-      "Store an empty string as a date",
+      "Delay the warning to the next visit",
+      "Set it to today and save the form",
       "A required field represents a deliberate choice. A guessed date could change the record's meaning."
     ],
   ],
@@ -1263,15 +1263,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A comment includes angle brackets that should appear literally. How should the view display it?",
       "Use the framework's text rendering",
-      "Insert it as raw markup",
-      "Discard every punctuation mark",
+      "Remove the angle brackets",
+      "Treat it as HTML markup",
       "Text rendering preserves the author's words without treating them as document structure."
     ],
     [
       "Where should encoding be chosen if one value appears in multiple output formats?",
       "At each destination according to its context",
-      "Once before storage for every destination",
-      "Only in the input form",
+      "In the first view that uses the value",
+      "Once when the original data is saved to storage",
       "A text node and a URL have different rules. A single stored encoding cannot represent every context correctly."
     ],
   ],
@@ -1279,15 +1279,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "What belongs in a diagnostic log for a failed sign-in?",
       "An error category and opaque request ID",
-      "The full submitted form",
-      "The session credential",
+      "A copy of the email address and the supplied password",
+      "The entire request to help reproduce the error",
       "A request identifier supports correlation without recording authentication material."
     ],
     [
       "A dependency changes unexpectedly between builds. Which evidence helps explain the change?",
       "A diff of the dependency lockfile",
-      "A screenshot of the splash screen",
-      "The date of the previous meeting",
+      "The list of passing checks",
+      "A count of source files",
       "A lockfile records resolved versions. Comparing revisions identifies packages that changed."
     ],
   ],
@@ -1295,15 +1295,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A required service URL is missing. What should startup report?",
       "The missing setting's name",
-      "All configuration values",
-      "A generic success message",
+      "The default credentials used for previous deployments",
+      "All current environment values",
       "Naming the missing field makes the error actionable without revealing unrelated settings."
     ],
     [
       "Which file is suitable for documenting required environment variables in source control?",
       "An example file containing placeholders",
-      "An export of live credentials",
-      "A developer's private configuration",
+      "A production configuration",
+      "A copy of the staging environment",
       "Placeholders communicate names and format. Each environment supplies its real values separately."
     ],
   ],
@@ -1311,15 +1311,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A build succeeds but a required test fails. What should the release gate do?",
       "Block that candidate until the check passes",
-      "Release because compilation succeeded",
-      "Repeat only the successful build",
+      "Start the release while the failed test runs again",
+      "Approve it if a previous revision passed the same test",
       "Compiling and meeting the tested behavior are separate requirements."
     ],
     [
       "A change lands after a green run. What evidence covers the revised build?",
       "Passing checks on the new revision",
-      "The earlier green run",
-      "A screenshot of the old release",
+      "A passing run on the parent commit in the same branch",
+      "The previous release log",
       "Verification applies to the code that ran. A later change needs its own result."
     ],
   ],
@@ -1327,15 +1327,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Which detail identifies the version to restore during a drill?",
       "A previously qualified artifact identifier",
-      "The word latest",
-      "The current branch name",
+      "A branch name shared by several deployments",
+      "The timestamp when the monitoring alert was acknowledged",
       "A moving tag or branch can change. A fixed identifier names the tested fallback."
     ],
     [
       "After a simulated rollback, which observation demonstrates recovery?",
       "The affected health check returns to its expected state",
-      "The rollback command started",
-      "The incident log has a title",
+      "The deployment request has been acknowledged",
+      "The previous version has finished installing",
       "Starting the action is not proof that the service works. Recheck the original symptom."
     ],
   ],
@@ -1343,15 +1343,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Traffic doubles and total cost doubles. What happens to cost per request?",
       "It stays the same",
-      "It doubles",
-      "It halves",
+      "It falls by half as demand rises",
+      "It doubles with the traffic",
       "Dividing twice the cost by twice the traffic leaves the ratio unchanged."
     ],
     [
       "An alert reports rising errors after an update. Which comparison is most useful?",
       "Error rates before and after the same revision change",
-      "Today's error count alone",
-      "The size of the release note",
+      "Errors across weeks with very different traffic",
+      "Requests to two unrelated services",
       "Rates account for traffic volume. Match the time window to the change under investigation."
     ],
   ],
@@ -1366,8 +1366,8 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A field must be present and nonblank. Which case distinguishes these two checks?",
       "A present string containing only spaces",
-      "An absent key",
-      "A normal name",
+      "A short string with no leading or trailing spaces",
+      "A missing field",
       "A spaces-only value exists but contains no useful text after trimming."
     ],
   ],
@@ -1375,15 +1375,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "The contract requires a numeric count. Which pair isolates the type requirement?",
       "3 and \"3\" with all other fields unchanged",
-      "3 and 4 in unrelated rows",
-      "Two rows with the count omitted",
+      "A missing count and a missing name",
+      "3 and 4 with different row IDs",
       "Changing one property at a time ties the observed failure to the intended rule."
     ],
     [
       "Why keep an expected output with a fixture?",
       "To detect unintended changes in behavior",
-      "To guarantee that all future data are valid",
-      "To avoid running the transformation",
+      "To guarantee that future input rows will all be valid",
+      "To avoid running the transformation on later releases",
       "A fixture supplies input. A separate expectation lets the test compare the actual transformation."
     ],
   ],
@@ -1391,15 +1391,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Two rows contain the same invalid value. How can a reviewer distinguish them?",
       "Keep a source row number with each rejection",
-      "Store one copy of the value",
-      "Record only the number rejected",
+      "Group rows by the validation rule",
+      "Use the value as a unique key",
       "A row identifier preserves the connection between each rejection and its source."
     ],
     [
       "Which rejection reason helps a data owner repair a row?",
       "Quantity must be a positive whole number",
-      "Something went wrong",
-      "Processing stopped",
+      "The row could not be processed by this version",
+      "Quantity failed a check during this import",
       "State the violated constraint so the owner knows what to correct."
     ],
   ],
@@ -1407,15 +1407,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "Two reports disagree. Which lineage detail helps identify a stale input?",
       "The source snapshot each report read",
-      "The color of each chart",
-      "The file extension of the reports",
+      "The name of the chart",
+      "The most recent modification date of the report template",
       "Different source versions can produce different totals even with identical transforms."
     ],
     [
       "A transformation removes duplicate IDs. Which record explains the smaller output?",
       "Input and output counts plus the deduplication rule",
-      "The destination filename alone",
-      "Only the final total",
+      "A row count and the name of the table",
+      "The list of output filenames",
       "Counts locate the change and the rule explains why records were removed."
     ],
   ],
@@ -1423,15 +1423,15 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A report uses the phrase last month. What makes a rerun reproducible?",
       "Record exact date boundaries and the time zone",
-      "Choose the current date each run",
-      "Keep only the month name",
+      "Save a filter that calculates the last month from today’s date",
+      "Rerun the report on the same weekday every time",
       "Relative dates move over time. Fixed bounds identify the intended records."
     ],
     [
       "A report excludes rows with missing prices. What should the author disclose?",
       "The exclusion rule and how many rows it affected",
-      "Only the final average",
-      "That all products had a price",
+      "Only the number of rows in the original source file",
+      "The average price of the remaining rows alone",
       "An average over known prices may not represent all products. Show what was excluded."
     ],
   ],

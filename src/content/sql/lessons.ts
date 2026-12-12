@@ -104,9 +104,9 @@ const aggregateQuiz = {
       id: "quiz-sql-aggregates-q1",
       prompt: "A report needs only groups whose total is above a threshold. Where does that filter belong?",
       choices: [
-        "In WHERE, before the rows are grouped",
+        "In ORDER BY, after grouping",
         "In HAVING, after the groups are formed",
-        "In ORDER BY, after the rows are sorted"
+        "In WHERE, before grouping"
       ],
       correctChoiceIndex: 1,
       explanation: "HAVING is evaluated after GROUP BY, so it can compare an aggregate such as SUM(minutes)."
@@ -115,9 +115,9 @@ const aggregateQuiz = {
       id: "quiz-sql-aggregates-q2",
       prompt: "Why does `WHERE SUM(minutes) > 40` fail?",
       choices: [
-        "The table has no minutes column",
-        "WHERE runs before groups exist, so no aggregate is available yet",
-        "SUM is only allowed inside ORDER BY"
+        "The comparison must use COUNT",
+        "WHERE filters rows before aggregation",
+        "SQLite accepts SUM only when each row has a different value"
       ],
       correctChoiceIndex: 1,
       explanation: "Row filters run before grouping. Aggregates become available only once GROUP BY has collapsed the rows."
@@ -126,9 +126,9 @@ const aggregateQuiz = {
       id: "quiz-sql-aggregates-q3",
       prompt: "What does `GROUP BY learner, topic` produce?",
       choices: [
-        "One row per learner",
+        "One group per learner regardless of topic",
         "One row per learner-topic pair",
-        "One row per original session"
+        "One group per topic across all learners"
       ],
       correctChoiceIndex: 1,
       explanation: "Each distinct combination of the grouped columns becomes exactly one output row."
@@ -169,11 +169,11 @@ const subqueryQuiz = {
   questions: ([
     {
       id: "quiz-sql-subqueries-q1",
-      prompt: "When must you use IN instead of = with a subquery?",
+      prompt: "When is IN a better fit than = for a subquery?",
       choices: [
-        "When the subquery can return more than one row",
-        "When the subquery has no WHERE clause",
-        "When the outer table is empty"
+        "To match any of several returned values",
+        "When the inner table is empty",
+        "When comparing a single value"
       ],
       correctChoiceIndex: 0,
       explanation: "IN compares against a set of values, while = expects a single scalar value."
@@ -182,20 +182,20 @@ const subqueryQuiz = {
       id: "quiz-sql-subqueries-q2",
       prompt: "What does a scalar subquery return?",
       choices: [
-        "A whole table",
+        "A table with all matching rows",
         "Exactly one value",
-        "One column with many rows"
+        "All values in one column as a list"
       ],
       correctChoiceIndex: 1,
       explanation: "A scalar subquery is used where a single value is expected, such as the right side of = or >."
     },
     {
       id: "quiz-sql-subqueries-q3",
-      prompt: "Why does `topic = (SELECT topic ...)` pass on a small test but fail in production?",
+      prompt: "Why does `topic = (SELECT topic ...)` miss valid topics when the inner query returns several rows in SQLite?",
       choices: [
-        "The database rewrites the query at random",
-        "It silently uses only one row of a multi-row result",
-        "It deletes the extra rows before returning"
+        "SQLite matches every row",
+        "SQLite uses just the first result",
+        "SQLite changes its comparison when a data set grows"
       ],
       correctChoiceIndex: 1,
       explanation: "A scalar context collapses a multi-row subquery to a single value, so extra matches are silently ignored."
@@ -238,9 +238,9 @@ const cteQuiz = {
       id: "quiz-sql-ctes-q1",
       prompt: "What is the main benefit of a WITH clause?",
       choices: [
-        "It stores the result permanently for later sessions",
-        "It names an intermediate result so a long query reads in steps",
-        "It removes the need for a database"
+        "It creates a permanent view for later statements",
+        "It names a query step",
+        "It forces the engine to save every intermediate row to disk"
       ],
       correctChoiceIndex: 1,
       explanation: "A CTE is a named, temporary result that makes a multi-step query readable and repeatable."
@@ -261,8 +261,8 @@ const cteQuiz = {
       prompt: "After `WITH totals AS (...)`, how does the main statement use it?",
       choices: [
         "Reference totals as a table in FROM",
-        "Copy totals into a new file first",
-        "Call totals() like a function"
+        "Call totals as a function",
+        "Declare totals as a variable"
       ],
       correctChoiceIndex: 0,
       explanation: "The CTE behaves like a temporary table that the main statement selects from by name."
@@ -305,9 +305,9 @@ const windowQuiz = {
       id: "quiz-sql-window-functions-q1",
       prompt: "How does a window function differ from GROUP BY?",
       choices: [
-        "It removes duplicate rows",
+        "It merges equal keys into one output row for each window",
         "It keeps every row and adds a calculated column",
-        "It can only count rows"
+        "It sorts and removes duplicates"
       ],
       correctChoiceIndex: 1,
       explanation: "A window function computes across related rows while leaving each original row in the result."
@@ -316,20 +316,20 @@ const windowQuiz = {
       id: "quiz-sql-window-functions-q2",
       prompt: "What does PARTITION BY do inside OVER (...)?",
       choices: [
-        "Splits the rows into groups that are ranked independently",
-        "Deletes rows outside the chosen partition",
-        "Sorts only the final printed output"
+        "It restarts calculations for each group",
+        "It sorts the final rows",
+        "It merges equal keys into one row"
       ],
       correctChoiceIndex: 0,
       explanation: "PARTITION BY restarts the window calculation for each group, like a fresh tally per learner or topic."
     },
     {
       id: "quiz-sql-window-functions-q3",
-      prompt: "To compute a running total within each learner, the OVER clause needs...",
+      prompt: "After PARTITION BY learner, what sets the sequence for a running total?",
       choices: [
-        "A GROUP BY and a HAVING clause",
+        "An expression that sorts all input rows by the learner identifier alone",
         "An ORDER BY on the column that defines the sequence",
-        "A primary key on every selected column"
+        "A GROUP BY that combines every row for that learner into a single total"
       ],
       correctChoiceIndex: 1,
       explanation: "A running total accumulates in a defined order, so the window needs ORDER BY to know which row comes next."
@@ -372,9 +372,9 @@ const joinFanoutQuiz = {
       id: "quiz-sql-join-fanout-q1",
       prompt: "Why can a join make COUNT(*) too high?",
       choices: [
-        "Joining two one-to-many tables multiplies matching rows",
-        "COUNT ignores joined tables",
-        "SQLite adds one to every inline count"
+        "Several matches can repeat a row",
+        "It drops unmatched rows",
+        "Only distinct rows are counted"
       ],
       correctChoiceIndex: 0,
       explanation: "Each parent row is repeated once for every matching child across the joined relationships, so plain row counts inflate."
@@ -383,9 +383,9 @@ const joinFanoutQuiz = {
       id: "quiz-sql-join-fanout-q2",
       prompt: "What does COUNT(DISTINCT enrollments.course) count?",
       choices: [
-        "Every joined row",
-        "Each different course value once per group",
-        "Only rows where the course is NULL"
+        "Each learner with at least one course",
+        "Unique non-null courses per group",
+        "Each enrollment row that has a non-null course"
       ],
       correctChoiceIndex: 1,
       explanation: "DISTINCT collapses duplicates first, so the count reflects distinct courses rather than multiplied rows."
@@ -394,9 +394,9 @@ const joinFanoutQuiz = {
       id: "quiz-sql-join-fanout-q3",
       prompt: "You join learners to enrollments and to submissions. The safe way to count courses per learner is...",
       choices: [
-        "COUNT(*)",
+        "COUNT(enrollments.course) after sorting by learner",
         "COUNT(DISTINCT enrollments.course)",
-        "SUM(submissions.score)"
+        "COUNT(DISTINCT submissions.id)"
       ],
       correctChoiceIndex: 1,
       explanation: "Counting distinct courses keeps the number stable no matter how many submissions each enrollment has."
@@ -439,9 +439,9 @@ const normalizationQuiz = {
       id: "quiz-sql-normalization-q1",
       prompt: "What does 'one fact in one place' mean for a schema?",
       choices: [
-        "Store every value on every row",
+        "Use a different key for each copy",
         "Store each fact once and reference it by a key",
-        "Never use more than one table"
+        "Copy facts across tables for faster reads"
       ],
       correctChoiceIndex: 1,
       explanation: "Normalization keeps a single authoritative copy of each fact and links to it, so updates stay consistent."
@@ -450,9 +450,9 @@ const normalizationQuiz = {
       id: "quiz-sql-normalization-q2",
       prompt: "Why is storing a teacher name on every enrollment row risky?",
       choices: [
-        "Text is always slower than numbers",
+        "Repeated names prevent indexing of the rows by their primary key",
         "Updating one copy can leave other rows inconsistent",
-        "Foreign keys cannot reference text"
+        "Changing the name also deletes all enrollments for that teacher"
       ],
       correctChoiceIndex: 1,
       explanation: "Duplicated facts drift. A typo in one copy creates two versions of the truth that reports then disagree about."
@@ -462,8 +462,8 @@ const normalizationQuiz = {
       prompt: "A reference key (foreign key) lets a row...",
       choices: [
         "Point at the one authoritative row it depends on",
-        "Duplicate the parent row automatically",
-        "Skip validation entirely"
+        "Merge all parent data into the child table",
+        "Keep a separate editable copy of every field on the parent"
       ],
       correctChoiceIndex: 0,
       explanation: "The key stores a link to the single real row instead of copying its values, which keeps the fact in one place."
@@ -1119,21 +1119,21 @@ export const sqlQuizzes: Quiz[] = [
         {
           id: "question-sql-1",
           prompt: "Which question is a join best suited to answer?",
-          choices: ["What color should the button be?", "Which missions have no evidence?", "What is the app name?"],
+          choices: ["Which ID is largest?", "Which missions have no evidence?", "How many rows are there?"],
           correctChoiceIndex: 1,
           explanation: "That answer needs mission rows connected to evidence rows."
       },
         {
           id: "question-sql-2",
           prompt: "What does an inner join drop from the results?",
-          choices: ["Rows without a matching row on the other side", "Columns with repeated names", "Tables with more than two columns"],
+          choices: ["Rows with no matching partner", "Rows whose matching ID occurs more than once in the second table", "Rows with null notes"],
           correctChoiceIndex: 0,
           explanation: "An inner join keeps only paired rows, so unmatched records disappear from the output."
       },
         {
           id: "question-sql-3",
           prompt: "Why match rows on IDs instead of display names?",
-          choices: ["IDs stay stable and unique while names can repeat or change", "IDs are shorter to type in queries", "Names cannot be stored in tables"],
+          choices: ["Names may repeat or change", "Names sort differently on disk", "IDs ensure that each table has exactly the same number of rows"],
           correctChoiceIndex: 0,
           explanation: "Joining on stable keys avoids merging two different records that happen to share a label."
         }
@@ -1147,22 +1147,22 @@ export const sqlQuizzes: Quiz[] = [
       questions: ([
         {
           id: "question-sql-constraints-1",
-          prompt: "What does a foreign key protect?",
-          choices: ["A child row pointing to a missing parent", "The button color", "The order of README sections"],
+          prompt: "Which problem does an enforced foreign key prevent?",
+          choices: ["A reference to a missing parent", "Two child rows pointing to the same parent", "A parent with no children"],
           correctChoiceIndex: 0,
           explanation: "A foreign key keeps relationships tied to rows that actually exist."
       },
         {
           id: "question-sql-constraints-2",
           prompt: "Why use a CHECK constraint for status?",
-          choices: ["To reject values outside the allowed set", "To make every value text", "To avoid all queries"],
+          choices: ["To reject values outside the allowed set", "To ensure that no two rows share the same status", "To assign the default status to an invalid value"],
           correctChoiceIndex: 0,
           explanation: "A CHECK constraint can prevent misspelled or unsupported states from entering the table."
       },
         {
           id: "question-sql-constraints-3",
           prompt: "Why test a rejected row?",
-          choices: ["To prove the schema blocks bad data", "To hide the failure", "To remove valid inserts"],
+          choices: ["To prove the schema blocks bad data", "To confirm default values", "To remove invalid rows"],
           correctChoiceIndex: 0,
           explanation: "The rejection is evidence that the database rule is active, not just documented."
         }
