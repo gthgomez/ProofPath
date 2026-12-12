@@ -37,7 +37,7 @@ export function Screen({
   const pathname = usePathname();
   const shouldShowBack = showBack ?? !isRootScreen(pathname);
   const { width, height, fontScale } = useWindowDimensions();
-  const rail = width >= 960 && height >= 500 && fontScale < 1.6 && showsBottomNavigation(pathname);
+  const rail = width >= 960 && height >= 580 && fontScale < 1.4 && showsBottomNavigation(pathname);
   const showTabs = !rail && showsBottomNavigation(pathname) && !pathname.startsWith("/lesson/");
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
@@ -159,8 +159,10 @@ function isNavItemSelected(pathname: string, item: RootNavItem): boolean {
 }
 
 function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean }): ReactElement {
+  const { fontScale, width } = useWindowDimensions();
+  const wrap = !rail && width < 310 * fontScale;
   return (
-    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav]}>
+    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav, wrap && { flexWrap: "wrap" }]}>
       {rootNavItems.map((item) => {
         const selected = isNavItemSelected(pathname, item);
 
@@ -174,6 +176,7 @@ function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean
               style={StyleSheet.flatten([
                 styles.bottomNavigationItem,
                 rail && styles.railItem,
+                wrap && { flexBasis: "32%" },
                 selected ? styles.bottomNavigationItemSelected : null
               ])}
             >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, radius, sizing, spacing, toneColors } from "@/ui/theme";
 
 export interface ConfirmDialogProps {
@@ -118,7 +118,7 @@ export function ConfirmDialog({
 
   return (
     <Modal
-      animationType="fade"
+      animationType="none"
       onRequestClose={cancelOnce}
       transparent
       visible={visible}
@@ -129,15 +129,17 @@ export function ConfirmDialog({
           accessibilityRole="alert"
           style={styles.panel}
         >
-          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
-          {details.length > 0 ? (
-            <View style={styles.details}>
-              {details.map((detail) => (
-                <Text key={detail} style={styles.detail}>- {detail}</Text>
-              ))}
-            </View>
-          ) : null}
+          <ScrollView style={{ flexShrink: 1, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }}>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            <Text style={styles.message}>{message}</Text>
+            {details.length > 0 ? (
+              <View style={styles.details}>
+                {details.map((detail) => (
+                  <Text key={detail} style={styles.detail}>- {detail}</Text>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
           <View style={styles.actions}>
             <Pressable
               accessibilityLabel={cancelLabel}
@@ -195,6 +197,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.sm,
     maxWidth: 520,
+    maxHeight: "100%",
     padding: spacing.lg,
     width: "100%"
   },
@@ -238,7 +241,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     minHeight: sizing.minTapTarget,
-    minWidth: 120,
+    minWidth: 100,
+    flexShrink: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm
   },

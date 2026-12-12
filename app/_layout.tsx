@@ -21,6 +21,7 @@ export default function RootLayout(): ReactElement {
             <Stack
               screenOptions={{
                 contentStyle: { backgroundColor: colors.background },
+                animation: "none",
                 headerShown: false
               }}
             />
