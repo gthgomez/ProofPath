@@ -1,24 +1,24 @@
 export const colors = {
-  background: "#F8FAFF",
+  background: "#F4F7FA",
   surface: "#FFFFFF",
   surfaceElevated: "#FFFFFF",
-  surfaceMuted: "#EAF1FF",
+  surfaceMuted: "#F1F5F9",
   surfacePressed: "#D6E3FA",
-  text: "#0F1E33",
+  text: "#102941",
   muted: "#4A5C78",
   mutedStrong: "#263B58",
-  border: "#D7E2F2",
+  border: "#DBE4EC",
   borderStrong: "#B8CAE8",
-  blue: "#0B2F6A", // navy primary
-  blueSoft: "#DCE6F7",
+  blue: "#143958", // navy primary
+  blueSoft: "#E8F0F8",
   blueMuted: "#B7CAE6",
   blueStrong: "#08234F",
   gold: "#0B5CAD", // accessible electric-blue secondary/accent
-  goldSoft: "#E6F0FF",
+  goldSoft: "#E7F0FE",
   goldMuted: "#B5D4FF",
   goldStrong: "#084A8A",
   amber: "#0B5CAD", // keep key compatibility, same accent family
-  amberSoft: "#E6F0FF",
+  amberSoft: "#E7F0FE",
   amberMuted: "#B5D4FF",
   amberStrong: "#084A8A",
   emerald: "#0B6F61",
@@ -29,10 +29,10 @@ export const colors = {
   greenSoft: "#E5F6F2",
   greenMuted: "#9FD8C9",
   greenStrong: "#084F45",
-  teal: "#005F8F",
-  tealSoft: "#E6F0FF",
-  tealMuted: "#B5D4FF",
-  tealStrong: "#064C72",
+  teal: "#006B5D",
+  tealSoft: "#DBF6EC",
+  tealMuted: "#A6E2D2",
+  tealStrong: "#00514A",
   crimson: "#B42318",
   crimsonSoft: "#FCEFED",
   crimsonMuted: "#EFAEA9",
@@ -41,7 +41,7 @@ export const colors = {
   roseSoft: "#FCEFED",
   roseMuted: "#EFAEA9",
   roseStrong: "#8E1B13",
-  ink: "#0F1E33",
+  ink: "#102941",
   inkSoft: "#EAF0FA",
   inkMuted: "#C3CFDD",
   inkStrong: "#0A1626"
@@ -133,12 +133,12 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 6,
-  md: 8,
-  lg: 8
+  sm: 9,
+  md: 13,
+  lg: 20
 };
 
 export const sizing = {
   minTapTarget: 48,
-  compactTapTarget: 44
+  compactTapTarget: 48
 };
