@@ -645,7 +645,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
             : restored
             ? "Restored from a backup. Run checks here to verify this draft."
             : proofCaptured
-            ? practiceLabel ? "Practice passed. Use the graded Code Lab for lesson credit." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
+            ? practiceLabel ? "Practice passed. This exercise leaves your lesson score unchanged." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
             : practiceLabel && (draftUnverified || fileRan || !verifiedRun)
               ? "Run practice file to inspect output. Check practice code to test your answer."
               : draftUnverified
@@ -657,6 +657,8 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
                 : verifiedRun
                   ? privateVerificationFailed
                     ? "Visible checks passed, but private verification did not. Re-read the lesson goal and refine the solution without expecting a checklist of hidden cases."
+                    : lessonId.endsWith("-first-script-retry")
+                      ? "Close the quote after the question mark. Then print Go! on a new line."
                     : lessonId.endsWith("-first-script-repair")
                       ? "Line 1 needs a closing quote before the final parenthesis. Match the opening quote, then run again."
                       : lessonId.endsWith("-first-script-transfer")

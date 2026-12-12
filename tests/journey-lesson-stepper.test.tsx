@@ -124,6 +124,7 @@ describe("lesson stepper journey", () => {
     expect(readStoredProgress()?.codeRunAttempts ?? []).toEqual([]);
     click("Open this code in Code Lab");
     expect(screen.getByRole("alert")).toHaveTextContent(/discard/);
+    expect(screen.getByRole("button", { name: "Keep my draft" })).toHaveFocus();
     click("Keep my draft");
     expect(screen.getByLabelText("python code editor")).toHaveValue(saved);
     expect(await getEditorDraft(LESSON_ID)).toEqual({ status: "draft", code: saved });

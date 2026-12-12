@@ -92,4 +92,28 @@ describe("sample lesson journey without onboarding", () => {
     const reloaded = readStoredProgress();
     expect(reloaded?.durableLessonMiniProjectIds ?? []).toContain(SAMPLE_LESSON_ID);
   });
+
+  it.each(["fail", "one miss"])("offers ungraded repair after %s without changing the checkpoint", async result => {
+    renderLessonScreen(SAMPLE_LESSON_ID);
+    await continueForward();
+    await continueForward();
+    await clickRunChecks();
+    fireEvent.click(screen.getByRole("button", { name: "Take checkpoint" }));
+    const quiz = getQuizForLesson(SAMPLE_LESSON_ID);
+    await answerQuiz(quiz, result === "fail" ? "wrong" : "correct");
+    const first = quiz.questions[0];
+    fireEvent.click(screen.getByRole("button", { name: first.choices[(first.correctChoiceIndex + 1) % first.choices.length] }));
+    fireEvent.click(getQuizSubmitButton());
+    const retry = await screen.findByLabelText("Retry code editor");
+    expect(screen.getByText(first.explanation)).toBeInTheDocument();
+    const original = readStoredProgress();
+    expect(original?.quizAttempts[0].passed).toBe(result !== "fail");
+    fireEvent.change(retry, { target: { value: 'print("Ready?")\nprint("Go!")' } });
+    fireEvent.click(screen.getByRole("button", { name: "Check practice code" }));
+    expect(await screen.findByText(/Practice passed/)).toBeInTheDocument();
+    expect(readStoredProgress()).toEqual(original);
+    fireEvent.click(screen.getByRole("button", { name: result === "fail" ? "Try again" : "Start a fresh attempt" }));
+    expect(screen.queryByLabelText("Retry code editor")).toBeNull();
+    expect(getQuizSubmitButton()).toBeDisabled();
+  });
 });

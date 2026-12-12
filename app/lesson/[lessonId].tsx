@@ -17,7 +17,7 @@ import { useProgress } from "@/state/progress-provider";
 import { colors, radius, spacing } from "@/ui/theme";
 import { preloadSandbox, runLessonSandbox } from "@/sandbox/runner";
 import { deriveLessonWorkflow, type LessonWorkflowStep, STEPS } from "@/domain/lesson-workflow";
-import { firstScriptRepair, firstScriptTransfer } from "@/content/python/first-script-practice";
+import { firstScriptRepair, firstScriptRetry, firstScriptTransfer } from "@/content/python/first-script-practice";
 import type { CodeRunAttempt } from "@/domain/types";
 import { getContentForRole } from "@/domain/role-routing";
 import { getCurrentQuizAttempt, getMissionProofChecklist, getMissionSupportedLessonIds, isLessonSatisfied } from "@/domain/progress";
@@ -92,6 +92,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   useEffect(() => {
     if (copyState !== "conflict" || Platform.OS !== "web") return;
     const panel = copyChoices.current as unknown as HTMLElement | null;
+    panel?.querySelector<HTMLElement>('button, [role="button"]')?.focus({ preventScroll: true });
     panel?.scrollIntoView?.({ block: "nearest" });
   }, [copyState]);
 
@@ -218,6 +219,9 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   const lessonProgressPercent = (miniProjectDone ? 50 : 0) + (quizDone ? 50 : 0);
   const prior = quiz ? progress.quizAttempts.find(attempt => attempt.quizId === quiz.id) : undefined;
   const latestQuizAttempt = quiz && !retrying ? getCurrentQuizAttempt(progress, quiz) : undefined;
+  const firstMissed = pilot && latestQuizAttempt
+    ? quiz?.questions.find((question, index) => latestQuizAttempt.selectedChoiceIndexes[index] !== question.correctChoiceIndex)
+    : undefined;
   const firstOpen = quiz?.questions.findIndex((_, i) => selectedChoiceIndexes[i] === undefined);
   const latestCodeRun = progress.codeRunAttempts.find((attempt) => attempt.lessonId === lesson.id);
   const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id);
@@ -656,6 +660,13 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
                   {quizDone ? <ButtonShell onPress={beginRetry} variant="secondary">Start a fresh attempt</ButtonShell> : null}
                 </View>
               ) : null}
+              {firstMissed ? (
+                <View style={styles.questionBlock}>
+                  <SectionTitle>Use the feedback</SectionTitle>
+                  <BodyText>{firstMissed.explanation}</BodyText>
+                  <PracticeLab id="retry" />
+                </View>
+              ) : null}
               {quiz.questions.map((question, questionIndex) => (
                 <View key={question.id} style={styles.questionBlock}>
                   <Row>
@@ -786,16 +797,23 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   );
 }
 
-function PracticeLab({ id }: { id: "repair" | "transfer" }): ReactElement {
+const practiceLabs = {
+  repair: { title: "Fix a broken message", editor: "Repair code editor", spec: firstScriptRepair },
+  transfer: { title: "Write your own two-line sign", editor: "Transfer code editor", spec: firstScriptTransfer },
+  retry: { title: "Fix one line, write another", editor: "Retry code editor", spec: firstScriptRetry }
+};
+
+function PracticeLab({ id }: { id: keyof typeof practiceLabs }): ReactElement {
   const [last, setLast] = useState<CodeRunAttempt>();
+  const practice = practiceLabs[id];
   return (
     <View style={{ gap: spacing.sm }}>
-      <SectionTitle>{id === "repair" ? "Fix a broken message" : "Write your own two-line sign"}</SectionTitle>
+      <SectionTitle>{practice.title}</SectionTitle>
       <MutedText>Ungraded practice · Your draft stays on this device.</MutedText>
       <CodeLab
         lessonId={`lesson-python-zero-first-script-${id}`}
-        practiceLabel={id === "repair" ? "Repair code editor" : "Transfer code editor"}
-        runnerSpec={id === "repair" ? firstScriptRepair : firstScriptTransfer}
+        practiceLabel={practice.editor}
+        runnerSpec={practice.spec}
         latestRun={last}
         onRunPassed={setLast}
         isSaving={false}
