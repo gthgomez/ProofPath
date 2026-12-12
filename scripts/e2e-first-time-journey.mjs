@@ -23,10 +23,9 @@ const CORRECT_STARTER = "print(\"first run\")\n";
 const EDITED_DRAFT = "print(\"draft survives\")\n";
 const CORRECT_ANSWERS = [
   "It prints the text \"first run\" to standard output",
-  "It would produce a different output or error",
-  "When processing or inspecting session data",
-  "A logic error from misunderstanding what the function returns",
-  "Extract a helper function for the repeated logic"
+  "lake",
+  'print("go!")',
+  "sun then rain on separate lines"
 ];
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -164,6 +163,21 @@ async function main() {
     await page.goto(`${BASE}/lesson/${LESSON_ID}`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Running Your First Script");
     await page.getByRole("button", { name: "Continue to Practice", exact: true }).click();
+    const choose = name => page.getByRole("button", {name, exact: true}).click();
+    await choose('"lake"');
+    await waitForText(page, "The quotes delimit");
+    await choose("lake");
+    await waitForText(page, "Only the text inside");
+    const repair = page.getByLabel("Repair code editor");
+    await choose("Check practice code");
+    await waitForText(page, "CHECKS FAILED");
+    await repair.fill('print("lake")');
+    await choose("Check practice code");
+    await waitForText(page, "Practice passed");
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).codeRunAttempts.length)) {
+      throw new Error("Practice created graded proof");
+    }
+    results.practice = "Predicted, repaired a missing quote and kept practice separate";
     await page.getByRole("button", { name: "Continue to Code Lab", exact: true }).click();
     const editor = page.getByLabel("python code editor");
     await editor.waitFor({ state: "visible", timeout: 30000 });
@@ -178,9 +192,22 @@ async function main() {
     await waitForText(page, "Check passed", 60000);
     results.corrected = "passed";
 
+    await choose("Try a two-line challenge");
+    const transfer = page.getByLabel("Transfer code editor");
+    await transfer.fill('print("south!")\nprint("north")');
+    await choose("Check practice code");
+    await waitForText(page, "CHECKS FAILED");
+    await transfer.fill('print("north")\nprint("south!")');
+    await choose("Check practice code");
+    await waitForText(page, "Practice passed");
+    results.transfer = "Order mattered and the corrected two-line program passed";
+
     // 4. Checkpoint.
     await page.getByRole("button", { name: "Take checkpoint" }).click();
     await waitForText(page, "Step 4 of 5: CHECKPOINT");
+    await page.waitForFunction(() => document.activeElement?.textContent?.includes("first run"));
+    const firstPrompt = await page.evaluate(() => document.activeElement.getBoundingClientRect().top);
+    if (firstPrompt < 0 || firstPrompt >= page.viewportSize().height) throw new Error("Checkpoint focus is offscreen");
     for (const answer of CORRECT_ANSWERS) {
       await page.getByText(answer, { exact: true }).first().click();
     }
