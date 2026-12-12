@@ -303,6 +303,8 @@ export interface QuizAttempt {
   id: string;
   quizId: string;
   selectedChoiceIndexes: number[];
+  /** Absent for historical grades without a recoverable answer mapping. */
+  questionIds?: string[];
   score: number;
   passed: boolean;
   attemptedAt: string;

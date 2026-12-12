@@ -1047,7 +1047,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-env-config-1",
         prompt: "What does this code do when API_KEY is set?\n```python\nimport os\napi_key = os.environ.get(\"API_KEY\")\ndb_path = os.environ.get(\"DB_PATH\", \"tracker.db\")\nif not api_key:\n    print(\"Error: API_KEY is not set\")\n```",
-        choices: ["It crashes because API_KEY is required", "It prints the API_KEY in plain text", "It loads both values and only prints an error if API_KEY is missing"],
+        choices: ["It logs the key during startup", "It ignores the environment and always uses defaults", "It reads the settings without reporting a missing key"],
         correctChoiceIndex: 2,
         conceptIds: ["py.config.env"],
         explanation: "os.environ.get reads the value. When API_KEY is set, the error is skipped and both values are loaded."
@@ -1055,7 +1055,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-env-config-2",
         prompt: "You committed a file with api_key = \"sk-abc123\" hardcoded. After a teammate clones the repo, what is the risk?",
-        choices: ["The code will not run because the API key is hardcoded in git history", "The API key is now visible to everyone with access to the repository", "The program ignores hardcoded values"],
+        choices: ["A later deletion also removes the value from earlier revisions", "Anyone with repository access can read it", "The key is available only to contributors who run the script"],
         correctChoiceIndex: 1,
         conceptIds: ["py.config.env"],
         explanation: "Hardcoded credentials in source code are visible in the git history to anyone who can access the repo."
@@ -1063,7 +1063,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-env-config-3",
         prompt: "Why load all environment config at startup into a dictionary instead of calling os.environ.get throughout the code?",
-        choices: ["Because it keeps os.environ calls at a single boundary and makes the rest of the code independent of the environment", "Because os.environ.get is slow", "Because dictionaries cannot hold environment values"],
+        choices: ["Read and validate once at the boundary", "Let the operating system encrypt the in-memory settings", "Remove the need for defaults"],
         correctChoiceIndex: 0,
         conceptIds: ["py.config.env"],
         explanation: "Loading config at the boundary centralizes environment access and makes the rest of the code testable with different config values."
@@ -1079,7 +1079,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-ci-workflow-1",
         prompt: "What does this CI workflow snippet do?\n```yaml\non:\n  push:\n  pull_request:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v3\n      - uses: actions/setup-python@v4\n      - run: python -m pytest\n```",
-        choices: ["Runs tests on every push and pull request", "Deploys the project to production", "Edits source code automatically"],
+        choices: ["Runs tests on every push and pull request", "Runs tests only when a pull request is merged into the default branch", "Runs pytest before a local commit is created"],
         correctChoiceIndex: 0,
         explanation: "The on block triggers on push and pull_request, and the test job runs pytest after checkout and Python setup.",
         conceptIds: ["ops.ci.github_actions.basic"]
@@ -1087,7 +1087,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-ci-workflow-2",
         prompt: "Your CI workflow deploys to production before tests have finished. What should you add to prevent this?",
-        choices: ["Run deploy before checkout", "Remove the deploy job entirely", "Add needs: [lint, test] to the deploy job so it waits for verification"],
+        choices: ["Move deployment below tests in the file", "Set all three jobs to run on the same operating system", "Make deploy depend on successful lint and test jobs"],
         correctChoiceIndex: 2,
         explanation: "The needs keyword creates a dependency so deploy only runs after lint and test jobs succeed.",
         conceptIds: ["ops.ci.github_actions.basic"]
@@ -1095,7 +1095,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-ci-workflow-3",
         prompt: "Why include separate lint and test jobs instead of running everything in one job?",
-        choices: ["Because one job cannot run multiple commands", "Because separate jobs make failures easier to identify and can run in parallel", "Because lint is always faster than tests"],
+        choices: ["Reuse one process for both commands", "Run independent checks in parallel and see which failed", "Run tests only after a lint failure"],
         correctChoiceIndex: 1,
         conceptIds: ["ops.ci.github_actions.basic"],
         explanation: "Separate jobs with clear names make the CI output easier to read and allow parallel execution."
@@ -1111,7 +1111,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-secrets-management-1",
         prompt: "What does a Secrets dataclass with a from_env classmethod do?",
-        choices: ["Loads all credentials from environment variables at a single startup boundary", "Hardcodes secrets directly in the source code", "Deletes secrets after loading them"],
+        choices: ["It reads environment values into a single settings object", "It refreshes every credential automatically on every attribute access", "It validates each value against the remote service"],
         correctChoiceIndex: 0,
         conceptIds: ["py.secrets.env"],
         explanation: "A Secrets dataclass with from_env reads all credentials from environment variables at one startup boundary, keeping secrets out of source code."
@@ -1119,7 +1119,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-secrets-management-2",
         prompt: "Why should required secrets use os.environ['KEY'] instead of os.environ.get('KEY')?",
-        choices: ["Because bracket access is faster", "Because they are equivalent", "Because bracket access raises KeyError immediately if the secret is missing, preventing silent None values"],
+        choices: ["Missing keys yield an empty string by default", "Bracket access strips surrounding whitespace from the value", "Missing keys raise KeyError"],
         correctChoiceIndex: 2,
         conceptIds: ["py.secrets.env"],
         explanation: "os.environ['KEY'] raises KeyError immediately if the variable is not set, failing loudly instead of silently returning None."
@@ -1127,7 +1127,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-secrets-management-3",
         prompt: "A teammate prints the API key in a log statement for debugging. What is the risk?",
-        choices: ["No risk because logs are private", "The API key is exposed in log files, CI output, and potentially support tickets", "Printing makes the code run faster"],
+        choices: ["Environment secrets are always masked by Python", "Anyone who can access the logs may see the key, including in copied reports", "Debug output only appears locally"],
         correctChoiceIndex: 1,
         conceptIds: ["py.secrets.env"],
         explanation: "Logging secrets exposes them in log files, CI output, terminal history, and support tickets. Secrets should always be masked or omitted from output."
@@ -1143,7 +1143,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-deployment-strategies-1",
         prompt: "What is the key advantage of a blue-green deployment?",
-        choices: ["It provides instant rollback by keeping the old environment active", "It is cheaper than other strategies", "It deploys to every server simultaneously"],
+        choices: ["Keep the previous environment available for quick rollback", "Run one shared version with no duplicated resources", "Upgrade every instance in place"],
         correctChoiceIndex: 0,
         conceptIds: ["ops.deploy.strategies"],
         explanation: "Blue-green keeps the old environment (blue) fully running after the switch, enabling instant rollback if the new version fails."
@@ -1151,7 +1151,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-deployment-strategies-2",
         prompt: "Your deployment pipeline deploys directly to production without health checks. What should you add?",
-        choices: ["More deployment environments", "Faster servers", "A health check gate that verifies the new version before routing traffic"],
+        choices: ["Start both releases behind the same unchecked route", "Run checks only after switching everyone to the new version", "Check the new version before shifting traffic"],
         correctChoiceIndex: 2,
         conceptIds: ["ops.deploy.strategies"],
         explanation: "Health checks verify the new version is working before traffic is routed to it, preventing broken code from reaching users."
@@ -1159,7 +1159,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-deployment-strategies-3",
         prompt: "What should a deployment runbook include?",
-        choices: ["Strategy, health check endpoint, rollback command, and monitoring window", "Only the deployment date", "The source code diff"],
+        choices: ["Rollout steps, checks, rollback and monitoring", "Build steps and a release date", "Source changes and a description of the development environment"],
         correctChoiceIndex: 0,
         conceptIds: ["ops.deploy.strategies"],
         explanation: "A complete runbook documents the strategy, how to verify success (health check), how to undo (rollback), and how long to monitor."
@@ -1175,7 +1175,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-monitoring-basics-1",
         prompt: "What does a health check endpoint return?",
-        choices: ["Structured JSON with status, version, and dependency health", "The entire application log", "The source code version"],
+        choices: ["A concise status with version and dependency health", "A list of every request received during the last monitoring window", "The full application log"],
         correctChoiceIndex: 0,
         conceptIds: ["ops.monitoring.basics"],
         explanation: "A health check returns structured JSON with the overall status, version, and the status of each dependency (database, cache, etc.)."
@@ -1183,7 +1183,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-monitoring-basics-2",
         prompt: "Your health check always returns 'ok' even when the database is down. What is the problem?",
-        choices: ["No problem — the app still serves requests", "The database eventually recovers automatically", "The health check is dishonest and hides problems from operators and load balancers"],
+        choices: ["The endpoint guarantees database recovery before the next request arrives", "Only the diagnostic logs are affected because routers ignore readiness checks", "Traffic may reach an instance unable to serve requests"],
         correctChoiceIndex: 2,
         conceptIds: ["ops.monitoring.basics"],
         explanation: "A health check that always reports 'ok' prevents operators and automation from detecting and responding to real problems."
@@ -1191,7 +1191,7 @@ export const level9Quizzes: Quiz[] = [
       {
         id: "question-python-monitoring-basics-3",
         prompt: "Why use structured JSON logging instead of plain print statements?",
-        choices: ["JSON is smaller than plain text", "JSON is easier for humans to read", "Structured logs can be parsed by monitoring tools for automated alerting and analysis"],
+        choices: ["JSON automatically removes secrets", "JSON guarantees delivery of every event", "Consistent fields enable automated analysis and alerting"],
         correctChoiceIndex: 2,
         conceptIds: ["ops.monitoring.basics"],
         explanation: "Structured JSON logs let monitoring tools parse fields (event, severity, duration) for automated dashboards and alerting."

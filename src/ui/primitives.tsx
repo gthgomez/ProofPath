@@ -1,8 +1,10 @@
+import { useRef, useEffect } from "react";
+import { Brand, NavigationGlyph } from "./identity";
 import type { Href } from "expo-router";
 import { Link, usePathname, useRouter } from "expo-router";
 import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 import type { PressableProps, TextProps, ViewProps } from "react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, useWindowDimensions, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clampPercent, mergeAccessibilityState, percentAccessibilityValue } from "@/ui/accessibility";
 import { colors, radius, sizing, spacing, toneColors, type Tone } from "./theme";
@@ -15,6 +17,8 @@ interface ScreenProps extends PropsWithChildren {
   backLabel?: string;
   showBack?: boolean;
   stickyAction?: ReactNode;
+  resetKey?: string;
+  wide?: boolean;
 }
 
 export function Screen({
@@ -25,47 +29,63 @@ export function Screen({
   backLabel = "Back",
   children,
   showBack,
-  stickyAction
+  stickyAction,
+  resetKey,
+  wide
 }: ScreenProps): ReactElement {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const shouldShowBack = showBack ?? !isRootScreen(pathname);
-  const shouldShowBottomNavigation = showsBottomNavigation(pathname);
+  const { width, height, fontScale } = useWindowDimensions();
+  const rail = width >= 960 && height >= 500 && fontScale < 1.6 && showsBottomNavigation(pathname);
+  const showTabs = !rail && showsBottomNavigation(pathname) && !pathname.startsWith("/lesson/");
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (resetKey) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [resetKey]);
 
   return (
-    <View style={styles.screenFrame}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.screen,
-          {
-            paddingBottom: spacing.xl + insets.bottom,
-            paddingTop: spacing.md + insets.top
-          }
-        ]}
-        keyboardShouldPersistTaps="handled"
-        style={styles.screenScroller}
-      >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            {shouldShowBack || action ? (
-              <View style={styles.headerControls}>
-                {shouldShowBack ? <BackButton fallbackHref={backHref ?? getFallbackBackHref(pathname)} label={backLabel} /> : null}
-                {action}
-              </View>
-            ) : null}
-            {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          </View>
-        </View>
-        {children}
-      </ScrollView>
-      {stickyAction || shouldShowBottomNavigation ? (
-        <View style={[styles.screenFooter, { paddingBottom: spacing.sm + insets.bottom }]}>
-          {stickyAction}
-          {shouldShowBottomNavigation ? <BottomNavigation pathname={pathname} /> : null}
+    <KeyboardAvoidingView style={styles.shell} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {rail ? (
+        <View style={[styles.rail, { paddingTop: insets.top + spacing.xl }]}>
+          <Brand />
+          <BottomNavigation rail pathname={pathname} />
+          <View style={{ flex: 1 }} />
+          <MutedText>Practice offline</MutedText>
         </View>
       ) : null}
-    </View>
+      <View style={styles.screenFrame}>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={[
+            styles.screen,
+            {
+              maxWidth: wide ? 1140 : 820,
+              paddingBottom: spacing.xl + insets.bottom,
+              paddingTop: (rail ? spacing.xl : spacing.md) + insets.top
+            }
+          ]}
+          keyboardShouldPersistTaps="handled"
+          style={styles.screenScroller}
+        >
+          <View style={styles.header}>
+            {shouldShowBack ? <BackButton fallbackHref={backHref ?? getFallbackBackHref(pathname)} label={backLabel} /> : null}
+            <View style={styles.headerText}>
+              {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+              <Text accessibilityRole="header" style={[styles.title, shouldShowBack && styles.detailTitle]}>{title}</Text>
+            </View>
+            {action ? <View style={styles.headerControls}>{action}</View> : null}
+          </View>
+          {children}
+        </ScrollView>
+        {stickyAction || showTabs ? (
+          <View style={[styles.screenFooter, { paddingBottom: spacing.xs + insets.bottom }]}>
+            {stickyAction}
+            {showTabs ? <BottomNavigation pathname={pathname} /> : null}
+          </View>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -138,9 +158,9 @@ function isNavItemSelected(pathname: string, item: RootNavItem): boolean {
   return item.matches.some((match) => pathname === match || (match !== "/" && pathname.startsWith(`${match}/`)));
 }
 
-function BottomNavigation({ pathname }: { pathname: string }): ReactElement {
+function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean }): ReactElement {
   return (
-    <View accessibilityRole="tablist" style={styles.bottomNavigation}>
+    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav]}>
       {rootNavItems.map((item) => {
         const selected = isNavItemSelected(pathname, item);
 
@@ -153,12 +173,15 @@ function BottomNavigation({ pathname }: { pathname: string }): ReactElement {
               aria-selected={selected}
               style={StyleSheet.flatten([
                 styles.bottomNavigationItem,
+                rail && styles.railItem,
                 selected ? styles.bottomNavigationItemSelected : null
               ])}
             >
+              <NavigationGlyph name={item.label} active={selected} />
               <Text
                 style={[
                   styles.bottomNavigationText,
+                  rail && styles.railLabel,
                   selected ? styles.bottomNavigationTextSelected : null
                 ]}
               >
@@ -236,6 +259,7 @@ export function ButtonShell({
   });
   const mappedTone = toneColors[tone];
   const isPrimary = variant === "primary";
+  const { width } = useWindowDimensions();
   const buttonTextColor = isPrimary ? colors.surface : mappedTone.fg;
 
   return (
@@ -246,6 +270,7 @@ export function ButtonShell({
       disabled={disabled}
       style={(pressState) => [
         styles.button,
+        width >= 800 && size === "full" ? { alignSelf: "flex-start" } : null,
         size === "compact" ? styles.buttonCompact : null,
         variant === "primary" ? { backgroundColor: mappedTone.fg, borderColor: mappedTone.fg } : null,
         variant === "secondary" ? { backgroundColor: mappedTone.bg, borderColor: mappedTone.border } : null,
@@ -266,10 +291,8 @@ interface StickyActionBarProps extends PropsWithChildren {
 }
 
 export function StickyActionBar({ accessibilityLabel, children }: StickyActionBarProps): ReactElement {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View accessibilityLabel={accessibilityLabel} style={[styles.stickyActionBar, { paddingBottom: spacing.sm + insets.bottom }]}>
+    <View accessibilityLabel={accessibilityLabel} style={styles.stickyActionBar}>
       {children}
     </View>
   );
@@ -305,7 +328,15 @@ export function ProgressBar({ label, value, tone = "teal" }: ProgressBarProps): 
 }
 
 const styles = StyleSheet.create({
+  shell: { flex: 1, flexDirection: "row", backgroundColor: colors.background },
+  rail: { width: 222, gap: spacing.xl, backgroundColor: colors.surface, padding: spacing.lg, borderRightWidth: 1, borderColor: colors.border },
+  railNav: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
+  railItem: { flex: 0, flexDirection: "row", justifyContent: "flex-start", paddingHorizontal: spacing.md, gap: spacing.sm },
+  railLabel: { fontSize: 16, lineHeight: 22 },
+  detailTitle: { fontSize: 20, lineHeight: 26 },
   screen: {
+    width: "100%",
+    alignSelf: "center",
     backgroundColor: colors.background,
     gap: spacing.md,
     minHeight: "100%",
@@ -321,7 +352,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   screenFooter: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
     borderColor: colors.border,
     borderTopWidth: 1,
     gap: spacing.sm,
@@ -329,7 +360,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm
   },
   header: {
-    alignItems: "flex-start",
+    alignItems: "center",
     flexDirection: "row",
     gap: spacing.md,
     justifyContent: "space-between"
@@ -364,10 +395,10 @@ const styles = StyleSheet.create({
     lineHeight: 20
   },
   eyebrow: {
-    color: colors.muted,
+    color: colors.teal,
     fontSize: 13,
     fontWeight: "700",
-    letterSpacing: 0,
+    letterSpacing: 1,
     textTransform: "uppercase"
   },
   title: {
@@ -379,9 +410,7 @@ const styles = StyleSheet.create({
   },
   panel: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.lg,
     gap: spacing.sm,
     padding: spacing.md
   },
@@ -389,7 +418,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     borderColor: colors.border,
     borderRadius: radius.md,
-    borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.md
   },
@@ -400,19 +428,22 @@ const styles = StyleSheet.create({
     gap: spacing.sm
   },
   sectionTitle: {
+    flexShrink: 1,
     color: colors.text,
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: "800",
     letterSpacing: 0,
     lineHeight: 22
   },
   body: {
+    flexShrink: 1,
     color: colors.text,
-    fontSize: 15,
+    fontSize: 16,
     letterSpacing: 0,
-    lineHeight: 22
+    lineHeight: 24
   },
   muted: {
+    flexShrink: 1,
     color: colors.muted,
     fontSize: 14,
     letterSpacing: 0,
@@ -420,7 +451,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     borderRadius: radius.sm,
-    borderWidth: 1,
+    alignSelf: "flex-start",
     flexShrink: 1,
     maxWidth: "100%",
     paddingHorizontal: spacing.sm,
@@ -428,15 +459,16 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0,
+    fontWeight: "700",
+    letterSpacing: 0.4,
     textTransform: "uppercase"
   },
   button: {
+    maxWidth: "100%",
     alignItems: "center",
     borderWidth: 1,
     borderRadius: radius.md,
-    flexGrow: 1,
+    flexGrow: 0,
     flexShrink: 1,
     justifyContent: "center",
     minHeight: sizing.minTapTarget,
@@ -467,9 +499,6 @@ const styles = StyleSheet.create({
   bottomNavigation: {
     alignItems: "center",
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
     flexDirection: "row",
     gap: 0,
     padding: 0
@@ -487,8 +516,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs
   },
   bottomNavigationItemSelected: {
-    backgroundColor: colors.inkSoft,
-    borderColor: colors.inkMuted
+    backgroundColor: colors.tealSoft,
+    borderColor: colors.tealSoft
   },
   bottomNavigationText: {
     color: colors.muted,
@@ -500,16 +529,14 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   bottomNavigationTextSelected: {
-    color: colors.ink
+    color: colors.teal
   },
   stickyActionBar: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    maxWidth: 580,
+    alignSelf: "center",
+    width: "100%",
     gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    paddingTop: spacing.sm
+    paddingHorizontal: spacing.sm
   },
   progressGroup: {
     gap: spacing.xs

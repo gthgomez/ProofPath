@@ -1,3 +1,4 @@
+import { transferQuestions } from "../transfer-questions";
 import type { CurriculumMetadata, Difficulty, Lesson, LessonMiniProject, LessonMiniProjectTester, LessonMisconceptionCheck, LessonPracticeBlock, LessonRecallCard, LessonRunnerSpec, LessonWorkshop, MissionEvidenceRequirements, Quiz, QuizQuestion, RunnerLanguage } from "@/domain/types";
 
 export const foundationEvidence: MissionEvidenceRequirements = {
@@ -271,6 +272,7 @@ export interface ProofLessonInput {
   runnerSetupCode?: string;
   /** Exact whole-line expectations for the visible check (conceptual identification activities). */
   runnerExpectedExactLines?: string[];
+  runnerExpectedExact?: string;
   /** When true, the visible check requires exactly runnerExpectedExactLines and no extra rows. */
   runnerExpectedExactSet?: boolean;
   hiddenTests?: any[]; // optional hidden tests override
@@ -348,6 +350,7 @@ export function proofLesson(input: ProofLessonInput): Lesson {
               code: input.runnerTestCode,
               expectedOutputIncludes: input.requiredOutputIncludes,
               expectedOutputExactLines: input.runnerExpectedExactLines,
+              expectedOutputExact: input.runnerExpectedExact,
               expectedOutputExactSet: input.runnerExpectedExactSet
             }
           ],
@@ -452,64 +455,29 @@ export function balanceQuizChoices(quiz: Quiz): Quiz {
   return { ...quiz, questions: balanced };
 }
 
-/**
- * Detect snippets that are terminal transcripts or shell/path fragments rather
- * than Python code (for example "$ python hello.py" or a bare workspace path).
- * A "modified version" question is meaningless for those, so the caller drops
- * it instead of mutating text that was never a runnable program.
- */
-function isShellOrPathFragment(snippet: string): boolean {
-  const firstLine = snippet.split("\n", 1)[0] ?? "";
-  return /^\s*\$/.test(firstLine)
-    || /^\/[\w.-]+\//.test(firstLine)
-    || /^\s*(python|pip|source|mkdir|cd|ls|export)\s+[-\w./]/.test(firstLine);
+function appliedQuiz(
+  id: string,
+  lessonId: string,
+  title: string,
+  first: QuizQuestion
+): Quiz {
+  const scenarios = transferQuestions[id];
+  if (!scenarios || scenarios.length < 2) throw new Error(`Missing application questions for ${id}`);
+  const questions = [first, ...scenarios.map(([prompt, answer, distractor, alternative, explanation], index) => ({
+    id: `${id}-v2-${index + 2}`,
+    prompt,
+    choices: [answer, distractor, alternative],
+    correctChoiceIndex: 0,
+    explanation,
+    conceptIds: first.conceptIds
+  }))].map(shuffleQuizChoices);
+  return {
+    id, lessonId, title,
+    passingScore: Math.floor(((questions.length - 1) / questions.length) * 100),
+    questions
+  };
 }
 
-/**
- * Detect unterminated string literals or unmatched (), [], or {} in a snippet.
- * Prepending a valid print to a snippet with unbalanced delimiters leaves the
- * program a SyntaxError, so the "modified version" question would present a
- * false marked answer and must be dropped instead.
- */
-function hasUnbalancedDelimiters(code: string): boolean {
-  const stack: string[] = [];
-  let inSingle = false;
-  let inDouble = false;
-  for (let i = 0; i < code.length; i++) {
-    const ch = code[i];
-    if (ch === "\\") { i++; continue; }
-    if (ch === "'" && !inDouble) { inSingle = !inSingle; continue; }
-    if (ch === '"' && !inSingle) { inDouble = !inDouble; continue; }
-    if (inSingle || inDouble) continue;
-    if (ch === "(" || ch === "[" || ch === "{") stack.push(ch);
-    else if (ch === ")" || ch === "]" || ch === "}") stack.pop();
-  }
-  return inSingle || inDouble || stack.length > 0;
-}
-
-/**
- * Build the "modified version" snippet for the output-prediction question.
- * Prepends a well-formed top-level print so the modified program is always
- * syntactically valid and always observably different (an extra first output
- * line) — even when the original snippet ends in an error or never finishes.
- * Returns null when the snippet cannot be safely mutated (it is a shell/path
- * fragment or starts indented, so no mutation can produce a genuinely
- * different, valid program), in which case the caller drops the question
- * instead of shipping a snippet that is identical in behavior.
- */
-function buildModifiedSnippet(codeSnippet: string): string | null {
-  const firstLine = codeSnippet.split("\n", 1)[0] ?? "";
-  if (/^\s/.test(firstLine) || isShellOrPathFragment(codeSnippet) || hasUnbalancedDelimiters(codeSnippet)) {
-    return null;
-  }
-  return `print("modified version")\n${codeSnippet}`;
-}
-
-/**
- * Generate a quiz with code-reading, scenario, and output-prediction questions.
- * Choices are shuffled deterministically per question ID so correct answer
- * position varies between lessons while remaining stable across reruns.
- */
 export function codeReadingQuiz(
   id: string,
   lessonId: string,
@@ -522,110 +490,16 @@ export function codeReadingQuiz(
   explanation: string,
   conceptIds?: string[]
 ): Quiz {
-  // Q1: Code-reading — shuffle the 3 answer choices
-  const q1Choices = [rightAnswer, wrongAnswerA, wrongAnswerB];
-  const q1Shuffled = deterministicShuffle(q1Choices, `${id}-cr-1`);
-  const q1CorrectIndex = q1Shuffled.indexOf(rightAnswer);
-
-  // Q2: Output prediction against a genuinely modified snippet. When no safe
-  // mutation exists the question is dropped rather than shown against identical
-  // code, where the marked-correct choice would be false.
-  const modifiedSnippet = buildModifiedSnippet(codeSnippet);
-  const q2Shuffled = modifiedSnippet
-    ? deterministicShuffle([
-      "It would produce the exact same output",
-      "It would produce a different output or error",
-      "The program would not run at all"
-    ], `${id}-cr-2`)
-    : [];
-  const q2CorrectIndex = q2Shuffled.indexOf("It would produce a different output or error");
-
-  // Q3: Application — shuffle the 3 hardcoded application choices
-  const q3Raw = [
-    "Never — this is just theory",
-    "Only when installing Python on a new computer",
-    "When processing or inspecting session data"
-  ];
-  const q3Shuffled = deterministicShuffle(q3Raw, `${id}-cr-3`);
-  const q3CorrectIndex = q3Shuffled.indexOf("When processing or inspecting session data");
-
-  // Q4: Debug — shuffle the 3 generic debug choices
-  const q4Raw = [
-    "A NameError from an undefined variable",
-    "A TypeError from mixing incompatible types",
-    "A logic error from misunderstanding what the function returns"
-  ];
-  const q4Shuffled = deterministicShuffle(q4Raw, `${id}-cr-4`);
-  const q4CorrectIndex = q4Shuffled.indexOf("A logic error from misunderstanding what the function returns");
-
-  // Q5: Refactor — shuffle the 3 generic refactor choices
-  const q5Raw = [
-    "Add more comments to explain each line",
-    "Extract a helper function for the repeated logic",
-    "Rename all variables to be shorter"
-  ];
-  const q5Shuffled = deterministicShuffle(q5Raw, `${id}-cr-5`);
-  const q5CorrectIndex = q5Shuffled.indexOf("Extract a helper function for the repeated logic");
-
-  const questions: Quiz["questions"] = [
-    {
-      id: `${id}-cr-1`,
-      prompt: `Look at this code:\n\`\`\`python\n${codeSnippet}\n\`\`\`\nWhat does it produce or do?`,
-      choices: q1Shuffled,
-      correctChoiceIndex: q1CorrectIndex,
-      explanation,
-      conceptIds
-    }
-  ];
-
-  if (modifiedSnippet) {
-    questions.push({
-      id: `${id}-cr-2`,
-      prompt: `What would happen if you ran this version of the code?\n\`\`\`python\n${modifiedSnippet}\n\`\`\``,
-      choices: q2Shuffled,
-      correctChoiceIndex: q2CorrectIndex,
-      explanation: "Changing code changes behavior. Always predict the output before running.",
-      conceptIds
-    });
-  }
-
-  questions.push(
-    {
-      id: `${id}-cr-3`,
-      prompt: `In the Study Tracker project, where would you apply ${concept}?`,
-      choices: q3Shuffled,
-      correctChoiceIndex: q3CorrectIndex,
-      explanation: "This concept helps you build the Study Tracker feature that reads, validates, or reports on sessions.",
-      conceptIds
-    },
-    {
-      id: `${id}-cr-4`,
-      prompt: `What is the most likely bug someone would introduce in this code?`,
-      choices: q4Shuffled,
-      correctChoiceIndex: q4CorrectIndex,
-      explanation: "Logic errors are the most common real-world bug — the code runs but produces wrong results.",
-      conceptIds
-    },
-    {
-      id: `${id}-cr-5`,
-      prompt: `What single change would most improve this code?`,
-      choices: q5Shuffled,
-      correctChoiceIndex: q5CorrectIndex,
-      explanation: "Extracting a helper function for repeated logic follows the DRY (Don't Repeat Yourself) principle, making code more maintainable.",
-      conceptIds
-    }
-  );
-
-  return {
-    id,
-    lessonId,
-    title,
-    passingScore: questions.length > 0 ? Math.floor(((questions.length - 1) / questions.length) * 100) : 0,
-    questions
-  };
+  return appliedQuiz(id, lessonId, title, {
+    id: `${id}-v2-1`,
+    prompt: `Consider this example of ${concept}. What does it show?\n${codeSnippet}`,
+    choices: [rightAnswer, wrongAnswerA, wrongAnswerB],
+    correctChoiceIndex: 0,
+    explanation,
+    conceptIds
+  });
 }
 
-/** @deprecated Replaced by codeReadingQuiz(). Shuffle backported to eliminate position bias. Use codeReadingQuiz for all new quizzes. */
 export function checkpointQuiz(
   id: string,
   lessonId: string,
@@ -637,52 +511,14 @@ export function checkpointQuiz(
   explanation: string,
   conceptIds?: string[]
 ): Quiz {
-  // Q1: Concept purpose — shuffle the 3 answer choices
-  const q1Choices = deterministicShuffle([rightAnswer, wrongAnswerA, wrongAnswerB], `${id}-cp-1`);
-  const q1CorrectIndex = q1Choices.indexOf(rightAnswer);
-
-  // Q2: Review check — shuffle the 3 hardcoded choices
-  const q2Raw = ["A private note with no example", "A small result plus check output", "A claim that the idea is obvious"];
-  const q2Choices = deterministicShuffle(q2Raw, `${id}-cp-2`);
-  const q2CorrectIndex = q2Choices.indexOf("A small result plus check output");
-
-  // Q3: Beginner pitfalls — shuffle the 3 hardcoded choices
-  const q3Raw = ["Naming the assumption", "Recording the check command", "Skipping the failure case"];
-  const q3Choices = deterministicShuffle(q3Raw, `${id}-cp-3`);
-  const q3CorrectIndex = q3Choices.indexOf("Skipping the failure case");
-
-  return {
-    id,
-    lessonId,
-    title,
-    passingScore: 80,
-    questions: [
-      {
-        id: `${id}-1`,
-        prompt: `What is the main purpose of ${concept}?`,
-        choices: q1Choices,
-        correctChoiceIndex: q1CorrectIndex,
-        explanation,
-        conceptIds
-      },
-      {
-        id: `${id}-2`,
-        prompt: `Which check makes ${concept} reviewable?`,
-        choices: q2Choices,
-        correctChoiceIndex: q2CorrectIndex,
-        explanation: "ProofPath treats finished work as an inspectable result plus a check result or explicit review note.",
-        conceptIds
-      },
-      {
-        id: `${id}-3`,
-        prompt: `What should a beginner avoid when practicing ${concept}?`,
-        choices: q3Choices,
-        correctChoiceIndex: q3CorrectIndex,
-        explanation: "The failure case shows whether the work handles real-world mess instead of only the happy path.",
-        conceptIds
-      }
-    ]
-  };
+  return appliedQuiz(id, lessonId, title, {
+    id: `${id}-v2-1`,
+    prompt: `Which statement best explains ${concept}?`,
+    choices: [rightAnswer, wrongAnswerA, wrongAnswerB],
+    correctChoiceIndex: 0,
+    explanation,
+    conceptIds
+  });
 }
 
 /**

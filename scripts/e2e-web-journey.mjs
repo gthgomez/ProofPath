@@ -187,7 +187,7 @@ async function main() {
   page.on("pageerror", (error) => browserErrors.push(`pageerror: ${error.message}`));
   try {
     await page.goto(`${BASE}/lesson/${LESSON_ID}`, { waitUntil: "domcontentloaded" });
-    await waitForText(page, "Code Lab", 60000);
+    await page.getByRole("button", { name: "Code Lab step" }).waitFor({ state: "visible", timeout: 60000 });
 
     const editor = await openCodeLab(page);
 
@@ -225,7 +225,7 @@ async function main() {
 
     // 4. Reload: the unrun draft survives and the achievement stays distinct.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitForText(page, "Code Lab", 60000);
+    await page.getByRole("button", { name: "Code Lab step" }).waitFor({ state: "visible", timeout: 60000 });
     await openCodeLab(page);
     await page.waitForFunction(
       (expected) => document.querySelector('textarea[aria-label="javascript code editor"]')?.value === expected,
@@ -343,7 +343,7 @@ async function main() {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.goto(`${BASE}/lesson/${LESSON_ID}`, { waitUntil: "domcontentloaded" });
-    await waitForText(page, "Code Lab", 60000);
+    await page.getByRole("button", { name: "Code Lab step" }).waitFor({ state: "visible", timeout: 60000 });
     await openCodeLab(page);
     await page.waitForFunction(
       (expected) => document.querySelector('textarea[aria-label="javascript code editor"]')?.value === expected,
@@ -403,7 +403,7 @@ async function main() {
     try {
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.goto(`${BASE}/lesson/${LESSON_ID}`, { waitUntil: "domcontentloaded" });
-      await waitForText(page, "Code Lab", 30000);
+      await page.getByRole("button", { name: "Code Lab step" }).waitFor({ state: "visible", timeout: 30000 });
       results.offline = "shell and lesson route available without network";
     } finally {
       await context.setOffline(false);

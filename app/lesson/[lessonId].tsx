@@ -1,7 +1,7 @@
 import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
-import { useEffect, useState } from "react";
-import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, useWindowDimensions, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { contentPack } from "@/content/seed";
 import { findLesson } from "@/domain/content";
 import { CodeLab } from "@/ui/code-lab";
@@ -19,7 +19,9 @@ import { canRunNativePythonProof, runNativePythonFile } from "@/sandbox/native-p
 import { validateSandboxSubmission } from "@/sandbox/policy";
 import { formatPolicyViolationFeedback } from "@/sandbox/feedback";
 import { deriveLessonWorkflow, type LessonWorkflowStep, STEPS } from "@/domain/lesson-workflow";
-import { getMissionProofChecklist } from "@/domain/progress";
+import { firstScriptRepair, firstScriptTransfer } from "@/content/python/first-script-practice";
+import type { CodeRunAttempt } from "@/domain/types";
+import { getCurrentQuizAttempt, getMissionProofChecklist } from "@/domain/progress";
 
 const beginnerPythonSupportLessonIds = new Set([
   "lesson-python-values",
@@ -32,7 +34,7 @@ const beginnerPythonSupportLessonIds = new Set([
 ]);
 
 export default function LessonDetailScreen(): ReactElement {
-  const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
+  const { lessonId, resume } = useLocalSearchParams<{ lessonId: string; resume?: string }>();
   const lessonIdValue = typeof lessonId === "string" ? lessonId : "";
   const opensBeginnerPythonSupport = beginnerPythonSupportLessonIds.has(lessonIdValue);
   const lesson = findLesson(contentPack, lessonId);
@@ -42,16 +44,45 @@ export default function LessonDetailScreen(): ReactElement {
   const [showConceptNotes, setShowConceptNotes] = useState(opensBeginnerPythonSupport);
   const [showCommonMistakes, setShowCommonMistakes] = useState(false);
   const [showFluencyReps, setShowFluencyReps] = useState(opensBeginnerPythonSupport);
-  const [currentStep, setCurrentStep] = useState<LessonWorkflowStep>("understand");
+  const [currentStep, setCurrentStep] = useState<LessonWorkflowStep>(resume === "lab" ? "apply" : "understand");
   const [visitedSteps, setVisitedSteps] = useState<LessonWorkflowStep[]>(["understand"]);
   const [practiceOutputs, setPracticeOutputs] = useState<Record<string, { output: string; running: boolean }>>({});
   const [practiceCodes, setPracticeCodes] = useState<Record<string, string>>({});
   const [practiceHandoff, setPracticeHandoff] = useState<{ code: string; token: number } | null>(null);
 
+  const pilot = lessonIdValue === "lesson-python-zero-first-script";
+  const [prediction, setPrediction] = useState<number | null>(null);
+  const [labBusy, setLabBusy] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const checkAction = useRef<{ runChecks(): void }>(null);
+  const firstUnanswered = useRef<Text>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const split = width >= 1140 && fontScale < 1.5;
+  const practiceRequests = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    if (currentStep !== "checkpoint") return;
+    if (Platform.OS !== "web") {
+      AccessibilityInfo.announceForAccessibility("Checkpoint");
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const prompt = firstUnanswered.current as unknown as HTMLElement | null;
+      prompt?.focus({ preventScroll: true });
+      prompt?.scrollIntoView?.({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [currentStep, retrying]);
+
   const handleRunPractice = async (key: string, code: string) => {
     if (!lesson?.workshop.miniProject.runnerSpec) return;
     const runnerSpec = lesson.workshop.miniProject.runnerSpec;
+    const request = (practiceRequests.current[key] ?? 0) + 1;
+    practiceRequests.current[key] = request;
     const finish = (output: string): void => {
+      if (request !== practiceRequests.current[key]) return;
       setPracticeOutputs((prev) => ({
         ...prev,
         [key]: { output: output || "(No output printed)", running: false }
@@ -169,7 +200,9 @@ export default function LessonDetailScreen(): ReactElement {
   const miniProjectDone = progress.completedLessonMiniProjectIds.includes(lesson.id);
   const quizDone = quiz ? progress.completedQuizIds.includes(quiz.id) : false;
   const lessonProgressPercent = Math.round(((miniProjectDone ? 1 : 0) + (quizDone ? 1 : 0)) / 2 * 100);
-  const latestQuizAttempt = quiz ? progress.quizAttempts.find((attempt) => attempt.quizId === quiz.id) : undefined;
+  const prior = quiz ? progress.quizAttempts.find(attempt => attempt.quizId === quiz.id) : undefined;
+  const latestQuizAttempt = quiz && !retrying ? getCurrentQuizAttempt(progress, quiz) : undefined;
+  const firstOpen = quiz?.questions.findIndex((_, i) => selectedChoiceIndexes[i] === undefined);
   const latestCodeRun = progress.codeRunAttempts.find((attempt) => attempt.lessonId === lesson.id);
   const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id);
   const latestPassingCheckRun = progress.codeRunAttempts.find((attempt) => (
@@ -192,7 +225,6 @@ export default function LessonDetailScreen(): ReactElement {
   const moduleLessonIds = moduleItem?.lessonIds ?? [];
   const lessonPosition = moduleLessonIds.indexOf(lesson.id);
   const nextLessonId = lessonPosition >= 0 ? moduleLessonIds[lessonPosition + 1] : undefined;
-  const nextLesson = nextLessonId ? findLesson(contentPack, nextLessonId) : undefined;
   const previousLessonId = lessonPosition > 0 ? moduleLessonIds[lessonPosition - 1] : undefined;
   const previousLesson = previousLessonId ? findLesson(contentPack, previousLessonId) : undefined;
   const hasUnfinishedPrerequisites = lessonPosition > 0 && moduleLessonIds.slice(0, lessonPosition).some((id) => !progress.completedLessonIds.includes(id));
@@ -226,6 +258,7 @@ export default function LessonDetailScreen(): ReactElement {
       setCurrentStep(cta.targetStep);
     } else if (cta.action === "submit-quiz") {
       if (quiz) {
+        setRetrying(false);
         submitQuiz(quiz, selectedChoiceIndexes);
       }
     } else if (cta.action === "choose-path") {
@@ -238,20 +271,47 @@ export default function LessonDetailScreen(): ReactElement {
     }
   };
 
+  const pendingCheck = currentStep === "apply" && !miniProjectDone;
+  const reviewing = currentStep === "checkpoint" && !!latestQuizAttempt;
+  const beginRetry = () => {
+    setSelectedChoiceIndexes([]);
+    setRetrying(true);
+  };
+
   return (
     <Screen
-      eyebrow="Lesson"
+      wide={currentStep === "apply"}
+      resetKey={`${lesson.id}-${currentStep}-${reviewing}`}
       stickyAction={(
         <StickyActionBar accessibilityLabel="Persistent lesson action">
-          <ButtonShell
-            accessibilityHint="Executes the primary workflow step action."
-            disabled={workflow.cta.disabled || isSaving}
-            onPress={handleStickyPress}
-            tone={workflow.cta.tone}
-            variant={workflow.cta.disabled ? "secondary" : "primary"}
-          >
-            {workflow.cta.label}
-          </ButtonShell>
+          {pendingCheck ? (
+            <ButtonShell disabled={labBusy || isSaving} onPress={() => checkAction.current?.runChecks()}>
+              {labBusy ? "Running…" : "Run checks"}
+            </ButtonShell>
+          ) : currentStep === "checkpoint" && !latestQuizAttempt ? (
+            <ButtonShell
+              disabled={isSaving || !allQuestionsAnswered}
+              accessibilityHint="Answer every question before submitting."
+              onPress={() => {
+                if (!quiz) return;
+                setRetrying(false);
+                submitQuiz(quiz, selectedChoiceIndexes);
+              }}
+            >
+              Submit checkpoint
+            </ButtonShell>
+          ) : reviewing && !quizDone ? (
+            <ButtonShell onPress={beginRetry}>Try again</ButtonShell>
+          ) : (
+            <ButtonShell
+              disabled={workflow.cta.disabled || isSaving}
+              onPress={handleStickyPress}
+              tone={workflow.cta.tone}
+              variant={workflow.cta.disabled ? "secondary" : "primary"}
+            >
+              {workflow.cta.label}
+            </ButtonShell>
+          )}
         </StickyActionBar>
       )}
       title={lesson.title}
@@ -286,254 +346,131 @@ export default function LessonDetailScreen(): ReactElement {
         </Row>
       </Panel>
 
-      {/* Progress & Quick Badges */}
-      <Panel style={styles.metaPanel}>
-        <Row style={{ justifyContent: "center", marginBottom: spacing.xs }}>
-          <Text style={styles.stepTitle}>
-            Step {workflow.stepIndex + 1} of 5: {workflow.currentStep === "apply" ? "CODE LAB" : workflow.currentStep.toUpperCase()}
-          </Text>
-        </Row>
-        <Row>
-          <Badge tone="blue">{lesson.difficulty}</Badge>
-          <Badge tone="teal">{lesson.estimatedMinutes} min</Badge>
-          <Badge tone="amber">{lesson.workshop.language}</Badge>
-          {moduleItem && lessonPosition >= 0 ? <Badge tone="blue">part {lessonPosition + 1}/{moduleLessonIds.length}</Badge> : null}
-          {lessonDone ? <Badge tone="green">complete</Badge> : null}
-          {hasUnfinishedPrerequisites ? <Badge tone="amber">prerequisites recommended</Badge> : null}
-        </Row>
-        {hasUnfinishedPrerequisites && previousLesson ? (
-          <SubPanel style={{ marginVertical: spacing.xs }}>
-            <MutedText>
-              Recommended sequence: completing <Text style={{ color: colors.text, fontWeight: "600" }}>{previousLesson.title}</Text> first gives you the foundation for this lesson. You can still preview and practice here anytime.
-            </MutedText>
-          </SubPanel>
-        ) : null}
-        <ProgressBar label="Lesson progress" value={lessonProgressPercent} />
-      </Panel>
-
-      {isPreview ? (
-        <Panel accessibilityLabel="Sample lesson preview">
-          <Row>
-            <Badge tone="amber">sample preview</Badge>
-          </Row>
-          <SectionTitle>You are previewing a sample lesson</SectionTitle>
-          <BodyText>
-            You can finish this lesson without choosing a career path. Your progress is saved on this device. Choosing a
-            career path unlocks the full sequence, portfolio missions, and readiness tracking.
-          </BodyText>
-          <ButtonShell
-            accessibilityHint="Opens career path setup so this lesson leads into the full learning path."
-            onPress={() => router.push("/onboarding")}
-            size="compact"
-            tone="teal"
-            variant="secondary"
-          >
-            Choose a career path
-          </ButtonShell>
-        </Panel>
-      ) : null}
+      <Text accessibilityLiveRegion="polite" style={styles.stepTitle}>
+        Step {workflow.stepIndex + 1} of 5: {currentStep === "apply" ? "CODE LAB" : currentStep.toUpperCase()}
+      </Text>
 
       {/* Understand Step Content */}
       {currentStep === "understand" && (
         <Panel>
-          {lesson.depth ? (
-            <ConceptCapsuleList capsules={lesson.depth.conceptCapsules} />
+          <Row>
+            <Badge tone="teal">{lesson.estimatedMinutes} min</Badge>
+            <Badge>{lesson.workshop.language}</Badge>
+            {lessonDone ? <Badge tone="green">Lesson complete</Badge> : null}
+          </Row>
+          <SectionTitle>{lesson.workshop.objective}</SectionTitle>
+          {pilot ? (
+            <>
+              <BodyText>A script runs from top to bottom. Here, print sends a greeting to the terminal.</BodyText>
+              <Text selectable style={styles.codeBlock}>print("hello")</Text>
+              <MutedText>Output</MutedText>
+              <Text selectable style={styles.codeBlock}>hello</Text>
+              <BodyText>The quotes tell Python where the message starts and ends.</BodyText>
+            </>
           ) : (
             <>
-              <SectionTitle>Before coding: goal</SectionTitle>
-              <BodyText>{lesson.workshop.miniProject.goal}</BodyText>
-              <SectionTitle>Plain-English version</SectionTitle>
               <BodyText>{lesson.bodyMarkdown}</BodyText>
-              <SectionTitle>Tiny example</SectionTitle>
-              <MutedText style={styles.codeBlock}>{lesson.workshop.workedExample}</MutedText>
-              {lesson.workshop.codeShape ? (
-                <View style={styles.practiceBlock}>
-                  <SectionTitle>What to type shape</SectionTitle>
-                  <Text selectable style={styles.codeBlock}>{lesson.workshop.codeShape}</Text>
-                </View>
-              ) : null}
-              <SectionTitle>Why this lesson exists</SectionTitle>
-              <BodyText>{lesson.workshop.synopsis}</BodyText>
-              <SectionTitle>Before you start</SectionTitle>
-              <Row style={styles.badgeRow}>
-                {lesson.workshop.tools.map((tool) => (
-                  <Badge key={tool} tone="teal">{tool}</Badge>
-                ))}
-              </Row>
-              
-              <SectionTitle>Concept notes</SectionTitle>
-              <BodyText>{lesson.workshop.objective}</BodyText>
-              <ButtonShell
-                accessibilityHint={showConceptNotes ? "Hides deeper explanation and prerequisites." : "Shows deeper explanation and prerequisites."}
-                accessibilityState={{ expanded: showConceptNotes }}
-                onPress={() => setShowConceptNotes((current) => !current)}
-                size="compact"
-                tone="ink"
-                variant="tertiary"
-              >
-                {showConceptNotes ? "Hide explanation" : "Show explanation"}
-              </ButtonShell>
-              {showConceptNotes ? (
-                <View style={styles.disclosureBlock}>
-                  <SectionTitle>Why it matters</SectionTitle>
-                  <BodyText>{lesson.workshop.whyItMatters}</BodyText>
-                  <SectionTitle>Core concept</SectionTitle>
-                  <BodyText>{lesson.workshop.coreConcept}</BodyText>
-                  <SectionTitle>Guided exercise</SectionTitle>
-                  <BodyText>{lesson.workshop.guidedExercise}</BodyText>
-                  <MutedText>{lesson.workshop.missionConnection}</MutedText>
-                  <SectionTitle>Prerequisites</SectionTitle>
-                  {lesson.workshop.prerequisites.map((prerequisite) => (
-                    <MutedText key={prerequisite}>• {prerequisite}</MutedText>
-                  ))}
-                </View>
-              ) : null}
+              <Text selectable style={styles.codeBlock}>{lesson.workshop.workedExample.replace(/```\w*\n?/g, "")}</Text>
             </>
           )}
-
-          {/* Stepper Navigation */}
-          <Row style={styles.navRow}>
-            <View style={styles.navButtonPlaceholder} />
-            {workflow.canNavigateForward ? (
-              <ButtonShell
-                accessibilityHint="Continue to Practice step."
-                onPress={() => setCurrentStep("experiment")}
-                tone="blue"
-                variant="secondary"
-                style={styles.navButton}
-              >
-                Continue to Practice →
-              </ButtonShell>
-            ) : null}
-          </Row>
+          {isPreview ? (
+            <MutedText>You are previewing a sample lesson</MutedText>
+          ) : hasUnfinishedPrerequisites && previousLesson ? (
+            <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: previousLesson.id } }} asChild>
+              <ButtonShell variant="tertiary">Review first · {previousLesson.title}</ButtonShell>
+            </Link>
+          ) : null}
+          <ButtonShell
+            variant="tertiary"
+            accessibilityState={{ expanded: showConceptNotes }}
+            onPress={() => setShowConceptNotes(value => !value)}
+          >
+            {showConceptNotes ? "Hide concept notes" : "Why this works"}
+          </ButtonShell>
+          {showConceptNotes ? (
+            <>
+              {lesson.depth ? <ConceptCapsuleList capsules={lesson.depth.conceptCapsules} /> : null}
+              <BodyText>{lesson.workshop.whyItMatters}</BodyText>
+              <BodyText>{lesson.workshop.coreConcept}</BodyText>
+              <BodyText>{lesson.workshop.guidedExercise}</BodyText>
+              <MutedText>{lesson.workshop.missionConnection}</MutedText>
+              {lesson.workshop.prerequisites.map(item => <MutedText key={item}>• {item}</MutedText>)}
+            </>
+          ) : null}
         </Panel>
       )}
 
       {/* Experiment Step Content */}
       {currentStep === "experiment" && (
         <Panel>
-          <Row>
-            <Badge tone="blue">Step 2</Badge>
-            <Badge tone="green">practice first</Badge>
-          </Row>
-          {lesson.depth ? (
+          {pilot ? (
             <>
-              <CodeWalkthrough notes={lesson.depth.codeWalkthrough} />
-              
-              <View style={styles.practiceBlock}>
-                <SectionTitle>Starter code</SectionTitle>
-                <TextInput
-                  multiline
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel="Practice code editor"
-                  style={[styles.codeBlock, styles.practiceInput]}
-                  value={practiceCodes["main"] ?? ""}
-                  onChangeText={(text) => setPracticeCodes((prev) => ({ ...prev, main: text }))}
-                />
-                
-                <ButtonShell
-                  accessibilityHint="Runs the practice starter code in the sandbox."
-                  disabled={practiceOutputs["main"]?.running}
-                  onPress={() => handleRunPractice("main", practiceCodes["main"] ?? lesson.workshop.practice.starterCode)}
-                  size="compact"
-                  tone="teal"
-                  variant="secondary"
-                  style={{ alignSelf: "flex-start", marginVertical: spacing.xs }}
-                >
-                  {practiceOutputs["main"]?.running ? "Running..." : "▶ Run starter code"}
-                </ButtonShell>
-                <ButtonShell
-                  accessibilityHint="Copies the practice code into the Code Lab editor without running checks or granting an achievement."
-                  onPress={() => {
-                    setPracticeHandoff({
-                      code: practiceCodes["main"] ?? lesson.workshop.practice.starterCode,
-                      token: Date.now()
-                    });
-                    setCurrentStep("apply");
-                  }}
-                  size="compact"
-                  tone="blue"
-                  variant="secondary"
-                  style={{ alignSelf: "flex-start", marginVertical: spacing.xs }}
-                >
-                  Open this code in Code Lab
-                </ButtonShell>
-                {practiceOutputs["main"]?.output ? (
-                  <View>
-                    <SectionTitle>Starter output</SectionTitle>
-                    <Text style={styles.codeBlock}>{practiceOutputs["main"].output}</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <GuidedEditList steps={lesson.depth.guidedEdits} />
-              <ErrorClinic clinicItems={lesson.depth.errorClinic} />
-            </>
-          ) : (
-            <>
-              <SectionTitle>Try this first</SectionTitle>
-              <BodyText>Before editing, predict what the starter code prints. Then change one line at a time and compare the result with the expected output.</BodyText>
-              <View style={styles.practiceBlock}>
-                <SectionTitle>Starter code</SectionTitle>
-                <TextInput
-                  multiline
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel="Practice code editor"
-                  style={[styles.codeBlock, styles.practiceInput]}
-                  value={practiceCodes["main"] ?? ""}
-                  onChangeText={(text) => setPracticeCodes((prev) => ({ ...prev, main: text }))}
-                />
-                
-                {/* Run example button */}
-                <ButtonShell
-                  accessibilityHint="Runs the practice starter code in the sandbox."
-                  disabled={practiceOutputs["main"]?.running}
-                  onPress={() => handleRunPractice("main", practiceCodes["main"] ?? lesson.workshop.practice.starterCode)}
-                  size="compact"
-                  tone="teal"
-                  variant="secondary"
-                  style={{ alignSelf: "flex-start", marginVertical: spacing.xs }}
-                >
-                  {practiceOutputs["main"]?.running ? "Running..." : "▶ Run starter code"}
-                </ButtonShell>
-                {practiceOutputs["main"]?.output ? (
-                  <View>
-                    <SectionTitle>Starter output</SectionTitle>
-                    <Text style={styles.codeBlock}>{practiceOutputs["main"].output}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <View style={styles.practiceBlock}>
-                <SectionTitle>Expected output</SectionTitle>
-                <Text selectable style={styles.codeBlock}>{lesson.workshop.practice.expectedOutput}</Text>
-              </View>
-              <View style={styles.practiceBlock}>
-                <SectionTitle>Check your answer</SectionTitle>
-                <BodyText>{lesson.workshop.practice.checkYourAnswer}</BodyText>
-              </View>
-              
-              <ButtonShell
-                accessibilityHint={showCommonMistakes ? "Hides common beginner mistakes." : "Shows common beginner mistakes."}
-                accessibilityState={{ expanded: showCommonMistakes }}
-                onPress={() => setShowCommonMistakes((current) => !current)}
-                size="compact"
-                tone="ink"
-                variant="tertiary"
-              >
-                {showCommonMistakes ? "Hide common mistakes" : "Show common mistakes"}
-              </ButtonShell>
-              {showCommonMistakes ? (
-                <SubPanel>
-                  <SectionTitle>Common mistakes</SectionTitle>
-                  {lesson.workshop.commonMistakes.map((mistake) => (
-                    <MutedText key={mistake}>• {mistake}</MutedText>
-                  ))}
-                </SubPanel>
+              <SectionTitle>What will appear in the terminal?</SectionTitle>
+              <Text style={styles.codeBlock}>print("lake")</Text>
+              <Row>
+                {["lake", '"lake"', "print"].map((answer, index) => (
+                  <ButtonShell key={answer} selected={prediction === index} variant={prediction === index ? "primary" : "secondary"} onPress={() => setPrediction(index)}>
+                    {answer}
+                  </ButtonShell>
+                ))}
+              </Row>
+              {prediction !== null ? (
+                <BodyText accessibilityLiveRegion="polite">
+                  {prediction === 0 ? "Exactly. Only the text inside the quotes appears." :
+                    prediction === 1 ? "The quotes delimit the message. Python prints just lake." :
+                    "print is the instruction. Its argument, lake, is the message."}
+                </BodyText>
               ) : null}
+              <PracticeLab id="repair" />
             </>
-          )}
+          ) : null}
+          <SectionTitle>Try the example</SectionTitle>
+          <BodyText>Predict the result, edit one line and compare the output.</BodyText>
+          <TextInput
+            multiline autoCapitalize="none" autoCorrect={false}
+            accessibilityLabel="Practice code editor"
+            style={[styles.codeBlock, styles.practiceInput]}
+            value={practiceCodes.main ?? ""}
+            onChangeText={(text) => {
+              practiceRequests.current.main = (practiceRequests.current.main ?? 0) + 1;
+              setPracticeOutputs(({ main, ...other }) => other);
+              setPracticeCodes(prev => ({ ...prev, main: text }));
+            }}
+          />
+          <Row>
+            <ButtonShell disabled={practiceOutputs.main?.running} onPress={() => handleRunPractice("main", practiceCodes.main ?? lesson.workshop.practice.starterCode)} variant="secondary">
+              {practiceOutputs.main?.running ? "Running..." : "Run starter code"}
+            </ButtonShell>
+            <ButtonShell variant="tertiary" onPress={() => {
+              setPracticeHandoff({ code: practiceCodes.main ?? lesson.workshop.practice.starterCode, token: Date.now() });
+              setCurrentStep("apply");
+            }}>
+              Open this code in Code Lab
+            </ButtonShell>
+          </Row>
+          {practiceOutputs.main?.output ? (
+            <View accessibilityLiveRegion="polite">
+              <SectionTitle>Starter output</SectionTitle>
+              <Text selectable style={styles.codeBlock}>{practiceOutputs.main.output}</Text>
+              <MutedText>{lesson.workshop.practice.checkYourAnswer}</MutedText>
+            </View>
+          ) : null}
+          <ButtonShell variant="tertiary" onPress={() => setShowCommonMistakes(value => !value)} accessibilityState={{ expanded: showCommonMistakes }}>
+            {showCommonMistakes ? "Hide tips" : "Walk through the code"}
+          </ButtonShell>
+          {showCommonMistakes ? (
+            <>
+              {lesson.depth ? (
+                <>
+                  <CodeWalkthrough notes={lesson.depth.codeWalkthrough} />
+                  <GuidedEditList steps={lesson.depth.guidedEdits} />
+                  <ErrorClinic clinicItems={lesson.depth.errorClinic} />
+                </>
+              ) : null}
+              <Text selectable style={styles.codeBlock}>{lesson.workshop.practice.expectedOutput}</Text>
+              {lesson.workshop.commonMistakes.map(item => <MutedText key={item}>{item}</MutedText>)}
+            </>
+          ) : null}
 
           {lesson.workshop.practiceReps && lesson.workshop.practiceReps.length > 0 ? (
             <SubPanel style={styles.repsPanel}>
@@ -604,68 +541,18 @@ export default function LessonDetailScreen(): ReactElement {
           ) : null}
 
 
-          {/* Stepper Navigation */}
-          <Row style={styles.navRow}>
-            <ButtonShell
-              accessibilityHint="Go back to Understand step."
-              onPress={() => setCurrentStep("understand")}
-              tone="ink"
-              variant="secondary"
-              style={styles.navButton}
-            >
-              ← Back
-            </ButtonShell>
-            {workflow.canNavigateForward ? (
-              <ButtonShell
-                accessibilityHint="Continue to Code Lab step."
-                onPress={() => setCurrentStep("apply")}
-                tone="blue"
-                variant="secondary"
-                style={styles.navButton}
-              >
-                Continue to Code Lab →
-              </ButtonShell>
-            ) : null}
-          </Row>
         </Panel>
       )}
 
-      {/* Apply Step Content (display: none/flex to preserve editor states) */}
-      <View style={{ display: currentStep === "apply" ? "flex" : "none" }}>
-        <Panel>
-          <Row>
-            <Badge tone="blue">Step 3</Badge>
-            <Badge tone="blue">code lab</Badge>
-            <Badge tone="teal">offline check</Badge>
-          </Row>
-          {lesson.depth ? (
-            <CodeLabBridge bridge={lesson.depth.codeLabBridge} />
-          ) : (
-            <>
-              <SectionTitle>Code Lab: {lesson.workshop.miniProject.title}</SectionTitle>
-              <BodyText>{lesson.workshop.miniProject.goal}</BodyText>
-              <SectionTitle>Build steps</SectionTitle>
-              {lesson.workshop.miniProject.steps.map((step) => (
-                <MutedText key={step}>• {step}</MutedText>
-              ))}
-              <SectionTitle>Deliverables</SectionTitle>
-              {lesson.workshop.miniProject.deliverables.map((deliverable) => (
-                <MutedText key={deliverable}>• {deliverable}</MutedText>
-              ))}
-              <SectionTitle>Check command</SectionTitle>
-              <Text selectable style={styles.codeBlock}>{lesson.workshop.miniProject.verifierCommand}</Text>
-              <SectionTitle>Expected output</SectionTitle>
-              <BodyText>{lesson.workshop.testingFocus}</BodyText>
-              <MutedText>If you see a final passed line, the app check confirmed your code. Only print it yourself when the lesson explicitly asks you to.</MutedText>
-              {lesson.workshop.miniProject.runnerSpec.expectedOutput.length > 0 ? (
-                <Text selectable style={styles.codeBlock}>{lesson.workshop.miniProject.runnerSpec.expectedOutput.join("\n")}</Text>
-              ) : null}
-            </>
-          )}
+      {/* Keep the graded editor mounted when stepping back. */}
+      <View style={{ display: currentStep === "apply" ? "flex" : "none", flexDirection: split ? "row" : "column", gap: spacing.md }}>
+        <Panel style={split ? { flex: 1, minWidth: 0 } : undefined}>
           <CodeLab
             key={lesson.id + (progress.restoreTransactionId ?? "")}
             attemptHistory={lessonCodeRunHistory}
             handoff={practiceHandoff}
+            footerAction={pendingCheck ? checkAction : undefined}
+            onBusyChange={setLabBusy}
             historicalAchievement={(progress.durableLessonMiniProjectIds ?? []).includes(lesson.id)}
             isSaving={isSaving}
             latestRun={latestCodeRun}
@@ -673,99 +560,64 @@ export default function LessonDetailScreen(): ReactElement {
             onRunPassed={recordCodeRun}
             runnerSpec={lesson.workshop.miniProject.runnerSpec}
           />
+        </Panel>
+        <Panel style={split ? { width: 340, alignSelf: "flex-start" } : undefined}>
+          <SectionTitle>{lesson.workshop.miniProject.title}</SectionTitle>
+          <BodyText>{lesson.workshop.miniProject.goal}</BodyText>
           {latestPassingCheckRun ? (
-            <SubPanel accessibilityLabel="Code Lab check passed previously" accessibilityLiveRegion="polite">
-              <Row>
-                <Badge tone="green">Previously passed</Badge>
-                <Badge tone="amber">Mission closer</Badge>
-              </Row>
-              <MutedText>This is an earlier passing run. The current editor may have changed since then; run checks again to verify the current version.</MutedText>
-              <SectionTitle>Add evidence now</SectionTitle>
-              <BodyText>{lesson.workshop.miniProject.expectedEvidence}</BodyText>
-              <MutedText>{lesson.workshop.miniProject.projectConnection}</MutedText>
-              <Link href="/evidence" asChild>
-                <ButtonShell accessibilityHint="Opens evidence capture so this passing check can become portfolio evidence." tone="green">
-                  Add evidence now
+            <>
+              <MutedText>Local check saved · {new Date(latestPassingCheckRun.createdAt).toLocaleDateString()}</MutedText>
+              {pilot ? (
+                <ButtonShell variant="secondary" onPress={() => setShowTransfer(value => !value)}>
+                  {showTransfer ? "Close transfer challenge" : "Try a two-line challenge"}
                 </ButtonShell>
-              </Link>
-            </SubPanel>
-          ) : (
-            <SubPanel>
-              <SectionTitle>Focused hint</SectionTitle>
-              <MutedText>Make one small change, run the check, then inspect the exact pass or fail message before editing again.</MutedText>
-            </SubPanel>
-          )}
-          {nextLesson ? <MutedText>Next lesson connection: this prepares you for {nextLesson.title}.</MutedText> : null}
-
-          {/* Stepper Navigation */}
-          <Row style={styles.navRow}>
-            <ButtonShell
-              accessibilityHint="Go back to Practice step."
-              onPress={() => setCurrentStep("experiment")}
-              tone="ink"
-              variant="secondary"
-              style={styles.navButton}
-            >
-              ← Back
-            </ButtonShell>
-            {workflow.canNavigateForward ? (
-              <ButtonShell
-                accessibilityHint="Continue to Checkpoint step."
-                onPress={() => setCurrentStep("checkpoint")}
-                tone="blue"
-                variant="secondary"
-                style={styles.navButton}
-              >
-                Continue to Checkpoint →
-              </ButtonShell>
-            ) : null}
-          </Row>
+              ) : null}
+              {pilot && showTransfer ? <PracticeLab id="transfer" /> : null}
+              {!isPreview ? (
+                <Link href={{ pathname: "/evidence", params: { lessonId: lesson.id, prefill: "codelab" } }} asChild>
+                  <ButtonShell variant="tertiary">Add evidence now</ButtonShell>
+                </Link>
+              ) : null}
+            </>
+          ) : null}
+          <ButtonShell variant="tertiary" onPress={() => setShowGuide(value => !value)} accessibilityState={{ expanded: showGuide }}>
+            {showGuide ? "Hide guide" : "Show a hint"}
+          </ButtonShell>
+          {showGuide ? (
+            <>
+              {lesson.depth ? <CodeLabBridge bridge={lesson.depth.codeLabBridge} /> : null}
+              {lesson.workshop.miniProject.steps.map(item => <MutedText key={item}>{item}</MutedText>)}
+              <MutedText>{lesson.workshop.testingFocus}</MutedText>
+              <MutedText>{lesson.workshop.miniProject.expectedEvidence}</MutedText>
+            </>
+          ) : null}
         </Panel>
       </View>
 
-      {/* Checkpoint Step Content */}
       {currentStep === "checkpoint" && (
-        <View>
-          {/* Recall Cards */}
-          <Panel>
-            <Row>
-              <Badge tone="blue">Recall cards</Badge>
-            </Row>
-            <BodyText>Use these prompts to keep the idea available without rereading everything.</BodyText>
-            {lesson.workshop.recallCards.map((card) => (
-              <SubPanel key={card.id}>
-                <Row>
-                  <Badge tone="teal">{card.type}</Badge>
-                </Row>
-                <SectionTitle>{card.prompt}</SectionTitle>
-                <MutedText>{card.answerHint}</MutedText>
-              </SubPanel>
-            ))}
-            <SectionTitle>Mistake check</SectionTitle>
-            {lesson.workshop.misconceptionChecks.map((check, checkIndex) => (
-              <MutedText key={`${lesson.id}-misconception-${checkIndex}`}>• {check.checkPrompt}</MutedText>
-            ))}
-          </Panel>
-
+        <View style={{ gap: spacing.md }}>
           {/* Quiz (Checkpoints) */}
           {quiz ? (
             <Panel>
               <Row>
                 <Badge tone="blue">Checkpoint</Badge>
-                <Badge tone={quizDone ? "green" : "amber"}>{quizDone ? "passed" : `${quiz.passingScore}% target`}</Badge>
+                <Badge tone="blue">{quizDone && !latestQuizAttempt?.passed ? "Passed previously" : `${quiz.passingScore}% target`}</Badge>
                 {latestQuizAttempt ? <Badge tone={latestQuizAttempt.passed ? "green" : "rose"}>{latestQuizAttempt.score}% last</Badge> : null}
-                <Badge tone="blue">{answeredCount}/{quiz.questions.length} answered</Badge>
+                {!latestQuizAttempt ? <Badge tone="blue">{answeredCount}/{quiz.questions.length} answered</Badge> : null}
               </Row>
               <SectionTitle>After coding: {quiz.title}</SectionTitle>
-              <BodyText>Use this checkpoint to confirm the idea before you build. The quiz is a quick readiness check for the project.</BodyText>
+              {prior && !latestQuizAttempt && !retrying ? (
+                <MutedText>{prior.importedAt ? "Imported history" : "Earlier version"} · {prior.score}% recorded. These questions start fresh.</MutedText>
+              ) : null}
               {latestQuizAttempt ? (
-                <View style={styles.statusBlock}>
+                <View accessibilityLiveRegion="polite" style={styles.statusBlock}>
                   <SectionTitle>{latestQuizAttempt.passed ? "Checkpoint passed" : "Checkpoint needs review"}</SectionTitle>
                   <BodyText>
                     {latestQuizAttempt.passed
                       ? "Your latest attempt passed. You can still retry to strengthen recall before building."
                       : "Review the marked explanations, revisit Step 1, then submit another attempt."}
                   </BodyText>
+                  {quizDone ? <ButtonShell onPress={beginRetry} variant="secondary">Start a fresh attempt</ButtonShell> : null}
                 </View>
               ) : null}
               {quiz.questions.map((question, questionIndex) => (
@@ -778,7 +630,10 @@ export default function LessonDetailScreen(): ReactElement {
                       </Badge>
                     ) : null}
                   </Row>
-                  <BodyText>{question.prompt}</BodyText>
+                  <Text ref={!latestQuizAttempt && questionIndex === firstOpen ? firstUnanswered : undefined}
+                    {...(Platform.OS === "web" ? { tabIndex: -1 } : {})} style={styles.prompt}>
+                    {question.prompt.replace(/```\w*\n?/g, "").trim()}
+                  </Text>
                   {question.choices.map((choice, choiceIndex) => {
                     const submittedChoiceIndex = latestQuizAttempt?.selectedChoiceIndexes[questionIndex];
                     const selected = (selectedChoiceIndexes[questionIndex] ?? submittedChoiceIndex) === choiceIndex;
@@ -791,6 +646,8 @@ export default function LessonDetailScreen(): ReactElement {
                         accessibilityHint={`Selects answer ${choiceIndex + 1} for question ${questionIndex + 1}.`}
                         accessibilityLabel={choice}
                         key={choice}
+                        disabled={Boolean(latestQuizAttempt)}
+                        variant={selected || submittedCorrect ? "primary" : "secondary"}
                         onPress={() => {
                           setSelectedChoiceIndexes((currentSelections) => {
                             const nextSelections = [...currentSelections];
@@ -813,69 +670,16 @@ export default function LessonDetailScreen(): ReactElement {
                   ) : null}
                 </View>
               ))}
-              <ButtonShell
-                accessibilityHint={allQuestionsAnswered ? "Scores this checkpoint attempt." : "Answer every question before submitting."}
-                disabled={isSaving || !allQuestionsAnswered}
-                onPress={() => submitQuiz(quiz, selectedChoiceIndexes)}
-                selected={quizDone}
-                tone={quizDone ? "ink" : "amber"}
-              >
-                {quizDone ? "Submit another attempt" : "Submit checkpoint"}
-              </ButtonShell>
             </Panel>
           ) : null}
-
-          {/* Lesson Completion Summary */}
-          <Panel>
-            <Row>
-              <Badge tone="blue">Summary</Badge>
-              <Badge tone={quizDone ? "green" : "amber"}>{quizDone ? "quiz passed" : "quiz required"}</Badge>
-              <Badge tone={miniProjectDone ? "green" : "amber"}>{miniProjectDone ? "project complete" : "project required"}</Badge>
-              {lessonDone ? <Badge tone="green">lesson complete</Badge> : null}
-            </Row>
-            <SectionTitle>Lesson progress</SectionTitle>
-            <BodyText>
-              {lessonDone
-                ? "This lesson is complete from real activity: a passing Code Lab run and a passed checkpoint."
-                : "No manual marking here. Progress updates automatically when the Code Lab check and checkpoint are both complete."}
-            </BodyText>
-            <ProgressBar label="Progress" value={lessonProgressPercent} />
-            <SectionTitle>Portfolio extension</SectionTitle>
-            <BodyText>{lesson.desktopTask}</BodyText>
-            <MutedText>{lesson.evidencePrompt}</MutedText>
-            <MutedText>{lesson.workshop.reflectionPrompt}</MutedText>
-            <SubPanel accessibilityLabel="Lesson progress requirements">
-              <Row>
-                <Badge tone={miniProjectDone ? "green" : "rose"}>{miniProjectDone ? "Code Lab passed" : "Code Lab required"}</Badge>
-                <Badge tone={quizDone ? "green" : "rose"}>{quizDone ? "Checkpoint passed" : "Checkpoint required"}</Badge>
-              </Row>
-              <MutedText>{lessonDone ? "Review is now scheduled for this lesson." : "Complete the missing activity above to finish the lesson."}</MutedText>
-            </SubPanel>
-
-            {/* Stepper Navigation */}
-            <Row style={styles.navRow}>
-              <ButtonShell
-                accessibilityHint="Go back to Code Lab step."
-                onPress={() => setCurrentStep("apply")}
-                tone="ink"
-                variant="secondary"
-                style={styles.navButton}
-              >
-                ← Back
-              </ButtonShell>
-              {workflow.canNavigateForward ? (
-                <ButtonShell
-                  accessibilityHint="Continue to Evidence step."
-                  onPress={() => setCurrentStep("evidence")}
-                  tone="blue"
-                  variant="secondary"
-                  style={styles.navButton}
-                >
-                  Continue to Evidence →
-                </ButtonShell>
-              ) : null}
-            </Row>
-          </Panel>
+          {reviewing ? (
+            <Panel>
+              <ProgressBar label="Lesson progress" value={lessonProgressPercent} />
+              <SectionTitle>Recall without the answer choices</SectionTitle>
+              {lesson.workshop.recallCards.map(card => <BodyText key={card.id}>{card.prompt}</BodyText>)}
+              {lesson.workshop.misconceptionChecks.map(item => <MutedText key={item.checkPrompt}>{item.checkPrompt}</MutedText>)}
+            </Panel>
+          ) : null}
         </View>
       )}
 
@@ -949,19 +753,6 @@ export default function LessonDetailScreen(): ReactElement {
               </Link>
             )}
 
-            {/* Stepper Navigation */}
-            <Row style={styles.navRow}>
-              <ButtonShell
-                accessibilityHint="Go back to Checkpoint step."
-                onPress={() => setCurrentStep("checkpoint")}
-                tone="ink"
-                variant="secondary"
-                style={styles.navButton}
-              >
-                ← Back
-              </ButtonShell>
-              <View style={styles.navButtonPlaceholder} />
-            </Row>
           </Panel>
         );
       })()}
@@ -969,7 +760,26 @@ export default function LessonDetailScreen(): ReactElement {
   );
 }
 
+function PracticeLab({ id }: { id: "repair" | "transfer" }): ReactElement {
+  const [last, setLast] = useState<CodeRunAttempt>();
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <SectionTitle>{id === "repair" ? "Fix a broken message" : "Write your own two-line sign"}</SectionTitle>
+      <MutedText>Practice only · Your draft stays on this device.</MutedText>
+      <CodeLab
+        lessonId={`lesson-python-zero-first-script-${id}`}
+        practiceLabel={id === "repair" ? "Repair code editor" : "Transfer code editor"}
+        runnerSpec={id === "repair" ? firstScriptRepair : firstScriptTransfer}
+        latestRun={last}
+        onRunPassed={setLast}
+        isSaving={false}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  prompt: { color: colors.ink, fontSize: 16, lineHeight: 24, fontWeight: "600" },
   tabContainer: {
     padding: spacing.xs,
     marginBottom: spacing.xs

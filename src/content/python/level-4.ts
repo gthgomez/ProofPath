@@ -247,7 +247,7 @@ const nameErrorLesson = proofLesson({
   requiredCodeIncludes: ["study_topic"],
   requiredOutputIncludes: ["python"],
   runnerLanguage: "python",
-  runnerStarterCode: "# Fix the NameError: move the assignment above the print.\nstudy_topic = \"python\"  # Move this line above the print.\nprint(study_topic)",
+  runnerStarterCode: "# Fix the NameError by moving the assignment.\nprint(study_topic)\nstudy_topic = \"python\"",
   runnerTestCode: [
     "assert study_topic == 'python', 'study_topic should be python'",
     "print('nameerror passed')"
@@ -574,7 +574,7 @@ const valueErrorLesson = proofLesson({
   requiredCodeIncludes: ["try", "except", "ValueError"],
   requiredOutputIncludes: ["30", "invalid"],
   runnerLanguage: "python",
-  runnerStarterCode: "def safe_parse(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return f\"invalid minutes: {raw}\"\n\nprint(safe_parse(\"30\"))\nprint(safe_parse(\"oops\"))",
+  runnerStarterCode: "def safe_parse(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        # Include the original invalid value in a helpful message.\n        return \"invalid\"\n\nprint(safe_parse(\"30\"))\nprint(safe_parse(\"oops\"))",
   runnerTestCode: [
     "assert safe_parse('30') == 30, 'safe_parse should return 30 for the string 30'",
     "result = safe_parse('oops')",
@@ -757,7 +757,7 @@ const tryExceptLesson = proofLesson({
   requiredCodeIncludes: ["try", "except", "ValueError", "error_message"],
   requiredOutputIncludes: ["30", "invalid minutes"],
   runnerLanguage: "python",
-  runnerStarterCode: "safe_minutes = None\nerror_message = \"\"\n\n# Parse \"30\" safely and report \"oops\" without crashing.\ntry:\n    safe_minutes = int(\"30\")\nexcept ValueError:\n    error_message = \"invalid minutes: oops\"\n\nprint(safe_minutes)\nprint(error_message)",
+  runnerStarterCode: "safe_minutes = None\nerror_message = \"\"\n\n# Parse \"30\" safely and report \"oops\" without crashing.\ntry:\n    # Convert valid text to an integer. Keep the exception handler.\n    safe_minutes = \"30\"\nexcept ValueError:\n    error_message = \"invalid minutes: oops\"\n\nprint(safe_minutes)\nprint(error_message)",
   runnerTestCode: [
     "assert safe_minutes == 30, 'safe_minutes should be 30'",
     "assert error_message == '', 'error_message should be empty because 30 is valid'",
@@ -1000,7 +1000,7 @@ print(f"Count: {count_positive([5, -1, 3])} (expected: 2)")`,
 def calculate_total(values):
     total = 0
     for v in values:
-        total = total + v
+        total = v  # Inspect total after each iteration.
     return total
 
 print(f"Total: {calculate_total([10, 20, 30])} (expected: 60)")
@@ -1287,7 +1287,7 @@ const assertionsLesson = proofLesson({
   requiredCodeIncludes: ["assert", "parse_minutes"],
   requiredOutputIncludes: ["passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "def parse_minutes(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\nassert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
+  runnerStarterCode: "def parse_minutes(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return 0  # Read the failing assertion and fix this fallback.\n\nassert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
   runnerTestCode: "assert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('45') == 45, 'second valid value should return integer 45'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
   hiddenTests: [
     {
@@ -1755,9 +1755,9 @@ export const level4Quizzes: Quiz[] = [
     "Read a Traceback Checkpoint",
     "print(undefined_variable)",
     "reading tracebacks",
-    "NameError: name 'undefined_variable' is not defined — the variable was never assigned",
-    "TypeError: the wrong type of value was used",
-    "SyntaxError: the code violates Python grammar rules",
+    "NameError because undefined_variable has no binding",
+    "TypeError because print requires a text value instead of a variable",
+    "SyntaxError because an underscore cannot be used inside a variable name",
     "NameError means Python cannot find a name. Read the last line of the traceback first to see which name is missing.",
     ["debug.traceback", "debug.line_number"]
   ),
@@ -1779,9 +1779,9 @@ export const level4Quizzes: Quiz[] = [
     "TypeError Checkpoint",
     'total = "30" + 20',
     "TypeError",
-    "TypeError — you cannot add a string and an integer without converting first",
-    'This works fine because Python automatically converts "30" to 30',
-    "ValueError — the types are right but the value is invalid",
+    "The operands have incompatible types",
+    "Python converts the number to text for concatenation",
+    "The string is converted to a number because the other operand is an integer",
     'The string "30" and integer 20 are incompatible types for +. Use int("30") to convert first.',
     ["debug.typeerror"]
   ),
@@ -1791,9 +1791,9 @@ export const level4Quizzes: Quiz[] = [
     "ValueError Checkpoint",
     'int("oops")',
     "ValueError",
-    'ValueError — "oops" is a string (right type) but cannot be converted to a number (wrong value)',
-    "TypeError — int() expected a number but got a string",
-    "This works and returns 0 for invalid input",
+    "ValueError because \"oops\" cannot represent an integer",
+    "TypeError because int rejects every value whose original type is str",
+    "The function returns zero if it cannot find a digit",
     "ValueError means the type is fine (string is valid for int()) but the content is not a number.",
     ["py.value_error", "debug.exception_name"]
   ),
@@ -1801,11 +1801,11 @@ export const level4Quizzes: Quiz[] = [
     "quiz-python-try-except",
     "lesson-python-try-except",
     "try/except Checkpoint",
-    "try:\n    value = int(raw)\nexcept ValueError:\n    value = 0",
+    "raw = \"bad\"\ntry:\n    value = int(raw)\nexcept ValueError:\n    value = 0",
     "try/except error handling",
-    "The try block runs first. If ValueError occurs, the except block runs instead of crashing",
-    "Both try and except blocks run every time, and the last one wins",
-    "The except block runs first to check for errors, then the try block runs",
+    "ValueError transfers control to the matching handler",
+    "The handler runs after every conversion to confirm whether it succeeded",
+    "The handler checks the input first and skips the try block for bad values",
     "Python tries the try block. If no exception, except is skipped. If the named exception occurs, execution jumps to except.",
     ["py.try_except"]
   ),
@@ -1815,9 +1815,9 @@ export const level4Quizzes: Quiz[] = [
     "Breakpoint Debugger Checkpoint",
     'def countdown(n):\n    for i in range(n, 0, -1):\n        breakpoint()\n        print(i)\n\ncountdown(3)',
     "breakpoint debugging",
-    "Execution pauses at breakpoint() on each loop iteration, opening the debugger where you can inspect i with p i and step with n",
-    "The code runs normally and prints 3, 2, 1 without pausing because breakpoint() is ignored in scripts",
-    "The code raises a NameError because breakpoint is not a built-in Python function",
+    "It pauses in the debugger on each iteration",
+    "It pauses once because the debugger removes the breakpoint after the first stop",
+    "It pauses after the loop exits and shows the final value",
     "breakpoint() is a built-in Python function that pauses execution and opens the interactive pdb debugger. You control the flow with n (next), p (print), and c (continue).",
     ["debug.breakpoint.basic"]
   ),
@@ -1839,9 +1839,9 @@ export const level4Quizzes: Quiz[] = [
     "Assertions Checkpoint",
     'assert parse_minutes("30") == 30, "valid string should return integer 30"',
     "assert statements",
-    "assert checks the condition. If true, nothing happens. If false, AssertionError with the message is raised",
-    "assert prints the message to the terminal when the condition passes",
-    "assert modifies the function to return the message instead of the value",
+    "A false condition raises AssertionError with the message",
+    "The message is printed whenever the condition holds",
+    "An assertion returns the message to the caller as an ordinary result on failure",
     "assert is a written contract. The custom message tells you exactly which expectation failed, without having to read the whole file.",
     ["py.assertion"]
   ),
@@ -1851,9 +1851,9 @@ export const level4Quizzes: Quiz[] = [
     "Debugging Capstone Checkpoint",
     'assert parse_duration("30") == 30, "valid input should return 30"\nassert parse_duration("bad") is None, "invalid input should return None"',
     "regression testing",
-    "Each assertion acts as a regression test: it proves a specific fix works and catches the bug if a future change breaks it",
-    "Assertions should only be added after all bugs are fixed, not during the debugging process",
-    "Assertions replace the need to run the code at all since they verify correctness statically",
+    "Each assertion protects one behavior against regression",
+    "A passing assertion covers every other input of the same type",
+    "Each assertion repairs an invalid result before it reaches the caller",
     "Each assertion is a written contract that documents expected behavior and alerts you if a future change reintroduces the bug. Run, fix, assert, re-run — not fix-everything-then-assert.",
     ["debug.regression"]
   )

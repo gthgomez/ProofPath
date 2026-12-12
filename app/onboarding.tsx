@@ -1,227 +1,103 @@
 import { useRouter } from "expo-router";
-import type { ReactElement } from "react";
-import { useState, useRef } from "react";
-import { ScrollView as RNScrollView, StyleSheet, View, useWindowDimensions, Pressable } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { contentPack } from "@/content/seed";
-import { roleOnboardingCopy } from "@/content/roles";
 import { getRoleTrackOnboardingSummary } from "@/domain/role-routing";
-import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
+import { Columns, Feature } from "@/ui/feature";
+import { Brand } from "@/ui/identity";
+import { BodyText, ButtonShell, MutedText, Panel, Screen, SectionTitle } from "@/ui/primitives";
 import { colors, radius, spacing, sizing } from "@/ui/theme";
 import { useProgress } from "@/state/progress-provider";
 
-export default function OnboardingScreen(): ReactElement {
+export default function OnboardingScreen() {
   const router = useRouter();
-  const { availableRoleTargets, isLoading, isSaving, profile, roleTarget, selectRoleTarget } = useProgress();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [expandedTargetId, setExpandedTargetId] = useState<string | null>(null);
-  const scrollViewRef = useRef<RNScrollView>(null);
-  const { width } = useWindowDimensions();
-  const carouselWidth = width - spacing.md * 2;
-
-  function choosePath(roleTargetId: string): void {
-    selectRoleTarget(roleTargetId, true);
-    router.replace("/");
-  }
+  const { availableRoleTargets, isLoading, isSaving, roleTarget, selectRoleTarget } = useProgress();
+  const [choice, setChoice] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  const target = availableRoleTargets.find(item => item.id === choice) ?? roleTarget;
+  const trackSummary = getRoleTrackOnboardingSummary(contentPack, target.id);
+  const selected = roleTarget.id === target.id;
 
   return (
-    <Screen eyebrow="Career path" title="Choose your career path">
-      <Panel accessibilityLabel="Career path setup">
-        <Row>
-          <Badge tone="green">Local profile</Badge>
-          <Badge tone="blue">{roleTarget.title}</Badge>
-          {isSaving || isLoading ? <Badge tone="amber">saving</Badge> : null}
-        </Row>
-        <SectionTitle>Your next screen becomes a focused dashboard.</SectionTitle>
-        <BodyText>Pick the career path that should shape your next lesson, first portfolio mission, weekly plan, and readiness score.</BodyText>
-        <MutedText>First action: choose a path below, or try a sample interactive lesson right away with zero setup. You can change paths later in Settings without erasing saved work.</MutedText>
-        <Row style={{ marginTop: spacing.xs }}>
-          <ButtonShell
-            accessibilityHint="Jumps straight into a hands-on Python lesson without configuring a path first."
-            accessibilityLabel="Try a sample Python lesson immediately"
-            onPress={() => router.push("/lesson/lesson-python-zero-first-script")}
-            size="compact"
-            tone="teal"
-            variant="secondary"
-          >
-            Try a sample Python lesson
-          </ButtonShell>
-        </Row>
-        {profile.onboardingCompletedAt ? <MutedText>Last career path setup {new Date(profile.onboardingCompletedAt).toLocaleString()}</MutedText> : null}
-      </Panel>
-
-      <RNScrollView
-        ref={scrollViewRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(event) => {
-          const offsetX = event.nativeEvent.contentOffset.x;
-          const index = Math.round(offsetX / carouselWidth);
-          setActiveIndex(index);
-        }}
-        style={[styles.carousel, { width: carouselWidth }]}
-        contentContainerStyle={{ width: carouselWidth * availableRoleTargets.length }}
-      >
-        {availableRoleTargets.map((target, index) => {
-          const selected = profile.roleTargetId === target.id;
-          const trackSummary = getRoleTrackOnboardingSummary(contentPack, target.id);
-          const copy = roleOnboardingCopy[target.id];
-          const active = activeIndex === index;
-          const isExpanded = expandedTargetId === target.id;
-
-          return (
-            <View
-              key={target.id}
-              style={[styles.card, { width: carouselWidth }]}
-              accessibilityElementsHidden={!active}
-              importantForAccessibility={active ? "yes" : "no-hide-descendants"}
-            >
-              <Panel>
-                {selected ? (
-                  <Row>
-                    <Badge tone="rose">selected</Badge>
-                  </Row>
-                ) : null}
-                <SectionTitle>{target.title}</SectionTitle>
-                
-                <BodyText style={styles.pitchText}>
-                  {copy ? copy.bestFor : target.summary}
-                </BodyText>
-
-                {copy ? (
-                  <MutedText style={styles.milestoneText}>
-                    First Milestone: {copy.firstAction}
-                  </MutedText>
-                ) : null}
-
-                <ButtonShell
-                  accessibilityHint={isExpanded ? "Hides the list of tracks in this syllabus." : "Shows the list of tracks in this syllabus."}
-                  accessibilityState={{ expanded: isExpanded }}
-                  onPress={() => setExpandedTargetId(isExpanded ? null : target.id)}
-                  size="compact"
-                  tone="ink"
-                  variant="tertiary"
-                  style={styles.expandButton}
-                >
-                  {isExpanded ? "Hide Syllabus Details" : "Detailed Syllabus"}
-                </ButtonShell>
-
-                {isExpanded ? (
-                  <View style={styles.syllabusDrawer} accessibilityLiveRegion="polite">
-                    <MutedText style={styles.syllabusText}>
-                      {trackSummary.trackCount} learning tracks: {trackSummary.includedTrackTitles.join(", ")}.
-                    </MutedText>
-                    {trackSummary.excludedTrackTitles.length > 0 ? (
-                      <MutedText style={styles.syllabusText}>
-                        Not in this path: {trackSummary.excludedTrackTitles.join(", ")}.
-                      </MutedText>
-                    ) : null}
-                  </View>
-                ) : null}
-
-                <ButtonShell
-                  accessibilityHint={selected ? "Keeps this career path selected and opens the dashboard." : "Selects this career path and opens the dashboard."}
-                  accessibilityLabel={selected ? `Open dashboard for ${target.title}` : `Start ${target.title} path`}
-                  disabled={isSaving || isLoading}
-                  onPress={() => choosePath(target.id)}
-                  selected={selected}
-                  tone={selected ? "ink" : "rose"}
-                >
-                  {selected ? "Open dashboard" : "Start with this target"}
-                </ButtonShell>
-              </Panel>
+    <Screen title="Choose your career path" wide>
+      <Columns
+        main={
+          <>
+            <Feature kicker="5 minutes · Python" title="Run your first script" summary="Predict the output, fix a mistake and run real code. Try a lesson before choosing a path.">
+              <View style={styles.preview}>
+                <Text style={styles.code}>print(<Text style={styles.literal}>"hello"</Text>)</Text>
+                <Text style={styles.output}>hello</Text>
+              </View>
+              <ButtonShell
+                accessibilityLabel="Try a sample Python lesson immediately"
+                onPress={() => router.push("/lesson/lesson-python-zero-first-script")}
+                tone="teal"
+                variant="secondary"
+              >
+                Try a sample Python lesson
+              </ButtonShell>
+            </Feature>
+            <View style={styles.note}>
+              <Brand />
+              <MutedText>Learn offline. Your work stays on this device. Export a backup in Settings before switching devices.</MutedText>
             </View>
-          );
-        })}
-      </RNScrollView>
-
-      <View style={styles.indicatorContainer} accessibilityRole="tablist" accessibilityLabel="Career path pages">
-        {availableRoleTargets.map((target, index) => {
-          const active = activeIndex === index;
-          return (
-            <Pressable
-              key={`dot-${target.id}`}
-              accessibilityRole="tab"
-              accessibilityLabel={`Page ${index + 1} of ${availableRoleTargets.length}: ${target.title}`}
-              accessibilityState={{ selected: active }}
-              accessibilityHint={`Swipes to ${target.title} card.`}
+          </>
+        }
+        side={
+          <Panel accessibilityLabel="Career path setup">
+            <SectionTitle>What would you like to build?</SectionTitle>
+            <MutedText>You can change paths later without losing progress.</MutedText>
+            <View style={styles.choices}>
+              {availableRoleTargets.map(item => {
+                const active = item.id === target.id;
+                return (
+                  <Pressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: active }}
+                    accessibilityLabel={item.title} onPress={() => setChoice(item.id)}
+                    style={[styles.indicatorDotContainer, active && styles.active]}>
+                    <View style={[styles.dot, active && styles.checked]} />
+                    <Text style={styles.path}>{item.title}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <BodyText accessibilityLiveRegion="polite">{target.summary}</BodyText>
+            <ButtonShell accessibilityLabel={selected ? `Open dashboard for ${target.title}` : `Start ${target.title} path`}
+              disabled={isSaving || isLoading}
               onPress={() => {
-                scrollViewRef.current?.scrollTo({ x: index * carouselWidth, animated: true });
-                setActiveIndex(index);
-              }}
-              style={styles.indicatorDotContainer}
-            >
-              <View style={[styles.indicatorDot, active ? styles.indicatorDotActive : null]} />
-            </Pressable>
-          );
-        })}
-      </View>
+                selectRoleTarget(target.id, true);
+                router.replace("/");
+              }}>
+              {selected ? "Open dashboard" : "Start this path"}
+            </ButtonShell>
+            <ButtonShell variant="tertiary" accessibilityState={{ expanded: details }} onPress={() => setDetails(!details)}>
+              {details ? "Hide syllabus" : `Explore ${trackSummary.trackCount} tracks`}
+            </ButtonShell>
+            {details ? (
+              <View accessibilityLiveRegion="polite" style={styles.choices}>
+                <BodyText>{trackSummary.includedTrackTitles.join(" · ")}</BodyText>
+                {trackSummary.excludedTrackTitles.length > 0 ? <MutedText>Outside this path · {trackSummary.excludedTrackTitles.join(", ")}</MutedText> : null}
+              </View>
+            ) : null}
+          </Panel>
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  carousel: {
-    marginVertical: spacing.sm
-  },
-  card: {
-    paddingHorizontal: spacing.xs
-  },
-  pitchText: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.text,
-    marginVertical: spacing.xs
-  },
-  milestoneText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedStrong,
-    fontWeight: "600",
-    marginBottom: spacing.xs
-  },
-  expandButton: {
-    alignSelf: "flex-start",
-    marginBottom: spacing.xs
-  },
-  syllabusDrawer: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-    gap: spacing.xs
-  },
-  syllabusText: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.muted
-  },
-  indicatorContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginVertical: spacing.sm
-  },
+  preview: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.inkStrong },
+  code: { color: "#FCF9FD", fontSize: 17, fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
+  literal: { color: "#83EAD0" },
+  output: { color: "#B9CAE3", fontSize: 16, fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
+  note: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  choices: { gap: spacing.xs },
   indicatorDotContainer: {
-    width: sizing.minTapTarget,
-    height: sizing.minTapTarget,
     minHeight: sizing.minTapTarget,
-    justifyContent: "center",
-    alignItems: "center"
+    flexDirection: "row", gap: spacing.sm, alignItems: "center", padding: spacing.sm, borderRadius: radius.md
   },
-  indicatorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.inkMuted
-  },
-  indicatorDotActive: {
-    backgroundColor: colors.rose,
-    width: 12,
-    height: 12,
-    borderRadius: 6
-  }
+  active: { backgroundColor: colors.tealSoft },
+  dot: { borderWidth: 2, borderColor: colors.muted, width: 18, height: 18, borderRadius: 9 },
+  checked: { borderWidth: 6, borderColor: colors.teal },
+  path: { color: colors.ink, fontSize: 16, fontWeight: "600", flex: 1 }
 });

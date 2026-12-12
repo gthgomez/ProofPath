@@ -62,6 +62,7 @@ interface QuizAttemptRow {
   id: string;
   quiz_id: string;
   selected_choice_indexes: string;
+  question_ids_json: string | null;
   score: number;
   passed: number;
   attempted_at: string;
@@ -1023,8 +1024,8 @@ async function saveQuizAttempts(db: SQLiteDatabase, quizAttempts: QuizAttempt[])
   for (const [index, attempt] of quizAttempts.entries()) {
     await db.runAsync(
       `INSERT INTO quiz_attempts (
-        id, quiz_id, selected_choice_indexes, score, passed, attempted_at, sort_order, imported_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, quiz_id, selected_choice_indexes, score, passed, attempted_at, sort_order, imported_at, question_ids_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       attempt.id,
       attempt.quizId,
       JSON.stringify(attempt.selectedChoiceIndexes),
@@ -1032,7 +1033,8 @@ async function saveQuizAttempts(db: SQLiteDatabase, quizAttempts: QuizAttempt[])
       attempt.passed ? 1 : 0,
       attempt.attemptedAt,
       index,
-      attempt.importedAt ?? null
+      attempt.importedAt ?? null,
+      attempt.questionIds ? JSON.stringify(attempt.questionIds) : null
     );
   }
 }
@@ -1298,7 +1300,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
     "SELECT task_id AS entity_id FROM completed_weekly_plan_tasks ORDER BY sort_order ASC"
   );
   const quizAttemptRows = await db.getAllAsync<QuizAttemptRow>(
-    `SELECT id, quiz_id, selected_choice_indexes, score, passed, attempted_at, imported_at
+    `SELECT id, quiz_id, selected_choice_indexes, score, passed, attempted_at, imported_at, question_ids_json
      FROM quiz_attempts ORDER BY sort_order ASC`
   );
   const codeRunAttemptRows = await db.getAllAsync<CodeRunAttemptRow>(
@@ -1394,6 +1396,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       quizId: row.quiz_id,
+      ...(row.question_ids_json ? { questionIds: JSON.parse(row.question_ids_json) as string[] } : {}),
       selectedChoiceIndexes: JSON.parse(row.selected_choice_indexes) as number[],
       score: row.score,
       passed: Boolean(row.passed),
@@ -1487,6 +1490,9 @@ export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<voi
   for (const table of ["progress_metadata", "quiz_attempts", "code_run_attempts", "evidence_items"]) {
     const column = table === "progress_metadata" ? "restore_transaction_id" : "imported_at";
     const columns = await db.getAllAsync<TableInfoRow>(`PRAGMA table_info(${table})`);
+    if (table === "quiz_attempts" && !columns.some(entry => entry.name === "question_ids_json")) {
+      await db.execAsync("ALTER TABLE quiz_attempts ADD COLUMN question_ids_json TEXT;");
+    }
     if (!columns.some((entry) => entry.name === column)) {
       await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT;`);
     }

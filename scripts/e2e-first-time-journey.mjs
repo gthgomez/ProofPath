@@ -23,10 +23,10 @@ const CORRECT_STARTER = "print(\"first run\")\n";
 const EDITED_DRAFT = "print(\"draft survives\")\n";
 const CORRECT_ANSWERS = [
   "It prints the text \"first run\" to standard output",
-  "It would produce a different output or error",
-  "When processing or inspecting session data",
-  "A logic error from misunderstanding what the function returns",
-  "Extract a helper function for the repeated logic"
+  "lake",
+  'print("go!")',
+  "sun then rain on separate lines",
+  "Python cannot find the end of the text"
 ];
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -85,7 +85,7 @@ async function checkNavigation(browser) {
     await page.getByRole("button", { name: /Open dashboard/ }).first().tap();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1") || "{}").profile?.onboardingCompletedAt);
     await page.goto(BASE + "/path");
-    const trigger = page.getByRole("button", { name: /^Placement:/ }).first();
+    const triggers = page.getByRole("button", { name: /^Placement:/ });
     const dialog = page.getByRole("dialog", { name: "Placement test" });
     const boxInView = async (locator, width, height) => {
       const box = await locator.boundingBox();
@@ -95,25 +95,36 @@ async function checkNavigation(browser) {
     };
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
       await page.setViewportSize({ width, height });
-      await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
-      await trigger.focus();
-      await trigger.press("Enter");
-      const title = dialog.getByRole("heading").first();
-      await title.waitFor();
-      await page.waitForFunction(() => document.activeElement?.matches('[role=dialog] h1, [role=dialog] [role=heading]'));
-      // The answer must be visible before Playwright has a chance to scroll to it.
-      await boxInView(title, width, height);
-      await boxInView(dialog.getByRole("button", { name: "Cancel Test" }), width, height);
-      await boxInView(dialog.getByRole("button").nth(1), width, height);
-      await page.keyboard.press("Tab");
-      if (!(await dialog.evaluate(el => el.contains(document.activeElement)))) throw new Error("Focus escaped placement");
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+      for (const trigger of [triggers.first(), triggers.last()]) {
+        await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+        await trigger.focus();
+        const before = (await trigger.boundingBox()).y;
+        await trigger.press("Enter");
+        const title = dialog.getByRole("heading").first();
+        await title.waitFor();
+        await page.waitForFunction(() => document.activeElement?.matches('[role=dialog] h1, [role=dialog] [role=heading]'));
+        // The answer must be visible before Playwright has a chance to scroll to it.
+        await boxInView(title, width, height);
+        await boxInView(dialog.getByRole("button", { name: "Cancel Test" }), width, height);
+        await boxInView(dialog.getByRole("button").nth(1), width, height);
+        await page.keyboard.press("Tab");
+        if (!(await dialog.evaluate(el => el.contains(document.activeElement)))) throw new Error("Focus escaped placement");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+        const after = (await trigger.boundingBox()).y;
+        if (Math.abs(before - after) > 1) throw new Error(`Lost placement trigger offset from ${before} to ${after}`);
+      }
     }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "/lesson/" + LESSON_ID);
     await page.getByRole("button", { name: "Code Lab step" }).click();
     const editor = page.getByLabel("python code editor");
+    await editor.waitFor();
+    await boxInView(editor, 390, 844);
+    const checks = page.getByRole("button", { name: /^Run checks/ });
+    await boxInView(checks, 390, 844);
+    if (!(await checks.isEnabled())) throw new Error("Run checks is inaccessible");
     for (const value of ["pri", "zxyq"]) {
       for (const key of ["Tab", "Shift+Tab", "Escape"]) {
         await editor.fill("");
@@ -164,6 +175,21 @@ async function main() {
     await page.goto(`${BASE}/lesson/${LESSON_ID}`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Running Your First Script");
     await page.getByRole("button", { name: "Continue to Practice", exact: true }).click();
+    const choose = name => page.getByRole("button", {name, exact: true}).click();
+    await choose('"lake"');
+    await waitForText(page, "The quotes delimit");
+    await choose("lake");
+    await waitForText(page, "Only the text inside");
+    const repair = page.getByLabel("Repair code editor");
+    await choose("Check practice code");
+    await waitForText(page, "CHECKS FAILED");
+    await repair.fill('print("lake")');
+    await choose("Check practice code");
+    await waitForText(page, "Practice passed");
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).codeRunAttempts.length)) {
+      throw new Error("Practice created graded proof");
+    }
+    results.practice = "Predicted, repaired a missing quote and kept practice separate";
     await page.getByRole("button", { name: "Continue to Code Lab", exact: true }).click();
     const editor = page.getByLabel("python code editor");
     await editor.waitFor({ state: "visible", timeout: 30000 });
@@ -178,9 +204,22 @@ async function main() {
     await waitForText(page, "Check passed", 60000);
     results.corrected = "passed";
 
+    await choose("Try a two-line challenge");
+    const transfer = page.getByLabel("Transfer code editor");
+    await transfer.fill('print("south!")\nprint("north")');
+    await choose("Check practice code");
+    await waitForText(page, "CHECKS FAILED");
+    await transfer.fill('print("north")\nprint("south!")');
+    await choose("Check practice code");
+    await waitForText(page, "Practice passed");
+    results.transfer = "Order mattered and the corrected two-line program passed";
+
     // 4. Checkpoint.
     await page.getByRole("button", { name: "Take checkpoint" }).click();
     await waitForText(page, "Step 4 of 5: CHECKPOINT");
+    await page.waitForFunction(() => document.activeElement?.textContent?.includes("first run"));
+    const firstPrompt = await page.evaluate(() => document.activeElement.getBoundingClientRect().top);
+    if (firstPrompt < 0 || firstPrompt >= page.viewportSize().height) throw new Error("Checkpoint focus is offscreen");
     for (const answer of CORRECT_ANSWERS) {
       await page.getByText(answer, { exact: true }).first().click();
     }

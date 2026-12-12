@@ -198,7 +198,7 @@ const typeHintsLesson = proofLesson({
   requiredCodeIncludes: ["Optional", "str", "int", "format_session"],
   requiredOutputIncludes: ["typing", "hints", "optional", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "from __future__ import annotations\n\ndef format_session(topic: str, minutes: int, notes: str | None = None) -> str:\n    if notes:\n        return f'{topic}: {minutes} min ({notes})'\n    return f'{topic}: {minutes} min'\n\nprint(format_session('python', 30))\nprint(format_session('sql', 20, 'practice joins'))",
+  runnerStarterCode: "from __future__ import annotations\n\ndef format_session(topic: str, minutes: int, notes: str | None = None) -> str:\n    if not notes:  # Repair the branch so only supplied notes are displayed.\n        return f'{topic}: {minutes} min ({notes})'\n    return f'{topic}: {minutes} min'\n\nprint(format_session('python', 30))\nprint(format_session('sql', 20, 'practice joins'))",
   runnerTestCode: "assert format_session('python', 30) == 'python: 30 min'\nassert format_session('sql', 20, 'practice joins') == 'sql: 20 min (practice joins)'\nresult = format_session('test', 10)\nassert 'None' not in result\nassert isinstance(result, str)\nprint('typing hints optional passed')",
   hiddenTests: [
     {
@@ -1355,7 +1355,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-type-hints-1",
         prompt: "What does this function signature tell a reviewer?\n```python\ndef format_session(topic: str, minutes: int) -> str:\n    return f\"{topic}: {minutes} min\"\n```",
-        choices: ["topic is a string, minutes is an integer, and the function returns a string", "topic is optional, minutes is a string", "The function has no return value"],
+        choices: ["A string and an integer in, a string out", "An optional topic and a string duration", "Both inputs must be strings and the result is always printed"],
         correctChoiceIndex: 0,
         explanation: "The type hints declare that topic must be str, minutes must be int, and the return value is str.",
         conceptIds: ["py.typing.hints"]
@@ -1363,7 +1363,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-type-hints-2",
         prompt: "Your format_session function crashes with AttributeError when notes is None. The signature is:\n```python\ndef format_session(topic: str, minutes: int, notes: str | None = None) -> str:\n```\nWhat is missing in the body?",
-        choices: ["The notes parameter should not be Optional", "The function does not check if notes is None before using it", "The function has the wrong return type"],
+        choices: ["The Optional annotation supplies a default string instead of checking notes", "The function uses notes before handling None", "Python coerces None into the name of the missing field"],
         correctChoiceIndex: 1,
         explanation: "An str | None parameter may be None. The function body must check for None before using string methods.",
         conceptIds: ["py.typing.optional"]
@@ -1371,7 +1371,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-type-hints-3",
         prompt: "Python does not enforce type hints at runtime. Why add them at all?",
-        choices: ["They make Python run faster", "They replace all testing", "They document the expected types for reviewers, linters, and future maintainers"],
+        choices: ["Convert inputs at the function boundary", "Reject mismatched types at runtime", "Document expectations for readers and enable static checks"],
         correctChoiceIndex: 2,
         explanation: "Type hints serve as documentation and enable static analysis tools (like mypy) to catch mismatches before runtime.",
         conceptIds: ["py.typing.hints"]
@@ -1395,7 +1395,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-regex-2",
         prompt: "Your date validator accepts '2026-05-08-garbage':\n```python\nimport re\nDATE_PATTERN = r\"\\d{4}-\\d{2}-\\d{2}\"\ndef is_valid_date(value):\n    return bool(re.match(DATE_PATTERN, value))\n```\nWhat is wrong?",
-        choices: ["re.match only checks the beginning of the string, not the whole string", "The regex pattern is too short", "Python does not support regex"],
+        choices: ["match accepts a valid prefix", "The separator allows any punctuation", "The pattern counts only the number of digits in the input"],
         correctChoiceIndex: 0,
         explanation: "re.match anchors only at the start, so the prefix '2026-05-08' matches and the trailing garbage is ignored. Anchor the pattern with $ or use re.fullmatch so the whole string must match.",
         conceptIds: ["py.validation.schema"]
@@ -1403,7 +1403,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-regex-3",
         prompt: "A regex matches YYYY-MM-DD shape. What dates can still slip through?",
-        choices: ["Only completely invalid dates like 'not-a-date'", "All invalid dates are caught by the regex", "Calendar-invalid dates like '2026-02-30' which have valid shape but are not real dates"],
+        choices: ["Dates containing alphabetic months", "Dates with single-digit day and month fields", "Impossible dates such as 2026-02-30"],
         correctChoiceIndex: 2,
         explanation: "Regex checks text shape only. A date like '2026-02-30' has valid digit pattern but is not a real calendar date.",
         conceptIds: ["py.validation.schema"]
@@ -1418,7 +1418,7 @@ export const level7Quizzes: Quiz[] = [
     questions: [
       {
         id: "question-python-oop-1",
-        prompt: "What does this code output?\n```python\ntracker = StudyTrackerService()\ntracker.add_session(\"python\", 30)\ntracker.add_session(\"git\", 15)\nprint(tracker.total_minutes())\n```",
+        prompt: "A fresh tracker starts empty. total_minutes sums all durations. What prints?\n```python\ntracker = StudyTrackerService()\ntracker.add_session(\"python\", 30)\ntracker.add_session(\"git\", 15)\nprint(tracker.total_minutes())\n```",
         choices: ["30", "15", "45"],
         correctChoiceIndex: 2,
         explanation: "The total_minutes method sums all added sessions: 30 + 15 = 45.",
@@ -1427,7 +1427,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-oop-2",
         prompt: "Two StudyTrackerService instances share the same session list. What is the likely cause?",
-        choices: ["The sessions list is defined at the class level instead of inside __init__", "The instances are the same object", "Python automatically shares all lists"],
+        choices: ["A class-level mutable list", "The two objects share all fields because they have the same class", "Each instance creates a new list in its initializer"],
         correctChoiceIndex: 0,
         explanation: "Defining sessions = [] at the class level creates one shared list; using self.sessions = [] in __init__ gives each instance its own.",
         conceptIds: ["py.dataclass"]
@@ -1435,7 +1435,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-oop-3",
         prompt: "Why expose methods like total_minutes() instead of allowing direct access to a sessions list?",
-        choices: ["Because lists cannot be accessed from outside a class", "Because methods can encapsulate calculation logic while hiding internal storage details", "Because methods are faster than variables"],
+        choices: ["Make every session immutable", "Keep totals independent of how the service stores records", "Expose the actual private list"],
         correctChoiceIndex: 1,
         explanation: "Methods provide controlled behavior (like summing minutes) while keeping the internal storage abstracted.",
         conceptIds: ["py.dataclass"]
@@ -1451,7 +1451,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-sqlite-1",
         prompt: "What does this SQL query return?\n```sql\nSELECT topic, SUM(minutes)\nFROM sessions GROUP BY topic;\n```",
-        choices: ["One row per topic with the total minutes for that topic", "Every session row individually", "An error because the syntax is wrong"],
+        choices: ["One total duration per topic", "A single sum", "One row per distinct pair of topic and duration"],
         correctChoiceIndex: 0,
         explanation: "GROUP BY topic groups rows by topic, and SUM(minutes) calculates the total minutes for each group.",
         conceptIds: ["py.sqlite.query"]
@@ -1467,7 +1467,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-sqlite-3",
         prompt: "Why store raw session rows instead of pre-calculated totals?",
-        choices: ["Because SQLite cannot calculate totals", "Because raw rows take up more space", "Because raw rows can be re-queried for different summaries as requirements evolve"],
+        choices: ["Totals take more storage", "Raw data guarantees faster queries", "Raw rows can answer new questions about individual sessions"],
         correctChoiceIndex: 2,
         explanation: "Raw rows are the source of truth; they can be aggregated differently as new questions arise.",
         conceptIds: ["py.sqlite.query"]
@@ -1483,7 +1483,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-api-1",
         prompt: "What does this API client snippet do?\n```python\ndef fetch_sessions(client, url):\n    response = client.get(url, timeout=5)\n    if response.status_code != 200:\n        raise ApiError(f\"HTTP {response.status_code}\")\n    return response.json()\n```",
-        choices: ["It calls the API with a timeout, checks status, and raises ApiError on bad status", "It always returns empty data", "It ignores the response status"],
+        choices: ["It sets a timeout and raises an error on non-200 responses", "It retries each failed request until the timeout has elapsed", "It decodes every response body regardless of its status"],
         correctChoiceIndex: 0,
         explanation: "The client sets a timeout, verifies status code is 200, and raises ApiError for non-200 responses.",
         conceptIds: ["py.api.client"]
@@ -1491,7 +1491,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-api-2",
         prompt: "Your API client returns an empty list for 503 Service Unavailable. Why is this dangerous?",
-        choices: ["503 errors are always temporary", "An empty list looks the same as a successful response with no data, hiding the failure", "An empty list is faster"],
+        choices: ["It triggers an automatic retry on the next page", "Failure looks like a valid empty result", "It prevents the client from distinguishing two successful requests"],
         correctChoiceIndex: 1,
         explanation: "Returning empty data on error makes it impossible for callers to distinguish between 'no sessions' and 'API is down'.",
         conceptIds: ["py.http.status"]
@@ -1499,7 +1499,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-api-3",
         prompt: "Why test with a FakeClient instead of making real HTTP requests in unit tests?",
-        choices: ["Because real HTTP is always faster", "Because fake clients require no setup", "Because fake clients let you test success, timeout, bad status, and bad shape without network dependence"],
+        choices: ["Guarantee the remote API matches the fixture", "Measure production latency", "Exercise failures deterministically without relying on a live service"],
         correctChoiceIndex: 2,
         explanation: "Fake clients make tests deterministic and avoid network flakiness, while still proving every code path.",
         conceptIds: ["py.api.client"]
@@ -1512,9 +1512,9 @@ export const level7Quizzes: Quiz[] = [
     "Integration capstone checkpoint",
     "class SessionRepository:\n    def __init__(self, db_path):\n        self.conn = sqlite3.connect(db_path)\n        self.cur = self.conn.cursor()\n        self.create_table()\n\n    def create_table(self):\n        self.cur.execute('CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, topic TEXT, minutes INTEGER)')\n        self.conn.commit()\n\n    def add_session(self, topic, minutes):\n        self.cur.execute('INSERT INTO sessions (topic, minutes) VALUES (?, ?)', (topic, minutes))\n        self.conn.commit()\n\n    def totals_by_topic(self):\n        self.cur.execute('SELECT topic, SUM(minutes) FROM sessions GROUP BY topic')\n        return self.cur.fetchall()",
     "the repository pattern and SQL parameterized queries",
-    "It creates a sessions table, inserts rows with parameterized queries, and returns per-topic totals using GROUP BY and SUM",
-    "It deletes all rows from the sessions table and returns nothing",
-    "It creates a new database file every time add_session is called",
+    "It stores rows using bound values and sums by topic",
+    "It creates a separate table for each topic before calculating the total",
+    "It merges repeated topics into one row during each insert",
     "SessionRepository wraps SQL operations behind clean method calls. add_session uses ? placeholders to prevent SQL injection. totals_by_topic uses GROUP BY to aggregate minutes per topic.",
     ["py.sqlite.query"]
   ),
@@ -1527,7 +1527,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-integration-review-1",
         prompt: "What does this review snippet identify?\n```python\nreview = {\n    \"layers\": [\n        {\"name\": \"sqlite\", \"risk\": \"transaction rollback untested\"}\n    ],\n    \"improvement\": \"Add rollback tests\"\n}\n```",
-        choices: ["A layer with a named risk and an improvement path", "A list of all project files", "A deployment pipeline"],
+        choices: ["A layer, its risk and a proposed improvement", "The installation steps for an individual module", "A list of failed assertions"],
         correctChoiceIndex: 0,
         explanation: "The review identifies a specific risk for the sqlite layer and proposes a concrete improvement.",
         conceptIds: ["evidence.portfolio"]
@@ -1535,7 +1535,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-integration-review-2",
         prompt: "Your integration review has no risk column. Why is this a concern?",
-        choices: ["Because risk is optional", "Because a review without risk assessment does not guide future improvements", "Because risk cannot be documented"],
+        choices: ["It prevents the test runner from identifying flaky tests", "It omits where changes could fail", "It hides the implementation of every dependency"],
         correctChoiceIndex: 1,
         explanation: "Professional review names specific risks; without them the review does not help prioritize what to fix next.",
         conceptIds: ["evidence.portfolio"]
@@ -1543,7 +1543,7 @@ export const level7Quizzes: Quiz[] = [
       {
         id: "question-python-integration-review-3",
         prompt: "What makes final review evidence strongest?",
-        choices: ["Only a passing badge", "Only a written description", "A mix of passing test output, CLI smoke results, and documented limitations"],
+        choices: ["A green badge and module list", "A diagram and feature backlog", "Test results, installed CLI output and documented limitations"],
         correctChoiceIndex: 2,
         explanation: "Strong evidence combines multiple types of proof: tests, commands, and honest scope documentation.",
         conceptIds: ["evidence.portfolio"]
@@ -1556,9 +1556,9 @@ export const level7Quizzes: Quiz[] = [
     "Testing with mocks checkpoint",
     "from unittest.mock import patch\n\nclass ApiClient:\n    def get(self, url, timeout=None):\n        raise RuntimeError('network is disabled in tests; mock this method')\n\nclient = ApiClient()\n\ndef fetch_sessions(api, url, timeout=5):\n    return api.get(url, timeout=timeout)\n\ndef test_fetch_sessions():\n    with patch.object(ApiClient, 'get') as mock_get:\n        mock_get.return_value = [{'topic': 'python'}]\n        result = fetch_sessions(client, '/sessions')\n        mock_get.assert_called_once_with('/sessions', timeout=5)",
     "unittest.mock.patch",
-    "It patches ApiClient.get to return fake data and verifies the call was made with the right arguments",
-    "It makes a real HTTP request and checks the server response",
-    "It deletes the ApiClient module from the codebase",
+    "It verifies the call arguments without a network request",
+    "It sends a request first, then compares the live response to the configured rows",
+    "It replaces fetch_sessions and verifies that the client remains unused",
     "patch temporarily replaces ApiClient.get with a MagicMock. The mock returns fake data and the assertion verifies the call arguments.",
     ["py.testing.mock"]
   )

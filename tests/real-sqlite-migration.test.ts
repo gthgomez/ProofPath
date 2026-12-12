@@ -176,6 +176,7 @@ it("persists restore identity and import history across real SQL close/reopen an
           const progress = await loadProgress(adapter);
           expect(progress.restoreTransactionId).toBe("restore-one");
           expect(progress.quizAttempts[0]?.importedAt).toBe(now);
+          expect(progress.quizAttempts[0]?.questionIds).toEqual(quiz.questions.map(question => question.id));
           expect(progress.codeRunAttempts[0]?.importedAt).toBe(now);
           expect(progress.evidenceItems[0]?.importedAt).toBe(now);
           expect(progress.evidenceItems[0]?.proofArtifact?.importedAt).toBe(now);

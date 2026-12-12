@@ -313,7 +313,7 @@ const whyFunctionsLesson = proofLesson({
   requiredCodeIncludes: ["minutes_a", "minutes_b"],
   requiredOutputIncludes: ["session a", "session b"],
   runnerLanguage: "python",
-  runnerStarterCode: "minutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 10\nprint(f\"session b: {overage_b} minutes\")",
+  runnerStarterCode: "# Apply the same 10 minute allowance to both sessions.\nminutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 1\nprint(f\"session b: {overage_b} minutes\")",
   runnerTestCode: [
     "assert overage_a == 40, 'overage_a should be minutes_a + 10'",
     "assert overage_b == 30, 'overage_b should be minutes_b + 10'",
@@ -428,7 +428,7 @@ const defCallLesson = proofLesson({
   requiredCodeIncludes: ["def greet", "print", "greet()"],
   requiredOutputIncludes: ["hello"],
   runnerLanguage: "python",
-  runnerStarterCode: "def greet():\n    print(\"hello learner greeting\")\n\ngreet()",
+  runnerStarterCode: "def greet():\n    print(\"hello learner greeting\")\n\n# Call the function below so its message appears.\n",
   runnerTestCode: [
     "assert callable(greet), 'greet must be a callable function'",
     "print('def-call passed')"
@@ -583,7 +583,7 @@ const parametersLesson = proofLesson({
   requiredCodeIncludes: ["def describe_session", "topic", "minutes", "print"],
   requiredOutputIncludes: ["python", "30", "git", "15"],
   runnerLanguage: "python",
-  runnerStarterCode: "def describe_session(topic, minutes):\n    print(f\"session: {topic} took {minutes} min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
+  runnerStarterCode: "def describe_session(topic, minutes):\n    # Format the arguments instead of repeating the same session.\n    print(\"session: python took 30 min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
   runnerTestCode: [
     "assert callable(describe_session), 'describe_session must be a callable function'",
     "print('parameters passed')"
@@ -592,7 +592,8 @@ const parametersLesson = proofLesson({
     {
       id: "parameters-different-inputs",
       name: "Function is callable and takes arguments",
-      code: "assert callable(describe_session), 'describe_session must be a callable function'"
+      code: "assert callable(describe_session), 'describe_session must be a callable function'\ndescribe_session('reading', 23)",
+      expectedOutputIncludes: ["reading", "23"]
     }
   ],
   curriculum: {
@@ -875,7 +876,7 @@ const printVsReturnLesson = proofLesson({
   requiredCodeIncludes: ["def bad_total", "def good_total", "return"],
   requiredOutputIncludes: ["None", "50"],
   runnerLanguage: "python",
-  runnerStarterCode: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    return a + b\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
+  runnerStarterCode: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    # Return a number the caller can use.\n    print(a + b)\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
   runnerTestCode: [
     "assert bad_total(30, 20) is None, 'bad_total returns None because it only prints'",
     "assert good_total(30, 20) == 50, 'good_total should return 50'",
@@ -1326,11 +1327,11 @@ export const level3Quizzes: Quiz[] = [
     "quiz-python-why-functions",
     "lesson-python-why-functions",
     "Why Functions Checkpoint",
-    "overage_a = minutes_a + 10\noverage_b = minutes_b + 10",
+    "minutes_a = 5\nminutes_b = 7\noverage_a = minutes_a + 10\noverage_b = minutes_b + 10",
     "why functions exist",
-    "A function would let you write the calculation once and reuse it instead of copying the line",
-    "A function would make the code slower because calling a function is expensive",
-    "A function is not helpful here because each variable has a different name",
+    "Define one calculation and call it with different inputs",
+    "Copying the expression makes rate changes apply consistently across callers",
+    "Reuse the first computed result for each input, even when the input changes",
     "Duplicated logic means editing in two places. A function captures the pattern and lets you call it with different inputs.",
     ["py.function.motivation"]
   ),
@@ -1340,9 +1341,9 @@ export const level3Quizzes: Quiz[] = [
     "Define and Call Checkpoint",
     'def greet():\n    return "hello"\n\nresult = greet\nprint(result)',
     "defining and calling functions",
-    "Without (), greet refers to the function object, not the result. It should be greet()",
-    "greet without () still calls the function, just without arguments",
-    'This code prints "hello" correctly because greet is a valid function name',
+    "greet is the function itself. Call greet() for its result.",
+    "A function with no parameters runs when its name appears in an expression",
+    "Reading greet returns the value computed on its most recent call",
     "greet (no parentheses) refers to the function itself — Python prints something like <function greet at 0x...>. greet() with parentheses calls it.",
     ["py.function.def", "py.function.call"]
   ),
@@ -1352,9 +1353,9 @@ export const level3Quizzes: Quiz[] = [
     "Parameters Checkpoint",
     'def describe(topic, minutes):\n    return f"{topic}: {minutes} min"\n\ndescribe("python", 30)',
     "function parameters",
-    'Parameters are placeholders; the actual values ("python", 30) fill them when the function is called',
-    "The parameters (topic, minutes) must have the exact same names as variables in the rest of the program",
-    "You need 30 parameters, one for each possible argument you might ever pass",
+    "Each call binds the arguments to local names",
+    "A parameter stores the argument from the previous call unless explicitly cleared",
+    "Changing the parameter names also renames variables in the caller",
     'Parameters are local to the function. "python" goes into topic, 30 into minutes for this call. Next call can pass different values.',
     ["py.parameter", "py.argument"]
   ),
@@ -1364,9 +1365,9 @@ export const level3Quizzes: Quiz[] = [
     "Return Values Checkpoint",
     "def total(a, b):\n    print(a + b)\n\nresult = total(30, 20)\nprint(result)",
     "return values",
-    "total prints 50 but returns None, so result is None — not the number 50",
-    "total returns 50 because print() sends the value back to the caller",
-    "This code raises a TypeError because you cannot assign the result of a print function",
+    "It prints 50 but assigns None to result",
+    "The value displayed by print becomes the return value of total",
+    "Assigning the call to a name suppresses the printed line",
     "print() outputs text but returns None. Without a return statement, a function always returns None.",
     ["py.return"]
   ),
@@ -1376,9 +1377,9 @@ export const level3Quizzes: Quiz[] = [
     "Print vs Return Checkpoint",
     'def good(a, b):\n    return a + b\n\ndef bad(a, b):\n    print(a + b)',
     "print vs return",
-    "good returns data the caller can use; bad only displays output and returns None",
-    "Both functions work the same way — the caller gets 50 from either one",
-    "bad is better because you can see the result in the terminal",
+    "Only good returns a value usable in arithmetic",
+    "Only bad returns a number because the terminal displays it",
+    "Both calls produce the same number because printing returns its argument",
     "return sends the value to the caller for further use. print shows it on screen but gives the caller nothing.",
     ["py.print_vs_return"]
   ),
@@ -1400,9 +1401,9 @@ def total_minutes(records):
 result = parse_row(sessions[0])
 print(result)`,
     "function decomposition",
-    "parse_row takes one dictionary and returns a formatted string — each function owns one responsibility, making it testable in isolation",
-    "Decomposition is only useful when the program has more than 100 lines of code",
-    "parse_row should also print the result because printing makes the output visible to the user",
+    "Each function can be tested independently",
+    "Only the file reader can be tested because the other functions do not print",
+    "Every test still needs a real file because parse_row accepts a row",
     "Decomposition means each function has a single responsibility. parse_row only formats a row — it does not loop, accumulate, or print. This makes it independently testable and reusable across the program.",
     ["py.decomposition.helper_function", "py.single_responsibility.basic"]
   ),

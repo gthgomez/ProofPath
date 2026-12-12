@@ -7,6 +7,10 @@ export interface CodeLabHandoff {
 }
 
 export interface CodeLabProps {
+  /** Render the pending check action in the lesson footer instead of duplicating it. */
+  practiceLabel?: string;
+  footerAction?: import("react").Ref<{ runChecks(): void }>;
+  onBusyChange?: (running: boolean) => void;
   attemptHistory?: CodeRunAttempt[];
   /** True when this lesson has a durable passing achievement (may predate history compaction). */
   historicalAchievement?: boolean;

@@ -374,3 +374,21 @@ describe("progress actions", () => {
     expect(hydrated.completedLessonIds).toContain("lesson-typescript-contracts");
   });
 });
+
+it("keeps historical scores without remapping answer indexes after a revision", async () => {
+  const { getCurrentQuizAttempt, submitQuizAttempt } = await import("@/domain/progress");
+  const quiz = contentPack.quizzes[0]!;
+  const answers = quiz.questions.map(q => q.correctChoiceIndex);
+  const graded = submitQuizAttempt(createInitialProgress(NOW), quiz, answers, NOW);
+  const revised = { ...quiz, questions: quiz.questions.map(q => ({ ...q, id: q.id + "-new" })) };
+  expect(getCurrentQuizAttempt(graded, quiz)?.passed).toBe(true);
+  expect(getCurrentQuizAttempt(graded, revised)).toBeUndefined();
+  expect(graded.quizAttempts[0]?.score).toBe(100);
+  expect(getCurrentQuizAttempt({ ...graded, quizAttempts: [{ ...graded.quizAttempts[0]!, questionIds: undefined }] }, quiz)).toBeUndefined();
+  const { userProgressSchema } = await import("@/domain/schemas");
+  for (const invalid of [answers.slice(0, -1), [-1, ...answers.slice(1)], [NaN, ...answers.slice(1)]]) {
+    const ignored = submitQuizAttempt(graded, quiz, invalid, NOW);
+    expect(ignored).toBe(graded);
+    expect(userProgressSchema.safeParse(ignored).success).toBe(true);
+  }
+});

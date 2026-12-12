@@ -54,7 +54,12 @@ export function SyntaxHighlightedEditor({
   onChangeText,
   value
 }: SyntaxHighlightedEditorProps): ReactElement {
-  const usesOverlayHighlight = Platform.OS === "web";
+  const [editing, setEditing] = useState(false);
+  // Use the browser's native text layout while editing. Wrapped lines, the
+  // insertion caret and IME selections must stay in exactly the same place.
+  // Keep the sizing layer in flow during editing. Inserting it on blur
+  // would move the controls between pointerdown and click on tall programs.
+  const usesOverlayHighlight = Platform.OS === "web" && value.length < 10_000;
   const [selection, setSelection] = useState({ start: value.length, end: value.length });
   const [dismissed, setDismissed] = useState(false);
   const selectionStart = selection.start;
@@ -100,18 +105,13 @@ export function SyntaxHighlightedEditor({
           <Text style={styles.editorLanguage}>{runtimeLabel(language)}</Text>
         </View>
       </View>
-      <View style={styles.syntaxLegend}>
-        <LegendItem color={tokenStyles.keyword.color} label="keywords" />
-        <LegendItem color={tokenStyles.string.color} label="text" />
-        <LegendItem color={tokenStyles.number.color} label="numbers" />
-        <LegendItem color={tokenStyles.comment.color} label="comments" />
-      </View>
       <View style={styles.editorBody}>
         {usesOverlayHighlight ? (
           <Text
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={styles.highlightLayer}
+            aria-hidden
+            style={[styles.highlightLayer, editing && { opacity: 0 }]}
           >
             {highlightCode(code, language).map((line, lineIndex) => (
               <Text key={`line-${lineIndex}`}>
@@ -144,18 +144,21 @@ export function SyntaxHighlightedEditor({
           autoCapitalize="none"
           autoCorrect={false}
           multiline
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
           onChangeText={(text) => { setDismissed(false); onChangeText(text); }}
           onKeyPress={handleKeyPress}
           onSelectionChange={(event) => {
             setSelection(event.nativeEvent.selection);
           }}
-          scrollEnabled={false}
+          scrollEnabled
           selection={selection}
           selectionColor={colors.blue}
           spellCheck={false}
           style={[
             styles.editorInput,
-            usesOverlayHighlight ? styles.editorInputOverlay : styles.editorInputPlain
+            usesOverlayHighlight && styles.editorInputOverlay,
+            editing || !usesOverlayHighlight ? styles.editorInputPlain : null
           ]}
           textAlignVertical="top"
           value={value}
@@ -182,15 +185,6 @@ export function SyntaxHighlightedEditor({
           ))}
         </View>
       </View> : null}
-    </View>
-  );
-}
-
-function LegendItem({ color, label }: { color: string; label: string }): ReactElement {
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.legendDot, { backgroundColor: color }]} />
-      <Text style={styles.legendText}>{label}</Text>
     </View>
   );
 }
@@ -552,40 +546,16 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 0
   },
-  syntaxLegend: {
-    backgroundColor: colors.inkSoft,
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs
-  },
-  legendItem: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.xs
-  },
-  legendDot: {
-    borderRadius: 999,
-    height: 8,
-    width: 8
-  },
-  legendText: {
-    color: colors.mutedStrong,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0
-  },
   editorBody: {
     backgroundColor: colors.surfaceMuted,
-    minHeight: 260,
+    minHeight: 154,
+    maxHeight: 350,
+    overflow: "hidden",
     position: "relative"
   },
   highlightLayer: {
     ...codeFont,
-    minHeight: 260,
+    minHeight: 154,
     padding: spacing.md
   },
   lineNumber: {
@@ -614,7 +584,9 @@ const styles = StyleSheet.create({
   editorInput: {
     ...codeFont,
     backgroundColor: "transparent",
-    minHeight: 260,
+    minHeight: 154,
+    maxHeight: 350,
+    flex: 1,
     paddingBottom: spacing.md,
     paddingRight: spacing.md,
     paddingTop: spacing.md,

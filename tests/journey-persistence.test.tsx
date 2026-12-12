@@ -34,7 +34,8 @@ describe("persistence + reload", () => {
     await continueForward();
     await continueForward();
     await clickRunChecks();
-    expect(await screen.findAllByText("Add evidence now")).toHaveLength(2);
+    expect(await screen.findByText("Add evidence now")).toBeInTheDocument();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
 
     // Simulate a full page reload: unmount everything and re-render the screen.
     // The ProgressProvider re-reads localStorage on mount.
@@ -49,7 +50,8 @@ describe("persistence + reload", () => {
     await continueForward();
     expect(screen.getByText("Step 3 of 5: CODE LAB")).toBeInTheDocument();
     expect(await screen.findAllByText("Check passed")).toHaveLength(1);
-    expect(screen.getByText("Previously passed")).toBeInTheDocument();
+    expect(screen.queryByText("Previously passed")).toBeNull();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
   });
 
   it("restores quiz completion after a page reload", async () => {

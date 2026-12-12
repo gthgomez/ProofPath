@@ -39,10 +39,14 @@ describe("lesson sandbox runner", () => {
 
   it("runs TypeScript-style lesson code through the local runner", async () => {
     const lesson = contentPack.lessons.find((candidate) => candidate.id === "lesson-typescript-contracts")!;
+    const spec = lesson.workshop.miniProject.runnerSpec;
+    const unedited = await runLessonSandbox(spec, lesson.id, spec.starterCode);
+    expect(unedited.passed).toBe(false);
+    expect(unedited.stderr).toMatch(/TS2322/);
     const result = await runLessonSandbox(
       lesson.workshop.miniProject.runnerSpec,
       lesson.id,
-      lesson.workshop.miniProject.runnerSpec.starterCode,
+      spec.starterCode.replace('proofCount: "2"', 'proofCount: 2'),
       "2026-05-07T20:30:00.000Z"
     );
 
