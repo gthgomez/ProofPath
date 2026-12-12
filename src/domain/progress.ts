@@ -946,7 +946,15 @@ export function fastTrackLessons(progress: UserProgress, lessonIds: string[], qu
   return updated;
 }
 
+export const PLACEMENT_BATCH_SIZE = 5;
+
 export function placementSkip(progress: UserProgress, lessonIds: string[], quizIds: string[], now = new Date().toISOString()): UserProgress {
+  // Reject stale callers that send a whole track or incomplete pairs.
+  if (!lessonIds.length || lessonIds.length > PLACEMENT_BATCH_SIZE || lessonIds.length !== quizIds.length
+    || lessonIds.some(id => !id) || quizIds.some(id => !id)
+    || new Set(lessonIds).size !== lessonIds.length || new Set(quizIds).size !== quizIds.length) {
+    return progress;
+  }
   return withTimestamp({
     ...progress,
     placedOutLessonIds: uniqueValues([...(progress.placedOutLessonIds || []), ...lessonIds]),
