@@ -1,5 +1,5 @@
-import { useState, type ReactElement } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useRef, useEffect, useState, type ReactElement } from "react";
+import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Link, Redirect } from "expo-router";
 import { contentPack } from "@/content/seed";
 import { getLessonsForModule, getModulesForTrack } from "@/domain/content";
@@ -31,6 +31,32 @@ export default function LearningPathScreen(): ReactElement {
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const [placementState, setPlacementState] = useState<PlacementState | null>(null);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+
+  const titleRef = useRef<Text>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const pageRef = useRef<View>(null);
+  const questionIndex = placementState?.currentQuestionIndex;
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || questionIndex === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      (titleRef.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [questionIndex]);
+
+  // RN Web portals the modal into document.body. Keep the original scroll
+  // container mounted and out of hit testing and the accessibility tree.
+  const isOpen = placementState !== null;
+  useEffect(() => {
+    if (!isOpen || Platform.OS !== "web") return;
+    const page = pageRef.current as unknown as HTMLElement;
+    page.inert = true;
+    return () => {
+      page.inert = false;
+      triggerRef.current?.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
 
   const startPlacement = (trackId: string, trackTitle: string) => {
     const trackModules = getModulesForTrack(contentPack, trackId);
@@ -92,6 +118,8 @@ export default function LearningPathScreen(): ReactElement {
   }
 
   return (
+    <>
+    <View ref={pageRef} style={{ flex: 1 }}>
     <Screen eyebrow={roleTarget.title} title="Learn">
       <Panel>
         <SectionTitle>career path</SectionTitle>
@@ -177,7 +205,10 @@ export default function LearningPathScreen(): ReactElement {
             {!pathNodes.every((node) => node.status === "completed" || node.status === "placed-out") ? (
               <ButtonShell
                 accessibilityHint={`Start a placement test to test out of ${track.title} lessons.`}
-                onPress={() => startPlacement(track.id, track.title)}
+                onPress={(event) => {
+                  if (Platform.OS === "web") triggerRef.current = event.currentTarget as unknown as HTMLElement;
+                  startPlacement(track.id, track.title);
+                }}
                 size="compact"
                 tone="rose"
                 variant="secondary"
@@ -256,9 +287,28 @@ export default function LearningPathScreen(): ReactElement {
           </Panel>
         );
       })}
+    </Screen>
+    </View>
       {placementState ? (
+        <Modal transparent visible accessibilityLabel="Placement test" onRequestClose={() => setPlacementState(null)}>
         <View style={styles.overlayContainer} accessibilityViewIsModal accessibilityLabel="Placement Test Modal">
           <Panel style={styles.modalPanel}>
+            <View style={styles.modalHeader}>
+              <Text ref={titleRef} accessibilityRole="header" {...(Platform.OS === "web" ? { tabIndex: -1 } : {})} style={styles.modalHeading}>
+                {placementState.success || placementState.currentQuestionIndex >= placementState.questions.length
+                  ? "Placement result"
+                  : `Question ${placementState.currentQuestionIndex + 1} of ${placementState.questions.length}`}
+              </Text>
+              <ButtonShell
+                accessibilityHint="Return to the roadmap."
+                onPress={() => setPlacementState(null)}
+                size="compact"
+                variant="tertiary"
+              >
+                {placementState.currentQuestionIndex >= placementState.questions.length ? "Close" : "Cancel Test"}
+              </ButtonShell>
+            </View>
+            <ScrollView key={questionIndex} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
             {placementState.success ? (
               <View style={styles.modalCenter}>
                 <Badge tone="green">passed</Badge>
@@ -291,14 +341,8 @@ export default function LearningPathScreen(): ReactElement {
               </View>
             ) : (
               <View>
-                <Row>
-                  <Badge tone="blue">{placementState.trackTitle} Test</Badge>
-                  <Badge tone="teal">
-                    Question {placementState.currentQuestionIndex + 1} of {placementState.questions.length}
-                  </Badge>
-                </Row>
                 <SectionTitle style={styles.modalQuestionTitle}>
-                  {placementState.questions[placementState.currentQuestionIndex].prompt}
+                  {placementState.questions[placementState.currentQuestionIndex].prompt.replace(/```\w*\n?|```/g, "").trim()}
                 </SectionTitle>
                 <View style={styles.choicesList}>
                   {placementState.questions[placementState.currentQuestionIndex].choices.map((choice, cIndex) => {
@@ -327,12 +371,13 @@ export default function LearningPathScreen(): ReactElement {
                     const currentQ = placementState.questions[placementState.currentQuestionIndex];
                     const isCorrect = selectedChoice === currentQ.correctIndex;
                     
-                    const nextAnswers = [...placementState.selectedAnswers, selectedChoice];
+                    const nextAnswers = [...placementState.selectedAnswers];
+                    nextAnswers[placementState.currentQuestionIndex] = selectedChoice;
                     const nextIndex = placementState.currentQuestionIndex + 1;
                     const isEnd = nextIndex >= placementState.questions.length;
-                    const hasFailed = placementState.failed || !isCorrect;
+                    const hasFailed = !isCorrect || placementState.questions.slice(0, nextIndex).some((q, i) => q.correctIndex !== nextAnswers[i]);
 
-                    setSelectedChoice(null);
+                    setSelectedChoice(nextAnswers[nextIndex] ?? null);
 
                     if (isEnd) {
                       if (hasFailed) {
@@ -371,21 +416,28 @@ export default function LearningPathScreen(): ReactElement {
                 >
                   {placementState.currentQuestionIndex === placementState.questions.length - 1 ? "Finish Test" : "Submit Answer"}
                 </ButtonShell>
-                <ButtonShell
-                  accessibilityHint="Cancel the placement test and return to roadmap."
-                  onPress={() => setPlacementState(null)}
-                  tone="ink"
-                  variant="tertiary"
-                  style={styles.cancelButton}
-                >
-                  Cancel Test
-                </ButtonShell>
+                {placementState.currentQuestionIndex > 0 ? (
+                  <ButtonShell
+                    onPress={() => {
+                      const index = placementState.currentQuestionIndex;
+                      const answers = [...placementState.selectedAnswers];
+                      if (selectedChoice !== null) answers[index] = selectedChoice;
+                      setSelectedChoice(answers[index - 1] ?? null);
+                      setPlacementState({ ...placementState, selectedAnswers: answers, currentQuestionIndex: index - 1 });
+                    }}
+                    variant="tertiary"
+                  >
+                    Previous question
+                  </ButtonShell>
+                ) : null}
               </View>
             )}
+            </ScrollView>
           </Panel>
         </View>
+        </Modal>
       ) : null}
-    </Screen>
+    </>
   );
 }
 
@@ -480,7 +532,7 @@ const styles = StyleSheet.create({
     marginVertical: 2
   },
   overlayContainer: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.75)",
     justifyContent: "center",
     alignItems: "center",
@@ -489,7 +541,8 @@ const styles = StyleSheet.create({
   },
   modalPanel: {
     width: "100%",
-    maxHeight: "85%",
+    maxHeight: "100%",
+    maxWidth: 580,
     backgroundColor: colors.surface,
     padding: spacing.md,
     borderRadius: radius.md,
@@ -498,6 +551,17 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: radius.md
+  },
+  modalHeading: {
+    flex: 1,
+    color: colors.blue,
+    fontWeight: "700",
+    fontSize: 16
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between"
   },
   modalCenter: {
     alignItems: "center",
