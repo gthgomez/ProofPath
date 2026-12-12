@@ -25,7 +25,8 @@ const CORRECT_ANSWERS = [
   "It prints the text \"first run\" to standard output",
   "lake",
   'print("go!")',
-  "sun then rain on separate lines"
+  "sun then rain on separate lines",
+  "Python cannot find the end of the text"
 ];
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -84,7 +85,7 @@ async function checkNavigation(browser) {
     await page.getByRole("button", { name: /Open dashboard/ }).first().tap();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1") || "{}").profile?.onboardingCompletedAt);
     await page.goto(BASE + "/path");
-    const trigger = page.getByRole("button", { name: /^Placement:/ }).first();
+    const triggers = page.getByRole("button", { name: /^Placement:/ });
     const dialog = page.getByRole("dialog", { name: "Placement test" });
     const boxInView = async (locator, width, height) => {
       const box = await locator.boundingBox();
@@ -94,25 +95,36 @@ async function checkNavigation(browser) {
     };
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
       await page.setViewportSize({ width, height });
-      await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
-      await trigger.focus();
-      await trigger.press("Enter");
-      const title = dialog.getByRole("heading").first();
-      await title.waitFor();
-      await page.waitForFunction(() => document.activeElement?.matches('[role=dialog] h1, [role=dialog] [role=heading]'));
-      // The answer must be visible before Playwright has a chance to scroll to it.
-      await boxInView(title, width, height);
-      await boxInView(dialog.getByRole("button", { name: "Cancel Test" }), width, height);
-      await boxInView(dialog.getByRole("button").nth(1), width, height);
-      await page.keyboard.press("Tab");
-      if (!(await dialog.evaluate(el => el.contains(document.activeElement)))) throw new Error("Focus escaped placement");
-      await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+      for (const trigger of [triggers.first(), triggers.last()]) {
+        await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+        await trigger.focus();
+        const before = (await trigger.boundingBox()).y;
+        await trigger.press("Enter");
+        const title = dialog.getByRole("heading").first();
+        await title.waitFor();
+        await page.waitForFunction(() => document.activeElement?.matches('[role=dialog] h1, [role=dialog] [role=heading]'));
+        // The answer must be visible before Playwright has a chance to scroll to it.
+        await boxInView(title, width, height);
+        await boxInView(dialog.getByRole("button", { name: "Cancel Test" }), width, height);
+        await boxInView(dialog.getByRole("button").nth(1), width, height);
+        await page.keyboard.press("Tab");
+        if (!(await dialog.evaluate(el => el.contains(document.activeElement)))) throw new Error("Focus escaped placement");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
+        const after = (await trigger.boundingBox()).y;
+        if (Math.abs(before - after) > 1) throw new Error(`Lost placement trigger offset from ${before} to ${after}`);
+      }
     }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "/lesson/" + LESSON_ID);
     await page.getByRole("button", { name: "Code Lab step" }).click();
     const editor = page.getByLabel("python code editor");
+    await editor.waitFor();
+    await boxInView(editor, 390, 844);
+    const checks = page.getByRole("button", { name: /^Run checks/ });
+    await boxInView(checks, 390, 844);
+    if (!(await checks.isEnabled())) throw new Error("Run checks is inaccessible");
     for (const value of ["pri", "zxyq"]) {
       for (const key of ["Tab", "Shift+Tab", "Escape"]) {
         await editor.fill("");
