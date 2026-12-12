@@ -269,7 +269,8 @@ function isMissionCard(value: unknown): value is Card {
   return typeof item.title === "string" && typeof item.proofCount === "number"
     && typeof item.nextAction === "string";
 }
-const validPayload = { title: "Notes", proofCount: 4, nextAction: "Share" };
+const sample = { title: "Notes", proofCount: 4, nextAction: "Share" };
+const validPayload = sample;
 const invalidPayload = { ...validPayload, proofCount: "4" };`,
       expect: "Check passed",
       timeout: 90000
