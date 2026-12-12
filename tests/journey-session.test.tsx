@@ -5,6 +5,7 @@ import { contentPack } from "@/content/seed";
 import { getContentForRole } from "@/domain/role-routing";
 import { createInitialProgress } from "@/domain/progress";
 import { createReviewItem, recordReviewEvent } from "@/domain/review";
+import { chooseActivity } from "@/ui/lesson-resume";
 import { recommendedMission } from "@/ui/mission-priority";
 import { SessionGoal, SessionProvider, sessionWork } from "@/ui/session-goal";
 import { renderWithProviders, seedOnboardingComplete } from "./journey-helpers";
@@ -48,4 +49,15 @@ it("prefers prepared missions while preserving the original path order for ties"
   expect(recommendedMission(scoped, progress)?.id).toBe(second.id);
   progress.completedProjectMissionIds = [second.id];
   expect(recommendedMission(scoped, progress)?.id).toBe(first.id);
+});
+
+it("recommends the same draft on Today and Learn without reopening placed or completed activities", () => {
+  const progress = createInitialProgress();
+  const role = getContentForRole(contentPack, progress.profile.roleTargetId);
+  const [first, completed, placed, pending] = role.lessons;
+  progress.completedLessonIds = [completed.id];
+  progress.placedOutLessonIds = [placed.id];
+  const drafts = [placed.id, completed.id, "unrelated-draft"];
+  expect(chooseActivity(role.lessons, progress, drafts)).toMatchObject({ next: first, resume: false });
+  expect(chooseActivity(role.lessons, progress, [...drafts, pending.id])).toMatchObject({ next: pending, resume: true });
 });

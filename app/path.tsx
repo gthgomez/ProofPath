@@ -6,9 +6,10 @@ import { getModulesForTrack } from "@/domain/content";
 import { buildPlacement, scorePlacement, type PlacementQuestion } from "@/domain/placement";
 import { getLocallyCheckedLessonIds } from "@/domain/progress";
 import {
-  evaluatePathProofGate, getFutureUnlocksForRole, getTracksForRole, getPathNodes, getNextLessonForRole
+  evaluatePathProofGate, getFutureUnlocksForRole, getTracksForRole, getPathNodes
 } from "@/domain/role-routing";
 import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
+import { useLessonResume } from "@/ui/lesson-resume";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { colors, radius, spacing } from "@/ui/theme";
 import { useProgress } from "@/state/progress-provider";
@@ -23,6 +24,7 @@ interface PlacementState {
 export default function LearningPathScreen(): ReactElement {
   const { progress, roleTarget, placement, isSaving } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
+  const { next, resume, draftIds } = useLessonResume(progress, !isCheckingOnboarding && !needsOnboarding);
   const [session, setSession] = useState<PlacementState | null>(null);
   const [modulesOpen, setModulesOpen] = useState<Record<string, boolean>>({});
   const [showDetails, setShowDetails] = useState(false);
@@ -68,7 +70,6 @@ export default function LearningPathScreen(): ReactElement {
   const tracks = getTracksForRole(contentPack, roleTarget.id);
   const proofGate = evaluatePathProofGate(contentPack, progress, roleTarget.id);
   const futureUnlocks = getFutureUnlocksForRole(contentPack, progress, roleTarget.id);
-  const next = getNextLessonForRole(contentPack, progress);
   const result = session && !question ? scorePlacement(session.questions, session.answers) : null;
 
   return (
@@ -80,8 +81,8 @@ export default function LearningPathScreen(): ReactElement {
               <>
                 <SectionTitle>{next.title}</SectionTitle>
                 <MutedText>{next.estimatedMinutes} min · {next.summary}</MutedText>
-                <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: next.id } }} asChild>
-                  <ButtonShell>Continue learning</ButtonShell>
+                <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: next.id, ...(resume && { resume: "lab" }) } }} asChild>
+                  <ButtonShell>{resume ? "Resume Code Lab" : "Continue learning"}</ButtonShell>
                 </Link>
               </>
             ) : <SectionTitle>Explore projects or revisit a lesson</SectionTitle>}
@@ -157,6 +158,7 @@ export default function LearningPathScreen(): ReactElement {
                         const isNext = node.id === next?.id;
                         const status = node.status === "completed" ? "Completed"
                           : node.status === "placed-out" ? "Placed out · Review"
+                          : draftIds.includes(node.id) ? "In progress · Draft saved"
                           : isNext ? "Up next"
                           : node.type === "mission" ? "Project requirements" : "Preview";
                         return (
@@ -166,7 +168,7 @@ export default function LearningPathScreen(): ReactElement {
                               <MutedText>{status}{node.estimatedMinutes ? ` · ${node.estimatedMinutes} min` : ""}</MutedText>
                               <Link href={node.type === "mission"
                                 ? { pathname: "/mission/[missionId]", params: { missionId: node.id } }
-                                : { pathname: "/lesson/[lessonId]", params: { lessonId: node.id } }} asChild>
+                                : { pathname: "/lesson/[lessonId]", params: { lessonId: node.id, ...(draftIds.includes(node.id) && { resume: "lab" }) } }} asChild>
                                 <ButtonShell style={styles.lessonLink} variant="tertiary" tone={isNext ? "teal" : "ink"}>
                                   {node.title}
                                 </ButtonShell>
