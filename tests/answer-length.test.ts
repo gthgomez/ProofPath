@@ -10,12 +10,14 @@ it("no fixed answer length rank passes an active checkpoint without reading the 
   for (const quiz of quizzes) {
     // Stable ties select the earlier choice. Include the middle rank to catch
     // a reversal where every distractor becomes longer than the right answer.
-    const ordered = quiz.questions.map(({ choices }) => choices.map((text, index) => ({ text, index }))
-      .sort((a, b) => b.text.length - a.text.length));
-    for (let rank = 0; rank < Math.min(...ordered.map(options => options.length)); rank++) {
-      const selection = ordered.map(options => options[rank].index);
-      const attempt = submitQuizAttempt(createInitialProgress(), quiz, selection).quizAttempts[0];
-      if (attempt?.passed) shortcuts.push({ quiz: quiz.id, rank });
+    for (const direction of [1, -1]) {
+      const ordered = quiz.questions.map(({ choices }) => choices.map((text, index) => ({ text, index }))
+        .sort((a, b) => direction * (b.text.length - a.text.length)));
+      for (let rank = 0; rank < Math.min(...ordered.map(options => options.length)); rank++) {
+        const selection = ordered.map(options => options[rank].index);
+        const attempt = submitQuizAttempt(createInitialProgress(), quiz, selection).quizAttempts[0];
+        if (attempt?.passed) shortcuts.push({ quiz: quiz.id, rank, direction });
+      }
     }
   }
   expect(shortcuts).toEqual([]);
