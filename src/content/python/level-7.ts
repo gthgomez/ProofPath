@@ -68,15 +68,53 @@ const pythonSqlitePracticeReps: LessonPracticeBlock[] = [
   }
 ];
 
+const fakeApiExample = `class ApiError(Exception):
+    pass
+
+class FakeResponse:
+    def __init__(self, status_code, payload):
+        self.status_code = status_code
+        self._payload = payload
+    def json(self):
+        return self._payload
+
+class FakeClient:
+    def __init__(self, response):
+        self.response = response
+        self.timeout_seen = None
+    def get(self, url, timeout):
+        self.timeout_seen = timeout
+        return self.response
+
+`;
+
 const pythonApiPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "payload = [{'date': '2026-06-01', 'topic': 'api', 'minutes': 25}]\nclient = FakeClient(FakeResponse(200, payload))\n# Fetch sessions through the safe client.\nprint(payload)",
+    starterCode: fakeApiExample + `payload = [{"date": "2026-06-01", "topic": "api", "minutes": 25}]
+client = FakeClient(FakeResponse(200, payload))
+response = client.get("/sessions", timeout=5)
+print(response.json())
+print(f"timeout={client.timeout_seen}")`,
     expectedOutput: "The safe client returns the new api session and records timeout=5.",
     checkYourAnswer: "Repeat the success path with new data. The client boundary should not care whether the topic is python, api, or sql.",
     tier: "replicate"
   },
   {
-    starterCode: "bad_status = FakeResponse(503, {'error': 'unavailable'})\nbad_shape = FakeResponse(200, {'sessions': 'not a list'})\n# Decide which ApiError each case should raise.\nprint(bad_status.status_code, bad_shape.json())",
+    starterCode: fakeApiExample + `def checked_payload(response):
+    if response.status_code != 200:
+        raise ApiError("unexpected status")
+    if not isinstance(response.json(), list):
+        raise ApiError("expected a list")
+    return response.json()
+
+# Predict which check rejects each response.
+bad_status = FakeResponse(503, {"error": "unavailable"})
+bad_shape = FakeResponse(200, {"sessions": "not a list"})
+for response in [bad_status, bad_shape]:
+    try:
+        print(checked_payload(response))
+    except ApiError as error:
+        print(error)`,
     expectedOutput: "Both bad status and bad shape raise ApiError instead of returning fake success.",
     checkYourAnswer: "This failure rep keeps callers honest. Returning an empty list for bad status hides the difference between no sessions and a broken API.",
     tier: "diagnose"
@@ -748,7 +786,14 @@ const apiClientLesson = proofLesson({
   guidedExercise: "Use a fake client to test success, bad status, bad shape, and safe config handling without making real network calls.",
   missionConnection: "This closes the API/networking gap while keeping the mobile sandbox safe and offline.",
   reflectionPrompt: "Which failures belong at the API boundary before data reaches the service layer?",
-  practiceStarter: "class ApiError(Exception):\n    pass\n\nclass FakeResponse:\n    def __init__(self, status_code, payload):\n        self.status_code = status_code\n        self._payload = payload\n    def json(self):\n        return self._payload\n\nclass FakeClient:\n    def __init__(self, response):\n        self.response = response\n        self.timeout_seen = None\n    def get(self, url, timeout):\n        self.timeout_seen = timeout\n        return self.response\n\ndef fetch_sessions(client, url):\n    return []",
+  practiceStarter: fakeApiExample + `def fetch_sessions(client, url):
+    # Call get with a timeout. Validate status and data before returning.
+    return []
+
+payload = [{"date": "2026-05-08", "topic": "python", "minutes": 30}]
+client = FakeClient(FakeResponse(200, payload))
+print(fetch_sessions(client, "/sessions"))
+print(f"timeout={client.timeout_seen}")`,
   practiceExpected: "[{'date': '2026-05-08', 'topic': 'python', 'minutes': 30}]\ntimeout=5",
   practiceCheck: "If bad status or bad shape returns an empty list, the caller cannot tell success from failure. Raise a project-specific API error so failure stays visible.",
   practiceReps: pythonApiPracticeReps,

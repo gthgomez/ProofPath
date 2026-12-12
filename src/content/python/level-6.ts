@@ -109,21 +109,59 @@ const professionalPytestPracticeReps: LessonPracticeBlock[] = [
     tier: "synthesize"
   },
   {
-    starterCode: "import pytest\n\n@pytest.mark.parametrize('value,expected', [('15', 15), ('30', 30), ('0', 0)])\ndef test_parse_minutes(value, expected):\n    assert parse_minutes(value) == expected\n\n# Run the parametrize test with three inputs.\nprint('parametrize test ready')",
-    expectedOutput: "parametrize test ready — the test runs three times: value 15, 30, and 0 all produce the expected integer.",
-    checkYourAnswer: "Parametrize keeps the test logic in one place while covering multiple inputs. Each input pair is a separate test run, so a single failure does not block the others.",
+    starterCode: `# Offline equivalent of @pytest.mark.parametrize("value,expected", cases).
+def parse_minutes(value):
+    return int(value)
+
+def test_parse_minutes(value, expected):
+    assert parse_minutes(value) == expected
+
+cases = [("15", 15), ("30", 30), ("0", 0)]
+for value, expected in cases:
+    test_parse_minutes(value, expected)
+    print("checked", value)`,
+    expectedOutput: "checked 15\nchecked 30\nchecked 0",
+    checkYourAnswer: "Try a wrong expected value. This loop stops at the first failure. On a desktop with pytest, put the cases above the test, add the decorator and remove the loop. Pytest reports each case separately.",
     tier: "replicate"
   },
   {
-    starterCode: "import pytest\n\ndef parse_minutes(value):\n    if not value.isdigit():\n        raise ValueError(f'Invalid minutes: {value}')\n    return int(value)\n\n# Bug: this test catches all exceptions instead of only ValueError.\ntry:\n    parse_minutes('soon')\n    assert False, 'should have raised'\nexcept Exception:\n    pass\nprint('fix the test to use pytest.raises instead of try/except')",
-    expectedOutput: "The test passes even if parse_minutes raises TypeError instead of ValueError — masking the wrong exception.",
-    checkYourAnswer: "Replace try/except with with pytest.raises(ValueError): to be precise about which exception you expect. A bare Exception catch masks real bugs.",
+    starterCode: `def parse_minutes(value):
+    return int(value)
+
+# This test accepts the wrong error. Replace Exception with ValueError.
+try:
+    parse_minutes("soon")
+except Exception as error:
+    print(type(error).__name__)
+else:
+    raise AssertionError("expected an exception")
+
+# Try None instead of "soon". Should that pass?`,
+    expectedOutput: "The original input raises ValueError. None raises TypeError, which a precise test lets through.",
+    checkYourAnswer: "Catching Exception masks an unexpected TypeError. Catch only ValueError here. In a desktop pytest test, put the call inside with pytest.raises(ValueError).",
     tier: "diagnose"
   },
   {
-    starterCode: "import pytest\n\ndef parse_minutes(value):\n    if not value.isdigit():\n        raise ValueError(f'Invalid minutes: {value}')\n    return int(value)\n\n# Write a parametrize test covering valid and invalid inputs.\n@pytest.mark.parametrize('value,expected', [\n    ('30', 30),\n    ('0', 0),\n    ('soon', None),  # should raise ValueError\n])\ndef test_parse_minutes(value, expected):\n    if expected is None:\n        with pytest.raises(ValueError):\n            parse_minutes(value)\n    else:\n        assert parse_minutes(value) == expected\n\nprint('parametrize and raises combined test ready')",
-    expectedOutput: "The parametrize test covers three cases: two valid inputs return integers, and the invalid input triggers ValueError via pytest.raises.",
-    checkYourAnswer: "Combine parametrize with raises by using expected=None to indicate the invalid case, then branch inside the test body. This keeps all test cases in one table.",
+    starterCode: `# Represent invalid cases with an expected value of None.
+def parse_minutes(value):
+    return int(value)
+
+def test_minutes(value, expected):
+    if expected is None:
+        try:
+            parse_minutes(value)
+        except ValueError:
+            return
+        raise AssertionError("expected ValueError")
+    assert parse_minutes(value) == expected
+
+cases = [("30", 30), ("0", 0), ("soon", None)]
+# Add one more valid case and one more rejected input.
+for value, expected in cases:
+    test_minutes(value, expected)
+    print("checked", value)`,
+    expectedOutput: "Three checks at first. After editing, all five cases should print a checked line.",
+    checkYourAnswer: "Test a new number and an empty string. For desktop pytest, use @pytest.mark.parametrize with this table and pytest.raises(ValueError) inside the invalid case. The offline version calls the test directly.",
     tier: "synthesize"
   }
 ];

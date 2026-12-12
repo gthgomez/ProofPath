@@ -44,9 +44,9 @@ const readTracebackLesson = proofLesson({
       tier: "replicate"
     },
     {
-      starterCode: "# Bug: this code has two problems. Run it, read the traceback,\n# identify the FIRST exception and which line causes it.\ntopic = \"python\"\nminutes = \"30\"\ntotal = topic + \" \" + minutes\nprint(\"Study session: \" + topic + \" for \" + minutes + \" min\")\nprint(undefind_variable)",
-      expectedOutput: "NameError: name 'undefind_variable' is not defined — the typo on the last line causes the crash before the earlier code completes.",
-      checkYourAnswer: "The NameError on 'undefind_variable' is a typo of 'undefined_variable'. The fix is to remove the faulty print or correct the variable name to a defined one.",
+      starterCode: "# Run this code, read the traceback,\n# identify the FIRST exception and which line causes it.\ntopic = \"python\"\nminutes = \"30\"\ntotal = topic + \" \" + minutes\nprint(\"Study session: \" + topic + \" for \" + minutes + \" min\")\nprint(undefind_variable)",
+      expectedOutput: "NameError: name 'undefind_variable' is not defined — the earlier print runs before the final line fails.",
+      checkYourAnswer: "Neither spelling of undefined_variable has an assignment. Print total instead and predict what the last line will show.",
       tier: "diagnose"
     },
     {
@@ -891,7 +891,7 @@ The most common debugger commands are:
 - **p** (print) — display the value of a variable: \`p count\` shows the current value of count
 - **c** (continue) — resume normal execution until the next breakpoint
 
-breakpoint() works with any Python program and requires no special tools or editors. It is always available because it is part of Python's standard library.`,
+Use an interactive Python terminal for pdb. ProofPath has no debugger prompt. Here you will print the same values you would inspect at a pause, then fix a loop.`,
   estimatedMinutes: 7,
   difficulty: "foundation",
   skillIds: ["skill-python-basics", "skill-testing-debugging"],
@@ -906,94 +906,91 @@ breakpoint() works with any Python program and requires no special tools or edit
     "Understand functions and how parameters are passed (Level 3).",
     "Have used try/except to handle exceptions (lesson-python-try-except)."
   ],
-  testingFocus: "The test confirms your understanding of breakpoint() behaviour, debugger commands, and when the debugger is more effective than print().",
+  testingFocus: "The checkpoint tests debugger commands. The Code Lab checks whether your repaired accumulator works on different inputs.",
   objective: "Use breakpoint() to pause execution, inspect variables, and step through code line by line to find bugs.",
-  whyItMatters: "The #1 beginner debugging mistake is adding print() to find bugs. A debugger shows you the exact state at any point without changing your code.",
+  whyItMatters: "A print statement shows only the values you chose before the run. A paused debugger lets you ask new questions about the same moment.",
   coreConcept: "Think of breakpoint() as a pause button. The debugger opens an interactive prompt where you can inspect variables, step line by line, and understand what your code is actually doing.",
-  workedExample: `def countdown(n):
+  workedExample: `# In a desktop terminal, replace the trace with breakpoint().
+def countdown(n):
     for i in range(n, 0, -1):
-        breakpoint()  # Pause here to inspect i and n
+        print("before print:", i)
         print(i)
     print('Done!')
 
 countdown(3)
-# When the debugger opens, type:
-#   n  -> step to print(i)
-#   p i -> inspect loop variable (shows 3)
-#   n  -> execute print and advance
-#   p i -> inspect again (still 3, next iteration has not started)
-#   c  -> continue to see remaining output`,
-  guidedExercise: "Add breakpoint() to a countdown function, run it, use n to step through three lines, p to inspect the loop variable, and c to continue execution.",
+# At the desktop debugger prompt:
+# p i inspects i (3), n runs print(i),
+# c continues until the next pause (i is now 2).`,
+  guidedExercise: "Predict each pair of lines before running the trace. In a desktop terminal, try the same loop with breakpoint() and inspect i at each pause.",
   missionConnection: "When the Study Tracker's aggregation produces wrong totals, a breakpoint inside the loop reveals the exact state at each iteration — no print statements needed.",
   reflectionPrompt: "When would breakpoint() find a bug that print() would miss?",
   practiceStarter: `def countdown(n):
     for i in range(n, 0, -1):
-        breakpoint()  # Step through here
+        # Predict p i here. Uncomment the trace to check your prediction.
+        # print("before print:", i)
         print(i)
 
 countdown(3)
 print('Done!')`,
   practiceExpected: "3\n2\n1\nDone!",
-  practiceCheck: "Run the code. When execution pauses at breakpoint(), type n to step to print(i), then n again to execute and advance. Type p i to inspect, then c to continue all remaining iterations.",
+  practiceCheck: "The unedited loop prints 3, 2, 1, then Done! The trace shows i before each print. In a desktop debugger, p i inspects that value and c continues until the next pause.",
   practiceReps: [
     {
-      starterCode: "# Add breakpoint() inside the loop, run, step with n three times,\n# use p item to inspect, then c to continue.\ndef show_items(items):\n    for item in items:\n        print(item)\n\nshow_items(['python', 'git', 'sql'])\nprint('done')",
+      starterCode: "# Where would you pause to inspect item? Add a trace before print(item).\n# Remove your trace after checking all three values.\ndef show_items(items):\n    for item in items:\n        print(item)\n\nshow_items(['python', 'git', 'sql'])\nprint('done')",
       expectedOutput: "Show items output: python\ngit\nsql\ndone",
-      checkYourAnswer: "Add breakpoint() before print(item). Run, type n to step to the print, then n again to execute. Use p item to see the current value. Repeat for each of the three items, then c to finish.",
+      checkYourAnswer: "The trace should show python, git and sql in order. At a desktop breakpoint before print(item), p item shows the same value, n executes the print, and c resumes until the next pause.",
       tier: "replicate"
     },
     {
-      starterCode: `# This function has a logic bug. Add breakpoint(), step through,
-# inspect the variables, and identify why the total is wrong.
+      starterCode: `# Trace total and v before the assignment. Why does the final sum look wrong?
 def calculate_total(values):
     total = 0
     for v in values:
-        total = v  # Bug: should be total = total + v
+        total = v
     return total
 
 result = calculate_total([10, 20, 30])
 print(f"Total: {result} (expected: 60)")`,
       expectedOutput: "Total: 60 (expected: 60)",
-      checkYourAnswer: "Place breakpoint() just before total = v. Step with n, inspect p total and p v at each iteration. You will see total is replaced instead of accumulated. The fix is total = total + v.",
+      checkYourAnswer: "Before the last assignment, total is 20 and v is 30. Replacing total loses earlier values. Accumulate with total = total + v and run again.",
       tier: "diagnose"
     },
     {
       starterCode: `# Debug this accumulator: the count is wrong.
-# Place breakpoint() in the loop, step through 3 items,
-# and find the bug that makes count too low.
+# Trace n and count after the if/else. Which step loses a positive?
 def count_positive(numbers):
     count = 0
     for n in numbers:
         if n > 0:
             count = count + 1
         else:
-            count = 0  # Bug: resets accumulator on non-positive
+            count = 0
     return count
 
 print(f"Count: {count_positive([5, -1, 3])} (expected: 2)")`,
       expectedOutput: "Count: 2 (expected: 2)",
-      checkYourAnswer: "Place breakpoint() inside the loop before the if. Step each iteration with n. Inspect p n and p count. When n is -1, the else branch resets count to 0. Remove the else block or change it to pass to fix the accumulator.",
+      checkYourAnswer: "The trace drops from 1 to 0 when n is -1. Removing the else block keeps earlier positives in the count. Compare the trace for [-1, 5, 3].",
       tier: "synthesize"
     }
   ],
-  miniTitle: "Debug average study minutes",
-  miniGoal: "Add breakpoint() to a buggy function that calculates average study minutes, step through it, find the bug, and fix it.",
+  miniTitle: "Debug the study minute total",
+  miniGoal: "Trace the running total and repair calculate_total so each session contributes its minutes.",
   miniSteps: [
-    "Add breakpoint() inside the loop of average_minutes",
-    "Run and step through with n for each iteration",
-    "Inspect total, count, and values with p",
-    "Identify the accumulator bug and fix it",
-    "Remove breakpoint() and re-run to confirm the correct average"
+    "Predict total and v just before each assignment",
+    "Inspect those values with print(total, v) here or p total and p v at a desktop breakpoint",
+    "Find the first iteration that discards an earlier session",
+    "Repair the update and remove the trace or desktop breakpoint",
+    "Check the sample and an empty list"
   ],
   miniDeliverables: [
-    "Buggy average_minutes function with breakpoint() placed correctly",
-    "Notes on what p revealed at each step through the loop",
-    "Fixed function with correct average output and breakpoint removed"
+    "A short trace showing where the result diverges",
+    "A repaired calculate_total function",
+    "The corrected total and an empty-list check"
   ],
-  verifierCommand: "python debug_average_minutes.py",
-  expectedEvidence: "Terminal output showing the debugger stepping output and the corrected average value.",
-  projectConnection: "The Study Tracker's aggregation pipeline will calculate averages, totals, and counts. breakpoint() inside those loops shows you the exact state at each iteration, catching bugs that print()-based debugging would miss.",
-  requiredCodeIncludes: ["breakpoint()"],
+  verifierCommand: "python debug_total.py",
+  expectedEvidence: "Intermediate values and the corrected total from a clean run.",
+  projectConnection: "In the Study Tracker, losing earlier sessions makes the weekly summary undercount your work.",
+  requiredCodeIncludes: ["calculate_total"],
   requiredOutputIncludes: ["Total"],
   runnerLanguage: "python",
   runnerStarterCode: `# After debugging locally, confirm calculate_total works correctly.
@@ -1063,13 +1060,13 @@ breakpointDebuggerLesson.depth = {
       codeFragment: "(Pdb) p i\n3\n(Pdb) n\n3\n(Pdb) c",
       conceptIds: ["debug.breakpoint.basic"],
       explanation: "p i shows the current value of i (which is 3). n advances to the next line (print(i) executes). c continues normal execution until the next breakpoint or the end of the program.",
-      learnerShouldBeAbleToSay: "p inspects variables, n advances one line, c continues to the end"
+      learnerShouldBeAbleToSay: "p inspects variables, n advances one line, c resumes until the next pause or the end"
     }
   ],
   guidedEdits: [
     {
       id: "g-bp-1",
-      instruction: "Add breakpoint() before the print inside the show_items function. Run the code and type n to step to the print, then n again to execute.",
+      instruction: "In a desktop terminal, add breakpoint() before print(item). Type n to execute the print and c to reach the next pause.",
       conceptIds: ["debug.breakpoint.basic"],
       targetCodeFragment: "print(item)",
       expectedObservation: "Execution pauses before each print. Typing n advances one step. After three iterations, the program completes.",
@@ -1077,10 +1074,10 @@ breakpointDebuggerLesson.depth = {
     },
     {
       id: "g-bp-2",
-      instruction: "After breakpoint pauses, type p item to inspect the current value, then type n to step to the next line. Try c to continue all remaining iterations at once.",
+      instruction: "In the desktop debugger, type p item to inspect the current value. Use n to execute the print and c to resume.",
       conceptIds: ["debug.breakpoint.basic"],
       targetCodeFragment: "breakpoint()\n        print(item)",
-      expectedObservation: "p item shows the current iteration value. n advances one line. c continues through the rest of the loop without further pausing.",
+      expectedObservation: "p item shows the current iteration value. n advances one line. c reaches the next pause if another item remains.",
       wrongTurnHint: "Type p item exactly at the (Pdb) prompt. If p gives a NameError, the variable might not be in scope at that point."
     }
   ],
@@ -1088,7 +1085,7 @@ breakpointDebuggerLesson.depth = {
     {
       id: "e-bp-1",
       conceptIds: ["debug.breakpoint.basic"],
-      brokenExample: "def total(values):\n    total = 0\n    for v in values:\n        total = total + v\n    return total\n\n# breakpoint() was here during debugging but never removed\nprint(total([10, 20, 30]))",
+      brokenExample: "def total(values):\n    total = 0\n    for v in values:\n        total = total + v\n    return total\n\n# Desktop debugging session\nbreakpoint()\nprint(total([10, 20, 30]))",
       symptom: "The script pauses unexpectedly when run normally, requiring the user to type c every time.",
       likelyCause: "breakpoint() was left in the code after debugging finished.",
       fixStrategy: "Search for 'breakpoint' in the file and remove every occurrence before treating the fix as complete."
@@ -1096,7 +1093,7 @@ breakpointDebuggerLesson.depth = {
     {
       id: "e-bp-2",
       conceptIds: ["debug.breakpoint.basic"],
-      brokenExample: "def process(data):\n    breakpoint()  # Before the function is called\n    # ... processing logic ...\n\nprint('Starting')\nprocess([1, 2, 3])\nprint('Done')",
+      brokenExample: "def process(data):\n    breakpoint()  # Before processing starts\n    # ... processing logic ...\n\nprint('Starting')\nprocess([1, 2, 3])\nprint('Done')",
       symptom: "The debugger opens immediately when the function is called, before any interesting logic runs.",
       likelyCause: "breakpoint() is placed at the top of the function body, before the variables you need to inspect are created.",
       fixStrategy: "Move breakpoint() to the specific line where you want to inspect state — inside a loop, after an assignment, or before a conditional branch."
@@ -1113,7 +1110,7 @@ breakpointDebuggerLesson.depth = {
   exitTicket: [
     "I know breakpoint() pauses execution and opens an interactive debugging prompt.",
     "I can use n to step to the next line, p to inspect a variable, and c to continue execution.",
-    "I understand that breakpoint() finds bugs that print() would miss because I can inspect the exact state without modifying my code."
+    "I understand that a debugger lets me inspect extra variables without restarting the program."
   ]
 };
 

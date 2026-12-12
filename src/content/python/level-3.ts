@@ -127,7 +127,7 @@ const printVsReturnPracticeReps: LessonPracticeBlock[] = [
     tier: "diagnose"
   },
   {
-    starterCode: "# Write two functions: one that prints the sum and one that returns it.\n# Call both and show what each gives back to the caller.\ndef print_sum(a, b):\n    # print the sum\n\ndef return_sum(a, b):\n    # return the sum\n\nresult_p = print_sum(10, 20)\nresult_r = return_sum(10, 20)\nprint(f\"print_sum returned: {result_p}\")\nprint(f\"return_sum returned: {result_r}\")",
+    starterCode: "# Write two functions: one that prints the sum and one that returns it.\n# Call both and show what each gives back to the caller.\ndef print_sum(a, b):\n    pass  # Replace with a print statement.\n\ndef return_sum(a, b):\n    pass  # Replace with a return statement.\n\nresult_p = print_sum(10, 20)\nresult_r = return_sum(10, 20)\nprint(f\"print_sum returned: {result_p}\")\nprint(f\"return_sum returned: {result_r}\")",
     expectedOutput: "30\nprint_sum returned: None\nreturn_sum returned: 30",
     checkYourAnswer: "print_sum should print a + b but not return anything. return_sum should return a + b. The final print lines prove the difference.",
     tier: "synthesize"
