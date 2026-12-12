@@ -290,6 +290,7 @@ async function main() {
     // 8. Downloaded packet reflects the restored, self-reported evidence.
     await page.goto(`${BASE}/evidence`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Interview-ready evidence");
+    await page.getByRole("button", { name: "Export portfolio" }).click();
     const packetDownload = page.waitForEvent("download");
     await page.getByText("Download JSON packet", { exact: true }).click();
     const packetFile = await packetDownload;
