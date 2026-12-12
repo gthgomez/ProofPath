@@ -586,4 +586,356 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Scoping a patch prevents state leaking into unrelated tests."
     ],
   ],
+  "quiz-python-values": [
+    [
+      "With name = \"Bea\", what does f\"Hi {name}\" produce?",
+      "Hi Bea",
+      "Hi name",
+      "Hi {name}",
+      "An f-string substitutes the current value between braces."
+    ],
+    [
+      "How do you insert a line break inside a conventional quoted string?",
+      "Use the escape sequence \\n",
+      "Type the two characters /n",
+      "Insert an ordinary space",
+      "A backslash followed by n encodes a newline in a regular Python string."
+    ],
+  ],
+  "quiz-python-functions": [
+    [
+      "How can the caller reuse a calculated price?",
+      "Return the numeric price",
+      "Print the price only",
+      "Assign a local variable without returning it",
+      "Only the function result is bound to the caller's assignment."
+    ],
+    [
+      "For def times(n), which expression calls the function with five?",
+      "times(5)",
+      "times[5]",
+      "times = 5",
+      "Parentheses invoke the function with an argument."
+    ],
+  ],
+  "quiz-python-traceback-clinic": [
+    [
+      "What error does int(\"bad\") raise?",
+      "ValueError",
+      "IndexError",
+      "NameError",
+      "The input is a string, but the characters are invalid for an integer."
+    ],
+    [
+      "A traceback includes a caller and a failing conversion. Where should you inspect first?",
+      "The line with the conversion",
+      "The first blank line",
+      "The last comment in the caller",
+      "The innermost frame locates the failing expression."
+    ],
+  ],
+  "quiz-typescript-runtime-validation": [
+    [
+      "A response is typed unknown. Which check accepts only finite numeric scores?",
+      "typeof score === \"number\" && Number.isFinite(score)",
+      "Boolean(score)",
+      "typeof score === \"string\"",
+      "Zero is a valid finite number. A truthiness test rejects zero and can accept a string."
+    ],
+    [
+      "An interface requires a title, but a JSON response omits it. What will a type assertion alone do?",
+      "Leave the missing field absent",
+      "Create a blank title",
+      "Throw a schema validation error",
+      "Type assertions disappear at runtime. Validate unfamiliar data before using it."
+    ],
+  ],
+  "quiz-git-stage-commit-inspect": [
+    [
+      "You stage a file, edit it again and run git commit without other flags. Which version is recorded?",
+      "The version you staged",
+      "The latest unsaved editor buffer",
+      "Every change in the working tree",
+      "A plain commit records the index. A later change stays outside until you stage it."
+    ],
+    [
+      "Which command previews changes already selected for the next commit?",
+      "git diff --staged",
+      "git diff",
+      "git log -1",
+      "Ordinary diff compares the working tree with the index. The staged form compares the index with HEAD."
+    ],
+  ],
+  "quiz-testing-regression-harness": [
+    [
+      "Positive whole minutes begin at 1. Which pair tests both sides of the limit?",
+      "0 rejected and 1 accepted",
+      "1 accepted and 2 accepted",
+      "0 rejected and -1 rejected",
+      "One input on each side detects accidental inclusion of zero and exclusion of one."
+    ],
+    [
+      "A new test passes even on the broken implementation. What should you inspect first?",
+      "Whether its input and assertion reproduce the bug",
+      "Whether the repaired code has a shorter name",
+      "Whether the test file should be hidden",
+      "A regression test needs to distinguish the faulty behavior from the corrected behavior."
+    ],
+  ],
+  "quiz-debugging-failure-log": [
+    [
+      "Which entry describes a symptom rather than a guess at its cause?",
+      "A blank field displays NaN",
+      "The parser probably skips validation",
+      "The formatter needs rewriting",
+      "A symptom reports what happened. A hypothesis proposes an explanation that can be tested."
+    ],
+    [
+      "A repair handles empty strings. Which note records a remaining uncertainty?",
+      "Whitespace-only inputs have not been tried",
+      "The blank fixture now passes",
+      "The old code was replaced",
+      "Residual risk names an untested case. A passing example describes what has already been checked."
+    ],
+  ],
+  "quiz-security-threat-model": [
+    [
+      "A grade report should be visible only to its owner. What is the protected asset?",
+      "The student's private results",
+      "The color of the report button",
+      "The route name",
+      "Identify the information whose disclosure would cause harm before choosing a control."
+    ],
+    [
+      "Which evidence best supports an owner-only policy?",
+      "A test with an owner and a different signed-in account",
+      "A screenshot of the owner screen",
+      "A diagram of the login page",
+      "A successful owner request does not show what happens to a second account. Test both outcomes."
+    ],
+  ],
+  "quiz-security-secrets-auth": [
+    [
+      "A mobile app needs a third-party credential. Where should the privileged request be made?",
+      "On a server with managed secret storage",
+      "In an app constant",
+      "In a mobile configuration file included in the bundle",
+      "Distributed app files are available to their recipients. Keep privileged credentials off the device."
+    ],
+    [
+      "A user has signed in. What must still be established before returning a private document?",
+      "Permission to read this document",
+      "That the device is online",
+      "That the request shows a user name",
+      "Authentication identifies an account. Authorization checks what that account may access."
+    ],
+  ],
+  "quiz-security-access-control-lab": [
+    [
+      "Which result should an owner-only document test require for another signed-in user?",
+      "Access denied without private content",
+      "A read-only copy of the document",
+      "A successful response without the edit button",
+      "An owner-only policy covers reading too. Removing an edit action does not protect the data."
+    ],
+    [
+      "What does a test suite miss if it checks only denied requests?",
+      "Whether the rightful owner still has access",
+      "Whether the denial message exists",
+      "Whether the test account is distinct",
+      "A policy that denies everyone would pass a negative-only suite. Include a permitted case."
+    ],
+  ],
+  "quiz-security-input-validation": [
+    [
+      "A duration must be an integer from 1 through 60. Which input must fail?",
+      "A numeric value of 2.5",
+      "A numeric value of 60",
+      "A numeric value of 1",
+      "The decimal lies inside the range but violates the integer requirement."
+    ],
+    [
+      "What should a form do with a missing required date?",
+      "Explain the missing field before saving",
+      "Silently choose today",
+      "Store an empty string as a date",
+      "A required field represents a deliberate choice. A guessed date could change the record's meaning."
+    ],
+  ],
+  "quiz-security-injection-output-encoding": [
+    [
+      "A comment includes angle brackets that should appear literally. How should the view display it?",
+      "Use the framework's text rendering",
+      "Insert it as raw markup",
+      "Discard every punctuation mark",
+      "Text rendering preserves the author's words without treating them as document structure."
+    ],
+    [
+      "Where should encoding be chosen if one value appears in multiple output formats?",
+      "At each destination according to its context",
+      "Once before storage for every destination",
+      "Only in the input form",
+      "A text node and a URL have different rules. A single stored encoding cannot represent every context correctly."
+    ],
+  ],
+  "quiz-security-dependency-logging": [
+    [
+      "What belongs in a diagnostic log for a failed sign-in?",
+      "An error category and opaque request ID",
+      "The full submitted form",
+      "The session credential",
+      "A request identifier supports correlation without recording authentication material."
+    ],
+    [
+      "A dependency changes unexpectedly between builds. Which evidence helps explain the change?",
+      "A diff of the dependency lockfile",
+      "A screenshot of the splash screen",
+      "The date of the previous meeting",
+      "A lockfile records resolved versions. Comparing revisions identifies packages that changed."
+    ],
+  ],
+  "quiz-cloud-env-config": [
+    [
+      "A required service URL is missing. What should startup report?",
+      "The missing setting's name",
+      "All configuration values",
+      "A generic success message",
+      "Naming the missing field makes the error actionable without revealing unrelated settings."
+    ],
+    [
+      "Which file is suitable for documenting required environment variables in source control?",
+      "An example file containing placeholders",
+      "An export of live credentials",
+      "A developer's private configuration",
+      "Placeholders communicate names and format. Each environment supplies its real values separately."
+    ],
+  ],
+  "quiz-cloud-ci-deploy-checks": [
+    [
+      "A build succeeds but a required test fails. What should the release gate do?",
+      "Block that candidate until the check passes",
+      "Release because compilation succeeded",
+      "Repeat only the successful build",
+      "Compiling and meeting the tested behavior are separate requirements."
+    ],
+    [
+      "A change lands after a green run. What evidence covers the revised build?",
+      "Passing checks on the new revision",
+      "The earlier green run",
+      "A screenshot of the old release",
+      "Verification applies to the code that ran. A later change needs its own result."
+    ],
+  ],
+  "quiz-cloud-rollback-drill": [
+    [
+      "Which detail identifies the version to restore during a drill?",
+      "A previously qualified artifact identifier",
+      "The word latest",
+      "The current branch name",
+      "A moving tag or branch can change. A fixed identifier names the tested fallback."
+    ],
+    [
+      "After a simulated rollback, which observation demonstrates recovery?",
+      "The affected health check returns to its expected state",
+      "The rollback command started",
+      "The incident log has a title",
+      "Starting the action is not proof that the service works. Recheck the original symptom."
+    ],
+  ],
+  "quiz-cloud-logs-costs": [
+    [
+      "Traffic doubles and total cost doubles. What happens to cost per request?",
+      "It stays the same",
+      "It doubles",
+      "It halves",
+      "Dividing twice the cost by twice the traffic leaves the ratio unchanged."
+    ],
+    [
+      "An alert reports rising errors after an update. Which comparison is most useful?",
+      "Error rates before and after the same revision change",
+      "Today's error count alone",
+      "The size of the release note",
+      "Rates account for traffic volume. Match the time window to the change under investigation."
+    ],
+  ],
+  "quiz-data-quality-rules": [
+    [
+      "A batch has 12 rows and 3 are rejected. How many pass if every row is classified once?",
+      "9 accepted",
+      "12 accepted",
+      "15 accepted",
+      "Each rejected row belongs outside the accepted total. Reconcile both counts against the original batch."
+    ],
+    [
+      "A field must be present and nonblank. Which case distinguishes these two checks?",
+      "A present string containing only spaces",
+      "An absent key",
+      "A normal name",
+      "A spaces-only value exists but contains no useful text after trimming."
+    ],
+  ],
+  "quiz-data-contracts-fixtures": [
+    [
+      "The contract requires a numeric count. Which pair isolates the type requirement?",
+      "3 and \"3\" with all other fields unchanged",
+      "3 and 4 in unrelated rows",
+      "Two rows with the count omitted",
+      "Changing one property at a time ties the observed failure to the intended rule."
+    ],
+    [
+      "Why keep an expected output with a fixture?",
+      "To detect unintended changes in behavior",
+      "To guarantee that all future data are valid",
+      "To avoid running the transformation",
+      "A fixture supplies input. A separate expectation lets the test compare the actual transformation."
+    ],
+  ],
+  "quiz-data-rejected-row-proof": [
+    [
+      "Two rows contain the same invalid value. How can a reviewer distinguish them?",
+      "Keep a source row number with each rejection",
+      "Store one copy of the value",
+      "Record only the number rejected",
+      "A row identifier preserves the connection between each rejection and its source."
+    ],
+    [
+      "Which rejection reason helps a data owner repair a row?",
+      "Quantity must be a positive whole number",
+      "Something went wrong",
+      "Processing stopped",
+      "State the violated constraint so the owner knows what to correct."
+    ],
+  ],
+  "quiz-data-pipeline-lineage": [
+    [
+      "Two reports disagree. Which lineage detail helps identify a stale input?",
+      "The source snapshot each report read",
+      "The color of each chart",
+      "The file extension of the reports",
+      "Different source versions can produce different totals even with identical transforms."
+    ],
+    [
+      "A transformation removes duplicate IDs. Which record explains the smaller output?",
+      "Input and output counts plus the deduplication rule",
+      "The destination filename alone",
+      "Only the final total",
+      "Counts locate the change and the rule explains why records were removed."
+    ],
+  ],
+  "quiz-data-reproducible-report": [
+    [
+      "A report uses the phrase last month. What makes a rerun reproducible?",
+      "Record exact date boundaries and the time zone",
+      "Choose the current date each run",
+      "Keep only the month name",
+      "Relative dates move over time. Fixed bounds identify the intended records."
+    ],
+    [
+      "A report excludes rows with missing prices. What should the author disclose?",
+      "The exclusion rule and how many rows it affected",
+      "Only the final average",
+      "That all products had a price",
+      "An average over known prices may not represent all products. Show what was excluded."
+    ],
+  ],
 };

@@ -511,52 +511,14 @@ export function checkpointQuiz(
   explanation: string,
   conceptIds?: string[]
 ): Quiz {
-  // Q1: Concept purpose — shuffle the 3 answer choices
-  const q1Choices = deterministicShuffle([rightAnswer, wrongAnswerA, wrongAnswerB], `${id}-cp-1`);
-  const q1CorrectIndex = q1Choices.indexOf(rightAnswer);
-
-  // Q2: Review check — shuffle the 3 hardcoded choices
-  const q2Raw = ["A private note with no example", "A small result plus check output", "A claim that the idea is obvious"];
-  const q2Choices = deterministicShuffle(q2Raw, `${id}-cp-2`);
-  const q2CorrectIndex = q2Choices.indexOf("A small result plus check output");
-
-  // Q3: Beginner pitfalls — shuffle the 3 hardcoded choices
-  const q3Raw = ["Naming the assumption", "Recording the check command", "Skipping the failure case"];
-  const q3Choices = deterministicShuffle(q3Raw, `${id}-cp-3`);
-  const q3CorrectIndex = q3Choices.indexOf("Skipping the failure case");
-
-  return {
-    id,
-    lessonId,
-    title,
-    passingScore: 80,
-    questions: [
-      {
-        id: `${id}-1`,
-        prompt: `What is the main purpose of ${concept}?`,
-        choices: q1Choices,
-        correctChoiceIndex: q1CorrectIndex,
-        explanation,
-        conceptIds
-      },
-      {
-        id: `${id}-2`,
-        prompt: `Which check makes ${concept} reviewable?`,
-        choices: q2Choices,
-        correctChoiceIndex: q2CorrectIndex,
-        explanation: "ProofPath treats finished work as an inspectable result plus a check result or explicit review note.",
-        conceptIds
-      },
-      {
-        id: `${id}-3`,
-        prompt: `What should a beginner avoid when practicing ${concept}?`,
-        choices: q3Choices,
-        correctChoiceIndex: q3CorrectIndex,
-        explanation: "The failure case shows whether the work handles real-world mess instead of only the happy path.",
-        conceptIds
-      }
-    ]
-  };
+  return appliedQuiz(id, lessonId, title, {
+    id: `${id}-v2-1`,
+    prompt: `Which statement best explains ${concept}?`,
+    choices: [rightAnswer, wrongAnswerA, wrongAnswerB],
+    correctChoiceIndex: 0,
+    explanation,
+    conceptIds
+  });
 }
 
 /**

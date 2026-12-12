@@ -10,7 +10,9 @@ it("requires more than recurring answers or a fixed choice position in every act
     "When processing or inspecting session data",
     "A logic error from misunderstanding what the function returns",
     "Extract a helper function for the repeated logic",
-    "It would produce a different output or error"
+    "It would produce a different output or error",
+    "A small result plus check output",
+    "Skipping the failure case"
   ]);
   for (const quiz of active) {
     const grade = (answers: number[]) =>
