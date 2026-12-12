@@ -53,6 +53,12 @@ describe("sample lesson journey without onboarding", () => {
     expect(screen.queryByText("Previously passed")).toBeNull();
     expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
 
+    // The optional lab must stay distinguishable with both editors open.
+    fireEvent.click(screen.getByRole("button", { name: "Try a two-line challenge" }));
+    for (const name of ["Run file", "Run practice file", "Reset practice", "Reset starter", "Check practice code"]) {
+      expect(screen.getByRole("button", { name })).toHaveTextContent(name);
+    }
+
     // Checkpoint: answer correctly and pass.
     fireEvent.click(screen.getByRole("button", { name: "Checkpoint step" }));
     const quiz = getQuizForLesson(SAMPLE_LESSON_ID);
