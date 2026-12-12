@@ -9,12 +9,14 @@ import type { EditorDraftStore, RestoreRecoveryResult } from "@/storage/draft-st
  */
 export interface DurableProgressPort {
   readUpdatedAt(): Promise<string>;
+  readBeforeRestore?(): Promise<Pick<UserProgress, "updatedAt" | "restoreTransactionId">>;
   read(): Promise<UserProgress>;
   write(progress: UserProgress): Promise<void>;
 }
 
 export interface CoordinatedRestoreResult {
   ok: boolean;
+  pending?: boolean;
   progress?: UserProgress;
   error?: string;
 }
@@ -77,7 +79,10 @@ export async function coordinatedProgressRestore({
   now?: string;
 }): Promise<CoordinatedRestoreResult> {
   const oldDrafts = await draftStore.exportAll();
-  const oldUpdatedAt = await progressPort.readUpdatedAt();
+  const old = progressPort.readBeforeRestore
+    ? await progressPort.readBeforeRestore()
+    : { updatedAt: await progressPort.readUpdatedAt(), restoreTransactionId: undefined };
+  const oldUpdatedAt = old.updatedAt;
   const transactionId = createRestoreTransactionId(now);
 
   const restored = restoreProgressBackup(content, backup, now);
@@ -95,6 +100,7 @@ export async function coordinatedProgressRestore({
     await draftStore.writeRestoreJournal({
       version: 2,
       transactionId,
+      oldTransactionId: old.restoreTransactionId,
       createdAt: now,
       oldDrafts,
       newDrafts: backup.drafts,
@@ -104,6 +110,7 @@ export async function coordinatedProgressRestore({
   } catch (caughtError) {
     return {
       ok: false,
+      pending: true,
       error: caughtError instanceof Error
         ? caughtError.message
         : "This device could not stage the restore safely."
@@ -115,11 +122,11 @@ export async function coordinatedProgressRestore({
     // Keep the journal whenever rollback may be incomplete so startup can
     // decide from the durable progress identity. A journal is harmless and
     // idempotent; deleting it early could expose a mixed state.
-    if (draftResult.rollbackComplete) {
-      await draftStore.clearRestoreJournal().catch(() => undefined);
-    }
+    const pending = !draftResult.rollbackComplete
+      || !(await draftStore.clearRestoreJournal().then(() => true, () => false));
     return {
       ok: false,
+      pending,
       error: draftResult.rollbackComplete
         ? draftResult.error
         : `${draftResult.error} Recovery information was kept; ProofPath will finish reconciling on the next launch.`
@@ -146,7 +153,9 @@ export async function coordinatedProgressRestore({
     try {
       await draftStore.clearRestoreJournal();
     } catch {
-      // Data is coherent; a leftover journal is idempotent on next launch.
+      // Do not permit a later edit while the journal could still overwrite it.
+      return { ok: true, progress: nextProgress, pending: true,
+        error: "Your backup was restored. Finish journal cleanup before continuing." };
     }
     return { ok: true, progress: nextProgress };
   }
@@ -157,19 +166,19 @@ export async function coordinatedProgressRestore({
   // must keep the journal rather than risk pairing new progress with old drafts.
   const confirmedOld = writeError !== null
     && persisted
-    && persisted.restoreTransactionId !== transactionId
+    && persisted.restoreTransactionId === old.restoreTransactionId
     && persisted.updatedAt === oldUpdatedAt;
 
   if (confirmedOld) {
     const rollback = await draftStore.importAll(oldDrafts);
-    if (rollback.ok) {
-      await draftStore.clearRestoreJournal().catch(() => undefined);
-    }
+    const pending = !rollback.ok
+      || !(await draftStore.clearRestoreJournal().then(() => true, () => false));
     const reason = writeError instanceof Error
       ? writeError.message
       : "Progress storage did not retain the restored snapshot.";
     return {
       ok: false,
+      pending,
       error: rollback.ok
         ? reason
         : `${reason} Editor drafts could not be fully rolled back; ProofPath will finish recovery on the next launch.`
@@ -181,7 +190,8 @@ export async function coordinatedProgressRestore({
   // the journal; startup recovery will establish one coherent side.
   return {
     ok: false,
-    error: "ProofPath could not verify which progress snapshot is durable. The restore journal was kept, and the next launch will reconcile progress and drafts to one coherent state."
+    pending: true,
+    error: "ProofPath could not verify which progress snapshot is durable. Both draft snapshots were kept. Retry recovery before editing."
   };
 }
 

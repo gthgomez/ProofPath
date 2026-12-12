@@ -1,5 +1,6 @@
 import {
   createEditorDraftStore,
+  RESTORE_JOURNAL_KEY,
   draftStorageKey,
   type DraftPersistence,
   type DraftState,
@@ -21,6 +22,9 @@ const webDraftPersistence: DraftPersistence = {
   async read(key) {
     // The in-memory mirror wins: it holds the newest value even when a durable
     // write failed and the browser retained an older copy.
+    if (key === RESTORE_JOURNAL_KEY && typeof window !== "undefined") {
+      return window.localStorage.getItem(key);
+    }
     const mirrored = memoryDrafts.get(key);
     if (mirrored !== undefined) {
       return mirrored;
@@ -82,14 +86,9 @@ const webDraftPersistence: DraftPersistence = {
       for (let index = 0; index < storage.length; index += 1) {
         const key = storage.key(index);
         if (key && key.startsWith(draftStorageKey(""))) {
-          try {
-            const value = storage.getItem(key);
-            if (value !== null) {
-              values.set(key, value);
-            }
-          } catch {
-            // Skip unreadable entries; a partial backup is safer than a crash.
-          }
+          // Never export or stage an incomplete recovery snapshot.
+          const value = storage.getItem(key);
+          if (value !== null) values.set(key, value);
         }
       }
     }

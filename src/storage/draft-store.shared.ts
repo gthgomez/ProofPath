@@ -24,7 +24,7 @@
  */
 
 export const DRAFT_KEY_PREFIX = "proofpath.editor_draft.v1.";
-const RESTORE_JOURNAL_KEY = "proofpath.restore.journal.v1";
+export const RESTORE_JOURNAL_KEY = "proofpath.restore.journal.v1";
 
 /** Stored marker for an explicit reset. Not a possible program body. */
 const DRAFT_RESET_MARKER = "\u0000proofpath:reset";
@@ -66,6 +66,7 @@ export interface RestoreJournal {
   version: 2;
   /** Durable identity written into the restored progress snapshot. */
   transactionId: string;
+  oldTransactionId?: string;
   createdAt: string;
   oldDrafts: Record<string, DraftState>;
   newDrafts: Record<string, DraftState>;
@@ -274,38 +275,22 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
   }
 
   async function readRestoreJournal(): Promise<RestoreJournal | RestoreJournalV1 | null> {
-    let raw: string | null;
-    try {
-      raw = await persistence.read(RESTORE_JOURNAL_KEY);
-    } catch {
-      return null;
-    }
-    if (!raw) {
-      return null;
-    }
-
-    try {
-      const parsed = JSON.parse(raw) as Partial<RestoreJournal | RestoreJournalV1>;
-      const sharedValid = typeof parsed.createdAt === "string"
-        && typeof parsed.oldProgressUpdatedAt === "string"
-        && typeof parsed.newProgressUpdatedAt === "string"
-        && parsed.oldDrafts
-        && parsed.newDrafts
-        && typeof parsed.oldDrafts === "object"
-        && typeof parsed.newDrafts === "object";
-      if (!sharedValid) {
-        return null;
-      }
+    const raw = await persistence.read(RESTORE_JOURNAL_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as Partial<RestoreJournal | RestoreJournalV1>;
+    const validDrafts = (value: unknown) => value && typeof value === "object" && !Array.isArray(value)
+      && Object.entries(value).every(([id, state]) => id && (state?.status === "reset"
+        || (state?.status === "draft" && typeof state.code === "string")));
+    if (typeof parsed.createdAt === "string"
+      && typeof parsed.oldProgressUpdatedAt === "string"
+      && typeof parsed.newProgressUpdatedAt === "string"
+      && validDrafts(parsed.oldDrafts) && validDrafts(parsed.newDrafts)) {
       if (parsed.version === 2 && typeof parsed.transactionId === "string" && parsed.transactionId.length > 0) {
         return parsed as RestoreJournal;
       }
-      if (parsed.version === 1) {
-        return parsed as RestoreJournalV1;
-      }
-      return null;
-    } catch {
-      return null;
+      if (parsed.version === 1) return parsed as RestoreJournalV1;
     }
+    throw new Error("The restore journal cannot be interpreted safely.");
   }
 
   return {
@@ -390,6 +375,9 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
       return importing;
     },
     async writeRestoreJournal(journal) {
+      if (await persistence.read(RESTORE_JOURNAL_KEY) !== null) {
+        throw new Error("Resolve the pending restore before starting a new one.");
+      }
       const serialized = JSON.stringify(journal);
       try {
         await writeDurable(RESTORE_JOURNAL_KEY, serialized);
@@ -408,7 +396,12 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
       await persistence.remove(RESTORE_JOURNAL_KEY);
     },
     async recoverPendingRestore(readProgressIdentity) {
-      const journal = await readRestoreJournal();
+      let journal;
+      try {
+        journal = await readRestoreJournal();
+      } catch {
+        return { existed: true, applied: null, error: "The restore journal could not be read safely. Storage was left untouched." };
+      }
       if (!journal) {
         return { existed: false, applied: null };
       }
@@ -428,9 +421,10 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
 
       let useNew: boolean;
       if (journal.version === 2) {
-        useNew = identity.restoreTransactionId === journal.transactionId;
+        useNew = identity.restoreTransactionId === journal.transactionId
+          && identity.updatedAt === journal.newProgressUpdatedAt;
         const isClearlyOld = !useNew
-          && identity.restoreTransactionId === undefined
+          && identity.restoreTransactionId === journal.oldTransactionId
           && identity.updatedAt === journal.oldProgressUpdatedAt;
         if (!useNew && !isClearlyOld) {
           return {
@@ -441,6 +435,9 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
         }
       } else {
         // Legacy journal: the timestamp is the only identity available.
+        if (journal.newProgressUpdatedAt === journal.oldProgressUpdatedAt) {
+          return { existed: true, applied: null, error: "The legacy restore timestamps are ambiguous. Both draft snapshots were kept." };
+        }
         if (identity.updatedAt === journal.newProgressUpdatedAt) {
           useNew = true;
         } else if (identity.updatedAt === journal.oldProgressUpdatedAt) {

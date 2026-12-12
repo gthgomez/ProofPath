@@ -1,3 +1,4 @@
+import { useRecovery } from "./recovery";
 import { useSQLiteContext } from "expo-sqlite";
 import type { PropsWithChildren, ReactElement } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -80,6 +81,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
 
 function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
   const db = useSQLiteContext();
+  const recoveryGate = useRecovery(true);
   const [progress, setProgress] = useState<UserProgress>(() => createInitialProgress());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,12 +113,13 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
         const recovery = await recoverPendingProgressRestore(editorDraftStore, {
           read: () => loadProgress(db)
         });
-        if (isMounted && recovery.error) {
-          setError(recovery.error);
+        if (isMounted) {
+          if (recovery.error) recoveryGate.block(recovery.error);
+          else recoveryGate.ready();
         }
       } catch (caughtError) {
         if (isMounted) {
-          setError(caughtError instanceof Error ? caughtError.message : "Unable to load progress.");
+          recoveryGate.block(caughtError instanceof Error ? caughtError.message : "Unable to load progress.");
         }
       } finally {
         if (isMounted) {
@@ -130,9 +133,10 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
     return () => {
       isMounted = false;
     };
-  }, [db]);
+  }, [db, recoveryGate.attempt]);
 
   const updateProgress = useCallback((createNextProgress: (currentProgress: UserProgress) => UserProgress): void => {
+    if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return;
     const rawNextProgress = createNextProgress(progressRef.current);
     const nextProgress = reconcileDerivedProgress(getContentForRole(contentPack, rawNextProgress.profile.roleTargetId), rawNextProgress);
     progressRef.current = nextProgress;
@@ -152,7 +156,7 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
           setIsSaving(false);
         }
       });
-  }, [db]);
+  }, [db, progress.restoreTransactionId]);
 
   const value = useMemo<ProgressContextValue>(() => {
     const roleScopedContent = getContentForRole(contentPack, progress.profile.roleTargetId);
@@ -180,6 +184,7 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
         updateProgress((currentProgress) => submitQuizAttempt(currentProgress, quiz, selectedChoiceIndexes));
       },
       addEvidence: (input) => {
+        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return false;
         const validationError = validateEvidenceDraft(input);
 
         if (validationError) {
@@ -199,6 +204,8 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
         updateProgress((currentProgress) => placementSkip(currentProgress, lessonIds, quizIds));
       },
       resetLocalProgress: async () => {
+        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return;
+        recoveryGate.locked.current = true;
         setIsSaving(true);
         try {
           await saveQueueRef.current.catch(() => undefined);
@@ -218,10 +225,15 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
         } catch (caughtError) {
           setError(caughtError instanceof Error ? caughtError.message : "Unable to reset progress.");
         } finally {
+          recoveryGate.locked.current = false;
           setIsSaving(false);
         }
       },
       restoreBackup: async (backup) => {
+        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) {
+          return { ok: false, error: "Storage is busy. Wait for recovery to finish." };
+        }
+        recoveryGate.locked.current = true;
         setIsSaving(true);
         try {
           // Let already-issued saves settle before replacing the store, so a
@@ -232,11 +244,15 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
             content: contentPack,
             draftStore: editorDraftStore,
             progressPort: {
+              readBeforeRestore: () => loadProgress(db),
               readUpdatedAt: async () => (await loadProgress(db)).updatedAt,
               read: () => loadProgress(db),
               write: (nextProgress) => saveProgress(db, nextProgress)
             }
           });
+
+          if (result.pending) recoveryGate.block(result.error ?? "Retry storage recovery before editing.");
+          else recoveryGate.locked.current = false;
 
           if (result.ok && result.progress) {
             progressRef.current = result.progress;
@@ -250,6 +266,7 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
           return { ok: false, error: message };
         } catch (caughtError) {
           const message = caughtError instanceof Error ? caughtError.message : "Unable to restore the backup.";
+          recoveryGate.block(message);
           setError(message);
           return { ok: false, error: message };
         } finally {
@@ -258,6 +275,8 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
       }
     };
   }, [db, error, isLoading, isSaving, progress, updateProgress]);
+
+  if (recoveryGate.screen) return recoveryGate.screen;
 
   return (
     <ProgressContext.Provider value={value}>
