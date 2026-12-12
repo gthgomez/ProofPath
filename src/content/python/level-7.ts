@@ -1078,7 +1078,7 @@ const integrationCapstoneLesson = proofLesson({
   slug: "python-integration-capstone",
   title: "Integration Capstone: Build the Study Dashboard",
   summary: "Build a two-layer Study Dashboard with SQLite persistence: session_repository.py for data access, tracker_service.py for business logic, and a CLI interface.",
-  bodyMarkdown: "## Architecture\n\nYou are building a Study Dashboard from scratch, not just planning one. The project has four files:\n\n### 1. session_repository.py\nSessionRepository wraps all SQLite access: create_table(), add_session(topic, minutes), get_all(), and totals_by_topic(). No business logic lives here — only SQL.\n\n### 2. tracker_service.py\nTrackerService contains validation and report generation: add_session(topic, minutes) validates that topic is non-empty and minutes > 0, then delegates storage to the repository. generate_report() pulls all sessions and formats them as a human-readable string.\n\n### 3. cli.py\nA command-line interface using argparse with three flags: --add <topic> <minutes> to add a session, --report to print the report, and --db <path> to specify the database file.\n\n### 4. tests/test_integration.py\nEnd-to-end tests that create an in-memory database, exercise the full add-and-report flow, and verify that validation rejections raise appropriate errors.\n\n## Starter Code\n\nEach module starts as `pass` stubs. Your job is to fill in every function body so the full stack works end-to-end.\n\n## Repository Pattern\n\nThe repository pattern separates data access (SQL) from business logic (validation, formatting). This means:\n- If the database schema changes, you only change SessionRepository.\n- If validation rules change, you only change TrackerService.\n- The CLI never touches SQL directly.\n\n## What Success Looks Like\n\n```\npython cli.py --db study.db --add python 30\npython cli.py --db study.db --add sql 20\npython cli.py --db study.db --report\n```\nThe report should show both sessions with a total at the bottom.",
+  bodyMarkdown: "## Architecture\n\nYou are building a Study Dashboard from scratch, not just planning one. The project has four files:\n\n### 1. session_repository.py\nSessionRepository wraps all SQLite access: create_table(), add_session(topic, minutes), get_all(), and totals_by_topic(). No business logic lives here — only SQL.\n\n### 2. tracker_service.py\nTrackerService contains validation and report generation: add_session(topic, minutes) validates that topic is non-empty and minutes > 0, then delegates storage to the repository. generate_report() pulls all sessions and formats them as a human-readable string.\n\n### 3. cli.py\nA command-line interface using argparse with three flags: --add <topic> <minutes> to add a session, --report to print the report, and --db <path> to specify the database file.\n\n### 4. tests/test_integration.py\nEnd-to-end tests that create an in-memory database, exercise the full add-and-report flow, and verify that validation rejections raise appropriate errors.\n\n## Starter Code\n\nIn Code Lab, import sqlite3 and fill in the two classes. Use :memory: for each database. Return (topic, total_minutes) pairs from totals_by_topic() and show the grand total in the report. Run the CLI and file persistence checks separately on your desktop.\n\n## Repository Pattern\n\nThe repository pattern separates data access (SQL) from business logic (validation, formatting). This means:\n- If the database schema changes, you only change SessionRepository.\n- If validation rules change, you only change TrackerService.\n- The CLI never touches SQL directly.\n\n## What Success Looks Like\n\n```\npython cli.py --db study.db --add python 30\npython cli.py --db study.db --add sql 20\npython cli.py --db study.db --report\n```\nThe report should show both sessions with a total at the bottom.",
   estimatedMinutes: 25,
   difficulty: "portfolio",
   skillIds: [
@@ -1098,7 +1098,7 @@ const integrationCapstoneLesson = proofLesson({
     "Know how to use argparse for CLI flags.",
     "Know how to use pytest for automated tests."
   ],
-  testingFocus: "You will test that the repository accepts and retrieves sessions, the service validates and rejects bad input, and the CLI parses add and report flags correctly.",
+  testingFocus: "Code Lab checks the repository and service together. On desktop, also test the add and report flags and confirm that saved rows survive a restart.",
   objective: "Build a working Study Dashboard with separate repository, service, CLI, and test layers.",
   whyItMatters: "Professional Python projects separate data access from business logic. This capstone proves you can build a complete offline utility with clean architecture.",
   coreConcept: "The repository pattern separates database queries from application logic. SessionRepository owns SQL only. TrackerService owns validation and formatting. Tests exercise the full stack through the public interfaces.",
@@ -1111,11 +1111,11 @@ const integrationCapstoneLesson = proofLesson({
   practiceCheck: "If the report is empty, check that create_table ran before add_session. If totals are wrong, check that get_all returns the correct rows before the service sums them.",
   practiceReps: pythonIntegrationCapstonePracticeReps,
   miniTitle: "Build the Study Dashboard",
-  miniGoal: "Implement all four modules (repository, service, CLI, tests) and verify the full flow.",
+  miniGoal: "Implement the repository and service here. On desktop, add the CLI and integration tests to verify the full flow.",
   miniSteps: [
-    "Implement SessionRepository with create_table, add_session, get_all, totals_by_topic",
+    "Import sqlite3 and implement SessionRepository with create_table, add_session, get_all and totals_by_topic. Return a list of (topic, total_minutes) pairs for the totals.",
     "Implement TrackerService with add_session (validate topic non-empty, minutes > 0) and generate_report",
-    "Implement cli.py with argparse --add, --report, --db flags",
+    "On desktop, implement cli.py with argparse --add, --report, --db flags",
     "Write tests/test_integration.py that tests the full add-and-report flow",
     "Run the test and CLI to confirm the end-to-end flow works"
   ],
@@ -1133,8 +1133,34 @@ const integrationCapstoneLesson = proofLesson({
   requiredOutputIncludes: ["python", "30", "sql", "20", "Total"],
   runnerLanguage: "python",
   runnerStarterCode: "class SessionRepository:\n    def __init__(self, db_path):\n        pass\n    def create_table(self):\n        pass\n    def add_session(self, topic, minutes):\n        pass\n    def get_all(self):\n        return []\n    def totals_by_topic(self):\n        return []\n\nclass TrackerService:\n    def __init__(self, repository):\n        pass\n    def add_session(self, topic, minutes):\n        pass\n    def generate_report(self):\n        return ''\n\nrepo = SessionRepository(':memory:')\nrepo.create_table()\nservice = TrackerService(repo)\nservice.add_session('python', 30)\nservice.add_session('sql', 20)\nprint(service.generate_report())",
-  runnerTestCode: "import sqlite3\n\n# Test 1: Repository accepts and retrieves sessions\nrepo = SessionRepository(':memory:')\nrepo.create_table()\nrepo.add_session('python', 30)\nrepo.add_session('sql', 20)\nall_sessions = repo.get_all()\nassert len(all_sessions) == 2, f'Expected 2 sessions, got {len(all_sessions)}'\ntotals = repo.totals_by_topic()\nassert len(totals) == 2, f'Expected 2 topic totals, got {len(totals)}'\nprint('repository sessions passed')\n\n# Test 2: Service generates a report\nservice = TrackerService(repo)\nreport = service.generate_report()\nassert 'python' in report\nassert 'sql' in report\nassert 'Total' in report\nprint('service report passed')\nprint('python 30 sql 20 Total: 50')\n\n# Test 3: Service validates input\ntry:\n    service.add_session('', 30)\n    raise AssertionError('empty topic should raise ValueError')\nexcept ValueError:\n    print('validation topic passed')",
+  runnerTestCode: "import sqlite3\n\n# Test 1: Repository accepts and retrieves sessions\nrepo = SessionRepository(':memory:')\nrepo.create_table()\nrepo.add_session('python', 30)\nrepo.add_session('sql', 20)\nall_sessions = repo.get_all()\nassert len(all_sessions) == 2, f'Expected 2 sessions, got {len(all_sessions)}'\ntotals = repo.totals_by_topic()\nassert len(totals) == 2, f'Expected 2 topic totals, got {len(totals)}'\nassert dict(totals) == {'python': 30, 'sql': 20}, 'Return the sum for each topic'\nprint('repository sessions passed')\n\n# Test 2: Service generates a report\nservice = TrackerService(repo)\nreport = service.generate_report()\nassert 'python' in report\nassert 'sql' in report\nassert 'Total' in report\nassert '50' in report, 'Include the grand total of both sessions'\nprint(report)\nprint('service report passed')\n\n# Test 3: Service validates input\ntry:\n    service.add_session('', 30)\n    raise AssertionError('empty topic should raise ValueError')\nexcept ValueError:\n    print('validation topic passed')",
   hiddenTests: [
+    {
+      id: "integration-capstone-aggregates-sessions",
+      name: "Report totals reflect the stored sessions",
+      code: `repo = SessionRepository(':memory:')
+repo.create_table()
+service = TrackerService(repo)
+for topic, minutes in [("learner's notes", 7), ("revision", 11), ("learner's notes", 19)]:
+    service.add_session(topic, minutes)
+assert len(repo.get_all()) == 3
+totals = repo.totals_by_topic()
+assert len(totals) == 2
+assert dict(totals) == {"learner's notes": 26, "revision": 11}
+report = service.generate_report()
+assert "learner's notes" in report and "revision" in report and "37" in report
+other = SessionRepository(':memory:')
+other.create_table()
+assert other.get_all() == []
+assert len(repo.get_all()) == 3
+try:
+    service.add_session("revision", 0)
+except ValueError:
+    pass
+else:
+    raise AssertionError("zero minutes should raise ValueError")
+assert len(repo.get_all()) == 3`
+    },
     {
       id: "integration-capstone-handles-empty-db",
       name: "Integration handles empty database",
@@ -1235,7 +1261,7 @@ integrationCapstoneLesson.depth = {
     story: "You have built each piece of the Study Dashboard separately. Now wire them together: the repository owns all SQL, the service owns validation and reporting, and the CLI owns user interaction.",
     usesConcepts: ["py.sqlite.query"],
     learnerOwns: ["SessionRepository", "TrackerService"],
-    checkerOwns: ["integration-capstone-handles-empty-db", "integration-capstone-rejects-negative-minutes"],
+    checkerOwns: ["integration-capstone-aggregates-sessions", "integration-capstone-handles-empty-db", "integration-capstone-rejects-negative-minutes"],
     runExpectation: "prints repository sessions passed service report passed validation topic passed"
   },
   understandingProofPrompt: "Why is it important to separate SQL queries into a repository layer instead of writing them directly in the service or CLI? What changes when you add a new query?",
