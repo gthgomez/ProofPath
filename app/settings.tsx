@@ -210,7 +210,7 @@ export default function SettingsScreen(): ReactElement {
                 {Platform.OS === "web" ? "Download backup" : "Share backup file"}
               </ButtonShell>
             </Row>
-            {lastSuccess ? <MutedText>{lastSuccess}</MutedText> : null}
+            {lastSuccess ? <MutedText>This visit · {lastSuccess}</MutedText> : null}
             <SectionTitle>Restore a saved copy</SectionTitle>
             <Row>
               <ButtonShell

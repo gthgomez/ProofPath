@@ -7,8 +7,9 @@ export interface CodeLabHandoff {
 }
 
 export interface CodeLabProps {
-  /** Render the pending check action in the lesson footer instead of duplicating it. */
+  afterStatus?: import("react").ReactNode;
   practiceLabel?: string;
+  /** Render the pending check action in the lesson footer instead of duplicating it. */
   footerAction?: import("react").Ref<{ runChecks(): void }>;
   onBusyChange?: (running: boolean) => void;
   attemptHistory?: CodeRunAttempt[];

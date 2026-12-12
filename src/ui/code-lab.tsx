@@ -36,7 +36,17 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+  // A fresh run can put the result below the fold on a short screen.
+  // Hydration and edits must never force a scroll back to a historical result.
+  const statusRef = useRef<View>(null);
+  const lastAttempt = useRef(latestRun?.id);
+  useEffect(() => {
+    if (!latestRun || latestRun.id === lastAttempt.current) return;
+    lastAttempt.current = latestRun.id;
+    const status = statusRef.current as unknown as HTMLElement | null;
+    status?.scrollIntoView?.({ block: "nearest" });
+  }, [latestRun?.id]);
   const [code, setCode] = useState(runnerSpec.starterCode);
   const lastHandoffToken = useRef<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -314,12 +324,12 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
         </ButtonShell>
       </Row>
       {runError ? <MutedText accessibilityRole="alert">{runError}</MutedText> : null}
-      <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
+      <View ref={statusRef} accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
         <Row>
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
-        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
-        {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-        {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+          {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
+          {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
+          {verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
         </Row>
         <MutedText>
           {isRunning
@@ -349,13 +359,14 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
                     : "Run file to inspect output. Run checks when you are ready to validate the answer."}
         </MutedText>
       </View>
+      {afterStatus}
       {scaffoldNotice && !latestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
       {restored && !isRunning ? (
         <MutedText>Backup reports a {latestRun?.passed ? "pass" : "failure"}. Output withheld.</MutedText>
       ) : latestRun || isRunning ? <CodeTerminal events={terminalEvents} /> : null}
       {diagnostics.length ? <CodeProblems diagnostics={diagnostics} onSelectLine={setFocusedLine} /> : null}
       <SectionTitle>Visible checks</SectionTitle>
-      <MutedText>Only learner-facing check feedback appears here; private check details stay redacted.</MutedText>
+      <MutedText>Private check details stay hidden.</MutedText>
       {runnerSpec.visibleTests.map((test) => (
         <MutedText key={test.id}>{test.name}{formatVisibleTestExpectation(test.expectedOutputIncludes)}</MutedText>
       ))}
@@ -494,7 +505,7 @@ function RunHistory({ attempts }: { attempts: CodeRunAttempt[] }): ReactElement 
       <SectionTitle>Recent attempts</SectionTitle>
       {attempts.map((attempt, index) => (
         <Row key={attempt.id}>
-          <Badge tone={attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
+          <Badge tone={attempt.importedAt ? "blue" : attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
           <Badge tone={attempt.runMode === "run_checks" ? "amber" : "blue"}>{attempt.runMode === "run_checks" ? "checks" : "file"}</Badge>
           <MutedText>{resultStatusLabel(attempt)} - {runtimeLabel(attempt)}</MutedText>
         </Row>

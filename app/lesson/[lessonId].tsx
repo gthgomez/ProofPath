@@ -21,7 +21,8 @@ import { formatPolicyViolationFeedback } from "@/sandbox/feedback";
 import { deriveLessonWorkflow, type LessonWorkflowStep, STEPS } from "@/domain/lesson-workflow";
 import { firstScriptRepair, firstScriptTransfer } from "@/content/python/first-script-practice";
 import type { CodeRunAttempt } from "@/domain/types";
-import { getCurrentQuizAttempt, getMissionProofChecklist } from "@/domain/progress";
+import { getContentForRole } from "@/domain/role-routing";
+import { getCurrentQuizAttempt, getMissionProofChecklist, getMissionSupportedLessonIds, isLessonSatisfied } from "@/domain/progress";
 
 const beginnerPythonSupportLessonIds = new Set([
   "lesson-python-values",
@@ -55,6 +56,7 @@ export default function LessonDetailScreen(): ReactElement {
   const [labBusy, setLabBusy] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [showRequirements, setShowRequirements] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
   const checkAction = useRef<{ runChecks(): void }>(null);
   const firstUnanswered = useRef<Text>(null);
@@ -199,7 +201,7 @@ export default function LessonDetailScreen(): ReactElement {
   const lessonDone = progress.completedLessonIds.includes(lesson.id);
   const miniProjectDone = progress.completedLessonMiniProjectIds.includes(lesson.id);
   const quizDone = quiz ? progress.completedQuizIds.includes(quiz.id) : false;
-  const lessonProgressPercent = Math.round(((miniProjectDone ? 1 : 0) + (quizDone ? 1 : 0)) / 2 * 100);
+  const lessonProgressPercent = (miniProjectDone ? 50 : 0) + (quizDone ? 50 : 0);
   const prior = quiz ? progress.quizAttempts.find(attempt => attempt.quizId === quiz.id) : undefined;
   const latestQuizAttempt = quiz && !retrying ? getCurrentQuizAttempt(progress, quiz) : undefined;
   const firstOpen = quiz?.questions.findIndex((_, i) => selectedChoiceIndexes[i] === undefined);
@@ -224,10 +226,12 @@ export default function LessonDetailScreen(): ReactElement {
   const moduleItem = contentPack.modules.find((candidate) => candidate.id === lesson.moduleId);
   const moduleLessonIds = moduleItem?.lessonIds ?? [];
   const lessonPosition = moduleLessonIds.indexOf(lesson.id);
-  const nextLessonId = lessonPosition >= 0 ? moduleLessonIds[lessonPosition + 1] : undefined;
-  const previousLessonId = lessonPosition > 0 ? moduleLessonIds[lessonPosition - 1] : undefined;
+  const nextLessonId = lessonPosition >= 0
+    ? moduleLessonIds.slice(lessonPosition + 1).find(id => !isLessonSatisfied(progress, id)) : undefined;
+  const previousLessonId = lessonPosition > 0
+    ? moduleLessonIds.slice(0, lessonPosition).find(id => !isLessonSatisfied(progress, id)) : undefined;
   const previousLesson = previousLessonId ? findLesson(contentPack, previousLessonId) : undefined;
-  const hasUnfinishedPrerequisites = lessonPosition > 0 && moduleLessonIds.slice(0, lessonPosition).some((id) => !progress.completedLessonIds.includes(id));
+  const hasUnfinishedPrerequisites = Boolean(previousLessonId);
   const fluencyRepTone = opensBeginnerPythonSupport ? "green" : "teal";
   const fluencyRepLabel = opensBeginnerPythonSupport ? "guided reps" : "optional reps";
 
@@ -271,6 +275,15 @@ export default function LessonDetailScreen(): ReactElement {
     }
   };
 
+  const transfer = latestPassingCheckRun && pilot ? (
+    <>
+      <ButtonShell variant="secondary" accessibilityState={{ expanded: showTransfer }}
+        onPress={() => setShowTransfer(value => !value)}>
+        {showTransfer ? "Close transfer challenge" : "Try a two-line challenge"}
+      </ButtonShell>
+      {showTransfer ? <PracticeLab id="transfer" /> : null}
+    </>
+  ) : null;
   const pendingCheck = currentStep === "apply" && !miniProjectDone;
   const reviewing = currentStep === "checkpoint" && !!latestQuizAttempt;
   const beginRetry = () => {
@@ -549,6 +562,7 @@ export default function LessonDetailScreen(): ReactElement {
         <Panel style={split ? { flex: 1, minWidth: 0 } : undefined}>
           <CodeLab
             key={lesson.id + (progress.restoreTransactionId ?? "")}
+            afterStatus={!split ? transfer : null}
             attemptHistory={lessonCodeRunHistory}
             handoff={practiceHandoff}
             footerAction={pendingCheck ? checkAction : undefined}
@@ -567,12 +581,7 @@ export default function LessonDetailScreen(): ReactElement {
           {latestPassingCheckRun ? (
             <>
               <MutedText>Local check saved · {new Date(latestPassingCheckRun.createdAt).toLocaleDateString()}</MutedText>
-              {pilot ? (
-                <ButtonShell variant="secondary" onPress={() => setShowTransfer(value => !value)}>
-                  {showTransfer ? "Close transfer challenge" : "Try a two-line challenge"}
-                </ButtonShell>
-              ) : null}
-              {pilot && showTransfer ? <PracticeLab id="transfer" /> : null}
+              {split ? transfer : null}
               {!isPreview ? (
                 <Link href={{ pathname: "/evidence", params: { lessonId: lesson.id, prefill: "codelab" } }} asChild>
                   <ButtonShell variant="tertiary">Add evidence now</ButtonShell>
@@ -685,8 +694,9 @@ export default function LessonDetailScreen(): ReactElement {
 
       {/* Evidence Step Content */}
       {currentStep === "evidence" && (() => {
-        const trackId = moduleItem?.trackId;
-        const linkedMission = trackId ? contentPack.projectMissions.find((m) => m.trackId === trackId) : undefined;
+        const role = getContentForRole(contentPack, progress.profile.roleTargetId);
+        const linkedMission = role.projectMissions.find(mission =>
+          getMissionSupportedLessonIds(mission, role.lessons, role).includes(lesson.id));
         const checklist = linkedMission ? getMissionProofChecklist(progress, linkedMission) : [];
 
         return (
@@ -702,57 +712,46 @@ export default function LessonDetailScreen(): ReactElement {
                     : "Portfolio evidence not saved"}
               </Badge>
             </Row>
-            <SectionTitle>Portfolio connection & proof</SectionTitle>
-            <BodyText>
-              Lesson achievement (practice and checkpoint) and portfolio evidence are different claims. Step 5 turns this lesson into a
-              separate portfolio artifact you can explain to a reviewer.
-            </BodyText>
-            
-            <SubPanel>
-              <SectionTitle>Portfolio task</SectionTitle>
-              <BodyText>{lesson.desktopTask}</BodyText>
-              <MutedText>Prompt: {lesson.evidencePrompt}</MutedText>
-              <MutedText>Reflection: {lesson.workshop.reflectionPrompt}</MutedText>
-            </SubPanel>
-
-            {linkedMission ? (
-              <SubPanel>
-                <SectionTitle>Linked Mission Checklist: {linkedMission.title}</SectionTitle>
-                <BodyText style={{ fontSize: 13, color: colors.muted, marginBottom: spacing.xs }}>
-                  Evidence requirements needed to complete the mission:
-                </BodyText>
-                {checklist.map((item) => (
-                  <Row key={item.id} style={{ marginVertical: 2, alignItems: "center" }}>
-                    <View style={{ marginRight: 8 }}>
-                      <Badge tone={item.complete ? "green" : "ink"}>
-                        {item.complete ? "✓" : "✗"}
-                      </Badge>
-                    </View>
-                    <Text style={{ fontSize: 13, color: item.complete ? colors.text : colors.muted }}>
-                      {item.label} {item.required ? "(Required)" : ""}
-                    </Text>
-                  </Row>
-                ))}
-              </SubPanel>
-            ) : null}
-
+            <SectionTitle>Explain your work</SectionTitle>
+            <BodyText>{lesson.workshop.reflectionPrompt}</BodyText>
+            <MutedText>Describe the first mistake, what you changed and how you checked the repair.</MutedText>
             {isPreview ? (
               <ButtonShell
                 accessibilityHint="Opens career path setup. Portfolio evidence needs a chosen path."
                 onPress={() => router.push("/onboarding")}
-                tone="green"
+                variant="secondary"
                 style={{ marginVertical: spacing.sm }}
               >
                 Choose a career path to save portfolio evidence
               </ButtonShell>
             ) : (
               <Link href={{ pathname: "/evidence", params: { lessonId: lesson.id, prefill: "codelab" } }} asChild>
-                <ButtonShell accessibilityHint="Go to evidence log and prefill Code Lab check output." tone="green" style={{ marginVertical: spacing.sm }}>
+                <ButtonShell accessibilityHint="Add your own explanation of a saved Code Lab run." variant="secondary" style={{ marginVertical: spacing.sm }}>
                   Go to Evidence Screen
                 </ButtonShell>
               </Link>
             )}
 
+            {!isPreview && linkedMission ? (
+              <>
+                <SectionTitle>Apply it in Build</SectionTitle>
+                <BodyText>{linkedMission.title}</BodyText>
+                <Link href={{ pathname: "/mission/[missionId]", params: { missionId: linkedMission.id } }} asChild>
+                  <ButtonShell variant="secondary">Open project requirements</ButtonShell>
+                </Link>
+              </>
+            ) : null}
+            <ButtonShell variant="tertiary" accessibilityState={{ expanded: showRequirements }}
+              onPress={() => setShowRequirements(value => !value)}>
+              {showRequirements ? "Hide evidence guide" : "Show evidence guide"}
+            </ButtonShell>
+            {showRequirements ? (
+              <SubPanel>
+                <BodyText>{lesson.desktopTask}</BodyText>
+                <MutedText>{lesson.evidencePrompt}</MutedText>
+                {checklist.map(item => <MutedText key={item.id}>{item.complete ? "Done" : "Needed"} · {item.label}</MutedText>)}
+              </SubPanel>
+            ) : null}
           </Panel>
         );
       })()}

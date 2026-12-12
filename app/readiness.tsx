@@ -53,7 +53,7 @@ export default function ReadinessScreen() {
             <Link href="/path" asChild><ButtonShell variant="secondary">Inspect lesson coverage</ButtonShell></Link>
             <BodyText>The strongest evidence per lesson or project counts. A local check carries more weight than a pasted result.</BodyText>
             <Link href="/evidence" asChild><ButtonShell variant="secondary">Inspect evidence sources</ButtonShell></Link>
-            <BodyText>Cadence uses the latest self-rating per skill while its next review is pending. {assisted} of {reviews.length} saved reviews used hints.</BodyText>
+            <BodyText>Cadence uses the latest self-rating for each lesson, checkpoint or project while its next review is pending. {assisted} of {reviews.length} saved reviews used hints.</BodyText>
             <Link href="/review" asChild><ButtonShell variant="secondary">Review schedule</ButtonShell></Link>
           </Panel>
         }

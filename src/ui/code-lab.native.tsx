@@ -55,7 +55,7 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   const runGenerationRef = useRef(0);
   const lastHandoffToken = useRef<number | null>(null);
   const webViewRef = useRef<React.ElementRef<typeof WebView>>(null);
@@ -586,9 +586,9 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
       <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
         <Row>
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
-        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
-        {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-        {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+          {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
+          {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
+          {verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
         </Row>
         <MutedText>
           {isRunning
@@ -618,6 +618,7 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
                     : "Run file to inspect output. Run checks when you are ready to validate the answer."}
         </MutedText>
       </View>
+      {afterStatus}
       {scaffoldNotice && !latestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
       {restored && !isRunning ? (
         <MutedText>Backup reports a {latestRun?.passed ? "pass" : "failure"}. Output withheld.</MutedText>
@@ -756,7 +757,7 @@ function RunHistory({ attempts }: { attempts: CodeRunAttempt[] }): ReactElement 
       <SectionTitle>Recent attempts</SectionTitle>
       {attempts.map((attempt, index) => (
         <Row key={attempt.id}>
-          <Badge tone={attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
+          <Badge tone={attempt.importedAt ? "blue" : attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
           <Badge tone={attempt.runMode === "run_checks" ? "amber" : "blue"}>{attempt.runMode === "run_checks" ? "checks" : "file"}</Badge>
           <MutedText>{resultStatusLabel(attempt)} - {runtimeLabel(attempt)}</MutedText>
         </Row>

@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Brand, NavigationGlyph } from "./identity";
 import type { Href } from "expo-router";
 import { Link, usePathname, useRouter } from "expo-router";
@@ -160,9 +160,12 @@ function isNavItemSelected(pathname: string, item: RootNavItem): boolean {
 
 function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean }): ReactElement {
   const { fontScale, width } = useWindowDimensions();
-  const wrap = !rail && width < 310 * fontScale;
+  // Text-only browser magnification can change rendered line height
+  // without updating useWindowDimensions().fontScale.
+  const [largeLabels, setLargeLabels] = useState(false);
+  const wrap = !rail && (width < 310 * fontScale || (largeLabels && width < 540));
   return (
-    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav, wrap && { flexWrap: "wrap" }]}>
+    <View accessibilityRole="tablist" style={[styles.bottomNavigation, rail && styles.railNav]}>
       {rootNavItems.map((item) => {
         const selected = isNavItemSelected(pathname, item);
 
@@ -182,6 +185,7 @@ function BottomNavigation({ pathname, rail }: { pathname: string; rail?: boolean
             >
               <NavigationGlyph name={item.label} active={selected} />
               <Text
+                onLayout={item.label === "Today" ? event => setLargeLabels(event.nativeEvent.layout.height > 22) : undefined}
                 style={[
                   styles.bottomNavigationText,
                   rail && styles.railLabel,
@@ -333,7 +337,7 @@ export function ProgressBar({ label, value, tone = "teal" }: ProgressBarProps): 
 const styles = StyleSheet.create({
   shell: { flex: 1, flexDirection: "row", backgroundColor: colors.background },
   rail: { width: 222, gap: spacing.xl, backgroundColor: colors.surface, padding: spacing.lg, borderRightWidth: 1, borderColor: colors.border },
-  railNav: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
+  railNav: { flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch", gap: spacing.sm },
   railItem: { flex: 0, flexDirection: "row", justifyContent: "flex-start", paddingHorizontal: spacing.md, gap: spacing.sm },
   railLabel: { fontSize: 16, lineHeight: 22 },
   detailTitle: { fontSize: 20, lineHeight: 26 },
@@ -501,6 +505,7 @@ const styles = StyleSheet.create({
   },
   bottomNavigation: {
     alignItems: "center",
+    flexWrap: "wrap",
     backgroundColor: colors.surface,
     flexDirection: "row",
     gap: 0,
@@ -511,7 +516,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
     borderRadius: radius.sm,
     borderWidth: 1,
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: "auto",
     justifyContent: "center",
     minHeight: sizing.minTapTarget,
     minWidth: sizing.minTapTarget,
@@ -523,6 +529,8 @@ const styles = StyleSheet.create({
     borderColor: colors.tealSoft
   },
   bottomNavigationText: {
+    minWidth: 0,
+    maxWidth: "100%",
     color: colors.muted,
     flexShrink: 1,
     fontSize: 12,

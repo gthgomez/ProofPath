@@ -1,10 +1,12 @@
 import { Link, Redirect, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { contentPack } from "@/content/seed";
+import { SessionGoal } from "@/ui/session-goal";
 import { getReviewCards } from "@/domain/review-queue";
-import { getContentForRole, getNextLessonForRole, getNextMissionForRole } from "@/domain/role-routing";
+import { getContentForRole, getNextLessonForRole } from "@/domain/role-routing";
 import { isLessonSatisfied } from "@/domain/progress";
 import { editorDraftStore } from "@/storage/draft-store";
+import { recommendedMission } from "@/ui/mission-priority";
 import { Columns, Feature } from "@/ui/feature";
 import { BodyText, ButtonShell, MutedText, Panel, ProgressBar, Row, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
@@ -17,7 +19,7 @@ export default function DashboardScreen() {
   const role = getContentForRole(contentPack, roleTarget.id);
   const pendingDraft = role.lessons.find(item => draftIds.includes(item.id) && !isLessonSatisfied(progress, item.id));
   const lesson = pendingDraft ?? getNextLessonForRole(contentPack, progress);
-  const mission = getNextMissionForRole(contentPack, progress);
+  const mission = recommendedMission(role, progress);
   const due = getReviewCards(role, progress).filter(card => card.isDue);
   const covered = role.lessons.filter(item => isLessonSatisfied(progress, item.id)).length;
   const completed = role.lessons.filter(item => progress.completedLessonIds.includes(item.id)).length;
@@ -84,6 +86,7 @@ export default function DashboardScreen() {
           </>
         }
       />
+      <SessionGoal canReview={due.length > 0} />
       <Row>
         <Link href="/search" asChild><ButtonShell variant="tertiary" size="compact">Search</ButtonShell></Link>
         <Link href="/concepts" asChild><ButtonShell variant="tertiary" size="compact">Concept reference</ButtonShell></Link>

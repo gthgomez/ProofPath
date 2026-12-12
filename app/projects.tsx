@@ -1,10 +1,13 @@
 import { Link, Redirect } from "expo-router";
 import type { ReactElement } from "react";
+import { recommendedMission } from "@/ui/mission-priority";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius, sizing, spacing } from "@/ui/theme";
 import { Columns, Feature } from "@/ui/feature";
 import { contentPack } from "@/content/seed";
-import { getContentForRole, getNextMissionForRole } from "@/domain/role-routing";
-import { getMissionSupportedLessonIds, isLessonSatisfied } from "@/domain/progress";
-import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
+import { getContentForRole } from "@/domain/role-routing";
+import { getMissionSupportedLessonIds, getMissionProofChecklist, isLessonSatisfied } from "@/domain/progress";
+import { BodyText, ButtonShell, MutedText, Panel, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
 
@@ -13,7 +16,11 @@ export default function ProjectMissionsScreen(): ReactElement {
   const { progress, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const role = getContentForRole(contentPack, roleTarget.id);
-  const next = getNextMissionForRole(contentPack, progress);
+  const next = recommendedMission(role, progress);
+
+  const preparation = next && getMissionSupportedLessonIds(next, role.lessons, role);
+  const requirement = role.lessons.find(lesson => preparation?.includes(lesson.id) && !isLessonSatisfied(progress, lesson.id));
+  const missing = next && getMissionProofChecklist(progress, next).find(item => !item.complete);
 
   if (isCheckingOnboarding) {
     return (
@@ -36,7 +43,7 @@ export default function ProjectMissionsScreen(): ReactElement {
         main={
           <>
             {next ? (
-              <Feature kicker="Next project" title={next.title} summary={next.brief}>
+              <Feature kicker={requirement ? "Prepare for a project" : "Ready to build"} title={next.title} summary={next.starterPrompt}>
                 <Link href={{ pathname: "/mission/[missionId]", params: { missionId: next.id } }} asChild>
                   <ButtonShell tone="teal" variant="secondary">Open mission</ButtonShell>
                 </Link>
@@ -47,6 +54,11 @@ export default function ProjectMissionsScreen(): ReactElement {
                 <Link href="/evidence" asChild><ButtonShell>Review your portfolio</ButtonShell></Link>
               </Panel>
             )}
+            {requirement ? (
+              <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: requirement.id } }} asChild>
+                <ButtonShell variant="secondary">Prepare · {requirement.title}</ButtonShell>
+              </Link>
+            ) : missing ? <BodyText>Still needed · {missing.label}</BodyText> : null}
             <Panel>
               <SectionTitle>Local workspaces</SectionTitle>
               <BodyText>Take a runnable project to your computer. Bring the result back as self-reported evidence.</BodyText>
@@ -66,14 +78,15 @@ export default function ProjectMissionsScreen(): ReactElement {
               const awarded = progress.completedProjectMissionIds.includes(mission.id);
               const count = progress.evidenceItems.filter(item => item.linkedProjectMissionId === mission.id).length;
               return (
-                <Row key={mission.id}>
-                  <Link href={{ pathname: "/mission/[missionId]", params: { missionId: mission.id } }} asChild>
-                    <ButtonShell tone={awarded ? "teal" : "ink"} variant="secondary">{mission.title}</ButtonShell>
-                  </Link>
-                  <Badge tone={awarded ? "green" : "blue"}>
-                    {awarded ? "Awarded" : `${covered}/${ids.length} lessons · ${count} saved`}
-                  </Badge>
-                </Row>
+                <Link key={mission.id} href={{ pathname: "/mission/[missionId]", params: { missionId: mission.id } }} asChild>
+                  <Pressable style={styles.mission} accessibilityRole="link">
+                    <View style={{ flex: 1, gap: spacing.xs }}>
+                      <Text style={styles.name}>{mission.title}</Text>
+                      <MutedText>{awarded ? "Awarded" : `${covered}/${ids.length} lessons · ${count} saved`}</MutedText>
+                    </View>
+                    <Text aria-hidden style={styles.arrow}>›</Text>
+                  </Pressable>
+                </Link>
               );
             })}
           </Panel>
@@ -82,3 +95,12 @@ export default function ProjectMissionsScreen(): ReactElement {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  mission: {
+    minHeight: sizing.minTapTarget, flexDirection: "row", alignItems: "center",
+    gap: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: spacing.md
+  },
+  name: { fontWeight: "700", fontSize: 16, lineHeight: 23, color: colors.ink },
+  arrow: { color: colors.teal, fontWeight: "700", fontSize: 24 }
+});
