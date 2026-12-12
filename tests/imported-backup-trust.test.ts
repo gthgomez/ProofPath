@@ -289,9 +289,11 @@ it("cannot promote imported attempts on repeated reconciliation, playback or re-
     expect(getLocallyCheckedLessonIds(state)).toEqual([]);
     state = recordCodeRunAttempt(state, state.codeRunAttempts[0]!, NOW);
     expect(state.evidenceItems).toEqual([]);
+    expect(state.codeRunAttempts).toHaveLength(1);
     state = restoreProgressBackup(contentPack, createProgressBackup(state, {}, NOW), NOW);
   }
   state = recordCodeRunAttempt(state, forgedAttempt({ id: "local", stdout: "ok", stderr: "" }), NOW);
   expect(getLocallyCheckedLessonIds(state)).toEqual(["lesson-python-values"]);
   expect(state.evidenceItems).toHaveLength(1);
+  expect(recordCodeRunAttempt(state, state.codeRunAttempts[0]!, NOW)).toBe(state);
 });

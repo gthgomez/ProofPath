@@ -179,7 +179,11 @@ it("persists restore identity and import history across real SQL close/reopen an
           expect(progress.codeRunAttempts[0]?.importedAt).toBe(now);
           expect(progress.evidenceItems[0]?.importedAt).toBe(now);
           expect(progress.evidenceItems[0]?.proofArtifact?.importedAt).toBe(now);
-          if (pass === 1) await saveProgress(adapter, progress);
+          if (pass === 1) {
+            const replay = recordCodeRunAttempt(progress, progress.codeRunAttempts[0]!, now);
+            expect(replay.codeRunAttempts).toHaveLength(1);
+            await saveProgress(adapter, replay);
+          }
         }
       } finally {
         db.close();

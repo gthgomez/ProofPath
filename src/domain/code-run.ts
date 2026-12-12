@@ -472,7 +472,7 @@ export function phaseLabelsFor(language: RunnerLanguage, runMode: CodeRunMode): 
 
 export function createProofArtifactFromAttempt(attempt: CodeRunAttempt, missionId?: string): ProofArtifact | null {
   const normalizedAttempt = normalizeCodeRunAttempt(attempt);
-  if (normalizedAttempt.runMode !== "run_checks" || !normalizedAttempt.passed) {
+  if (normalizedAttempt.importedAt || normalizedAttempt.runMode !== "run_checks" || !normalizedAttempt.passed) {
     return null;
   }
 
