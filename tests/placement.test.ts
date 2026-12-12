@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
-import { buildPlacement, scorePlacement } from "@/domain/placement";
+import { applyPlacement, buildPlacement, scorePlacement } from "@/domain/placement";
 import { createInitialProgress, ensureProgressProfile, placementSkip, reconcileDerivedProgress, setRoleTarget } from "@/domain/progress";
 import { getNextLessonForRole, getPathNodes } from "@/domain/role-routing";
 
@@ -38,4 +38,25 @@ it("cannot skip unsupported lessons or accept a whole track from an outdated cal
   const lessons = contentPack.modules.filter(m => m.trackId === "track-python").flatMap(m => m.lessonIds);
   expect(placementSkip(initial, lessons, lessons.map(id => id.replace("lesson-", "quiz-")))).toBe(initial);
   expect(ensureProgressProfile({ ...initial, placedOutLessonIds: lessons }).placedOutLessonIds).toEqual(lessons);
+});
+
+it("re-scores the current path and rejects mismatched or stale placement requests", () => {
+  const initial = createInitialProgress();
+  const items = buildPlacement(contentPack, "track-python", initial);
+  const ids = items.map(item => item.lessonId);
+  const quizzes = items.map(item => item.quizId);
+  const answers = items.map(item => item.correctIndex);
+  const placed = applyPlacement(initial, contentPack, ids, quizzes, answers);
+  expect(placed.placedOutLessonIds).toEqual(ids);
+  expect(placed.completedLessonIds).toEqual([]);
+  expect(placed.durableQuizIds).toEqual([]);
+  expect(placed.reviewItems).toEqual([]);
+  expect(applyPlacement(placed, contentPack, ids, quizzes, answers)).toBe(placed);
+  expect(applyPlacement(initial, contentPack, ids, [...quizzes].reverse(), answers)).toBe(initial);
+  expect(applyPlacement(initial, contentPack, ids, quizzes, answers.map(answer => (answer + 1) % 3))).toBe(initial);
+  expect(applyPlacement(initial, contentPack, ids.slice(1), quizzes.slice(1), answers.slice(1))).toBe(initial);
+  const offPath = buildPlacement(contentPack, "track-ml", initial);
+  expect(offPath.length).toBeGreaterThan(0);
+  expect(applyPlacement(initial, contentPack, offPath.map(q => q.lessonId), offPath.map(q => q.quizId),
+    offPath.map(q => q.correctIndex))).toBe(initial);
 });

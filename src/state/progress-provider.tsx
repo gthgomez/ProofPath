@@ -8,7 +8,6 @@ import {
   createInitialProgress,
   dismissDashboardTour,
   markReviewHint,
-  placementSkip,
   generateWeeklyReport,
   recordCodeRunAttempt,
   recordReview,
@@ -17,6 +16,7 @@ import {
   submitQuizAttempt,
   validateEvidenceDraft
 } from "@/domain/progress";
+import { applyPlacement } from "@/domain/placement";
 import { coordinatedProgressRestore, recoverPendingProgressRestore } from "@/domain/progress-restore";
 import { calculateReadinessScore } from "@/domain/readiness";
 import { getContentForRole, getRoleTarget } from "@/domain/role-routing";
@@ -72,7 +72,7 @@ export interface ProgressContextValue {
    * Placement out of prerequisites. This never awards lesson, quiz, or Code Lab
    * completion; it only unlocks navigation.
    */
-  placement: (lessonIds: string[], quizIds: string[]) => void;
+  placement: (lessonIds: string[], quizIds: string[], answers: number[]) => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -205,8 +205,8 @@ function SQLiteProgressProvider({ children }: PropsWithChildren): ReactElement {
       dismissTour: () => {
         updateProgress((currentProgress) => dismissDashboardTour(currentProgress));
       },
-      placement: (lessonIds, quizIds) => {
-        updateProgress((currentProgress) => placementSkip(currentProgress, lessonIds, quizIds));
+      placement: (lessonIds, quizIds, answers) => {
+        updateProgress((currentProgress) => applyPlacement(currentProgress, contentPack, lessonIds, quizIds, answers));
       },
       resetLocalProgress: async () => {
         if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return;
