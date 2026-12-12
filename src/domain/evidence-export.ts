@@ -2,6 +2,7 @@ import type { ContentPack, EvidenceItem, ProofArtifact, UserProgress } from "./t
 import { calculateReadinessScore } from "./readiness";
 import { formatProofArtifactVerifierOutput, sanitizeProofArtifactForDisclosure } from "./code-run";
 import { evidenceTrustLabel } from "./evidence-trust";
+import { normalizeEvidenceItem } from "./progress";
 import { getContentForRole } from "./role-routing";
 
 export interface ReviewedEvidenceEntry {
@@ -29,6 +30,7 @@ export interface ReviewerPortfolioExport {
   };
   summary: {
     totalEvidenceCount: number;
+    /** Distinct lessons with local checks in this packet, regardless of retries. */
     autoVerifiedCount: number;
     /** Repositories+revisions+commands supplied but not executed by ProofPath. */
     reproductionPackageCount: number;
@@ -170,10 +172,14 @@ export function generateReviewerPortfolioExport(
   // the on-screen score and the exported score agree for the same snapshot and
   // time. Calculating against the full pack here was a documented mismatch.
   const scopedContent = getContentForRole(content, progress.profile.roleTargetId);
-  const readiness = calculateReadinessScore(scopedContent, progress, now);
-  const evidenceItems = progress.evidenceItems;
+  const evidenceItems = progress.evidenceItems.map(normalizeEvidenceItem);
+  const readiness = calculateReadinessScore(scopedContent, { ...progress, evidenceItems }, now);
 
-  const autoVerifiedCount = evidenceItems.filter((item) => item.trust === "auto_verified_code_lab").length;
+  // Preserve every checked version. Retrying the same lesson does not mean
+  // that the learner has demonstrated a second independent skill.
+  const autoVerifiedCount = new Set(evidenceItems.flatMap(item =>
+    item.trust === "auto_verified_code_lab" && item.linkedLessonId ? [item.linkedLessonId] : []
+  )).size;
   const reproductionPackageCount = evidenceItems.filter((item) => item.trust === "reproduction_package_supplied").length;
   const selfReportedCount = evidenceItems.filter((item) => (
     item.trust === "manual_verifier_output" || item.trust === "manual_note" || !item.trust
@@ -226,7 +232,7 @@ export function generateReviewerPortfolioExport(
     `> This packet exports artifacts logged by the learner. Only "Locally verified (Code Lab)" entries were executed by ProofPath itself. Reproduction packages, pasted check output, and notes are learner-supplied and have not been independently executed or verified. This is not a validated hiring prediction.`,
     ``,
     `## Evidence Provenance Overview`,
-    `- **Locally verified (Code Lab):** ${autoVerifiedCount}`,
+    `- **Locally verified (Code Lab):** ${autoVerifiedCount} distinct lessons with saved checks`,
     `- **Reproduction packages supplied (not executed by ProofPath):** ${reproductionPackageCount}`,
     `- **Self-reported checks & notes:** ${selfReportedCount}`,
     `- **Lesson-linked evidence:** ${evidenceItems.filter((item) => Boolean(item.linkedLessonId)).length}`,

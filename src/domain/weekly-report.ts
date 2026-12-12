@@ -119,7 +119,7 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
     evidenceCount: evidence.length,
     passingEvidenceCount: passingEvidence.length,
     reviewEventsCount: reviewEvents.length,
-    summary: `This week on this device (UTC) · Checks ${weeklyChecks} · Checkpoint attempts ${weeklyAttempts} · Reviews with hints ${assisted} · Without recorded hints ${reviewEvents.length - assisted}. All time · ${readiness.score}% practice score and ${passingEvidence.length} passing evidence item${passingEvidence.length === 1 ? "" : "s"}.`,
+    summary: `Retained records this week on this device (UTC) · Checks ${weeklyChecks} · Checkpoint attempts ${weeklyAttempts} · Reviews with hints ${assisted} · Without recorded hints ${reviewEvents.length - assisted}. All time · ${readiness.score}% practice score and ${passingEvidence.length} passing evidence item${passingEvidence.length === 1 ? "" : "s"}.`,
     wins: wins.length > 0 ? wins : ["Started the week with a clear career path."],
     risks,
     nextActions: nextActions.slice(0, 3),

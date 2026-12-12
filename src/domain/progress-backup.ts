@@ -8,6 +8,7 @@ import {
 import { classifyEvidenceTrust } from "@/domain/evidence-trust";
 import type { ContentPack, EvidenceItem, ProofArtifact, UserProgress } from "@/domain/types";
 import { ensureProgressProfile, reconcileDerivedProgress } from "@/domain/progress";
+import { getContentForRole } from "@/domain/role-routing";
 import { userProgressSchema } from "@/domain/schemas";
 import type { DraftState } from "@/storage/draft-store.shared";
 
@@ -299,5 +300,7 @@ export function restoreProgressBackup(
     importedProgress as unknown as Parameters<typeof ensureProgressProfile>[0],
     now
   );
-  return reconcileDerivedProgress(content, normalized, now);
+  // Startup and mutations derive mission prerequisites within the selected
+  // path. Using every track here could temporarily revoke valid awards.
+  return reconcileDerivedProgress(getContentForRole(content, normalized.profile.roleTargetId), normalized, now);
 }

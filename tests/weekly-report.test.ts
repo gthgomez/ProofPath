@@ -122,10 +122,12 @@ describe("local weekly activity versus cumulative work", () => {
   it("retains imported reports but does not count their events as activity here", () => {
     const now = "2026-05-06T00:00:00.000Z";
     const mission = contentPack.projectMissions.find(item => item.id === "mission-cli-study-tracker")!;
-    const placedOutLessonIds = getMissionSupportedLessonIds(mission, contentPack.lessons, contentPack);
+    const path = getContentForRole(contentPack, "path-software-foundations");
+    const placedOutLessonIds = getMissionSupportedLessonIds(mission, path.lessons, path);
     let progress = generateWeeklyReport({ ...createEvidenceProgress(), placedOutLessonIds }, contentPack, now);
     for (let index = 0; index < 2; index++) {
       progress = restoreProgressBackup(contentPack, createProgressBackup(progress, {}, now), now);
+      expect(progress.completedProjectMissionIds).toContain(mission.id);
       expect(progress.weeklyReports[0]).toMatchObject({ importedAt: now, reviewEventsCount: 1 });
       const fresh = createWeeklyReportSnapshot(contentPack, progress, now);
       expect(fresh.reviewEventsCount).toBe(0);

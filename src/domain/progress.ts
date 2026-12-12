@@ -114,13 +114,13 @@ function withTimestamp(progress: Omit<UserProgress, "updatedAt">, now: string): 
 type StoredEvidenceItem = Omit<EvidenceItem, "linkedSkillIds" | "testStatus" | "readmeStatus">
   & Partial<Pick<EvidenceItem, "linkedSkillIds" | "testStatus" | "readmeStatus" | "trust">>;
 
-function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
+export function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
   // Prefer the persisted classification, but remap legacy values through the
   // shared provenance map so a historical record is never promoted to a
   // stronger claim than it originally made.
   const importedAt = item.importedAt ?? item.proofArtifact?.importedAt;
-  const persistedTrust = importedAt && item.proofArtifact
-    ? "manual_verifier_output"
+  const persistedTrust = importedAt
+    ? item.proofArtifact ? "manual_verifier_output" : undefined
     : normalizeTrustClassification(item.trust);
   const inferredTrust = persistedTrust ?? classifyEvidenceTrust({
     proofArtifact: item.proofArtifact,
@@ -698,9 +698,19 @@ export function isWeeklyTaskComplete(task: WeeklyPlanTask, progress: UserProgres
 
 /** Historical passes observed here. A draft still needs an exact snapshot match. */
 export function getLocallyCheckedLessonIds(progress: UserProgress): string[] {
-  return uniqueValues(progress.codeRunAttempts
+  const recent = progress.codeRunAttempts
     .filter((attempt) => !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
-    .map((attempt) => attempt.lessonId));
+    .map((attempt) => attempt.lessonId);
+  // A retained proof can outlive the bounded attempt list. Only corroborate an
+  // existing award here. Evidence alone cannot generate lesson completion.
+  const existing = new Set(getDurableLessonMiniProjectIds(progress));
+  const retained = progress.evidenceItems.flatMap(item => {
+    const proof = item.proofArtifact;
+    return proof && !item.importedAt && !proof.importedAt && proof.passed && proof.runMode === "run_checks"
+      && item.trust === "auto_verified_code_lab" && proof.lessonId === item.linkedLessonId && existing.has(proof.lessonId)
+      ? [proof.lessonId] : [];
+  });
+  return uniqueValues([...recent, ...retained]);
 }
 
 function deriveCompletedLessonMiniProjectIds(progress: UserProgress): string[] {
