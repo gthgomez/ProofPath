@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useImperativeHandle, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   buildRunningTerminalEvents,
@@ -36,7 +36,7 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   const [code, setCode] = useState(runnerSpec.starterCode);
   const lastHandoffToken = useRef<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -158,6 +158,13 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
     }
   };
 
+  useImperativeHandle(footerAction, () => ({
+    runChecks() {
+      if (!isSaving && !isRunning) void runCode("run_checks");
+    }
+  }));
+  useEffect(() => onBusyChange?.(isRunning), [onBusyChange, isRunning]);
+
   const copyRunOutput = async (): Promise<void> => {
     if (!latestRun) {
       return;
@@ -243,50 +250,9 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
 
   return (
     <View style={styles.codeLab}>
-      <Row style={{ flexWrap: "wrap", gap: spacing.xs }}>
-        <Badge tone="blue">{runnerSpec.language}</Badge>
-        <Badge tone="amber">{runnerSpec.timeoutMs}ms limit</Badge>
-        <Badge tone="teal">network off</Badge>
-        <Badge tone="ink">{capability.label}</Badge>
-        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
-        {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-        {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
-      </Row>
-      <SectionTitle>Code Lab</SectionTitle>
       <BodyText>{runnerSpec.instructions}</BodyText>
-      {scaffoldNotice && !learnerLatestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
-      <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
-        <Row>
-          <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
-        </Row>
-        <MutedText>
-          {restored
-            ? "Restored from a backup. Run checks here to verify this draft."
-            : proofCaptured
-            ? "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
-            : draftUnverified
-              ? historicalPass
-                ? "This draft has changed since it passed. Run checks to verify the current version; your earlier pass stays on your record."
-                : "This draft has changed since the last run. Run checks to verify the current version."
-              : fileRan
-                ? "The file ran. Run checks when you are ready to validate the answer."
-                : verifiedRun
-                  ? privateVerificationFailed
-                    ? "Visible checks passed, but private verification did not. Re-read the lesson goal and refine the solution without expecting a checklist of hidden cases."
-                    : "Read the failing test, change the smallest thing, then run again."
-                  : historicalPass
-                    ? "You passed this lesson previously. Run checks to verify the code currently in the editor."
-                    : "Run file to inspect output. Run checks when you are ready to validate the answer."}
-        </MutedText>
-      </View>
-      <SectionTitle>Code editor</SectionTitle>
-      <MutedText>Syntax highlighting helps you read the code structure. Run file shows program output; Run checks validates the lesson goal.</MutedText>
-      <MutedText style={{ fontStyle: "italic", marginBottom: spacing.xs }}>
-        Sandbox capabilities: {capability.note}
-      </MutedText>
-      {runtimeCapabilities.beginnerNote ? <MutedText>{runtimeCapabilities.beginnerNote}</MutedText> : null}
       <SyntaxHighlightedEditor
-        accessibilityLabel={`${runnerSpec.language} code editor`}
+        accessibilityLabel={practiceLabel ?? `${runnerSpec.language} code editor`}
         diagnostics={diagnostics}
         focusLine={focusedLine}
         language={runnerSpec.language}
@@ -310,16 +276,17 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
         >
           {isRunning && activeRunMode === "run_file" ? "Running file" : "Run file"}
         </ButtonShell>
-        <ButtonShell
-          accessibilityHint="Runs lesson checks. Passing checks complete the Code Lab task."
+        {!footerAction ? <ButtonShell
+          accessibilityLabel={practiceLabel ? "Check practice code" : undefined}
+          accessibilityHint={practiceLabel ? "Try your solution without awarding credit." : "Runs the graded lesson checks."}
           disabled={isSaving || isRunning}
           onPress={() => {
             void runCode("run_checks");
           }}
-          tone={proofCaptured ? "green" : "amber"}
+          tone={proofCaptured ? "green" : "blue"}
         >
           {isRunning && activeRunMode === "run_checks" ? "Running checks" : proofCaptured ? "Run checks again" : "Run checks"}
-        </ButtonShell>
+        </ButtonShell> : null}
         <ButtonShell
           accessibilityHint="Restores the lesson starter code."
           disabled={isSaving || isRunning}
@@ -340,16 +307,52 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
           }}
           size="compact"
           tone="ink"
-          variant="secondary"
+          variant="tertiary"
         >
           Reset starter
         </ButtonShell>
       </Row>
-      <MutedText>Completion requires Run checks. Run file is for inspecting behavior before verification.</MutedText>
+      {runError ? <MutedText accessibilityRole="alert">{runError}</MutedText> : null}
+      <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
+        <Row>
+          <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
+        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
+        {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
+        {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+        </Row>
+        <MutedText>
+          {isRunning
+            ? "Running your code offline…"
+            : restored
+            ? "Restored from a backup. Run checks here to verify this draft."
+            : proofCaptured
+            ? practiceLabel ? "Practice passed. Use the graded Code Lab for lesson credit." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
+            : draftUnverified
+              ? historicalPass
+                ? "This draft has changed since it passed. Run checks to verify the current version; your earlier pass stays on your record."
+                : "This draft has changed since the last run. Run checks to verify the current version."
+              : fileRan
+                ? "The file ran. Run checks when you are ready to validate the answer."
+                : verifiedRun
+                  ? privateVerificationFailed
+                    ? "Visible checks passed, but private verification did not. Re-read the lesson goal and refine the solution without expecting a checklist of hidden cases."
+                    : lessonId.endsWith("-first-script-repair")
+                      ? "Line 1 needs a closing quote before the final parenthesis. Match the opening quote, then run again."
+                      : lessonId.endsWith("-first-script-transfer")
+                        ? "Check that north comes first and south! ends with an exclamation mark. Print each on its own line."
+                        : lessonId === "lesson-python-zero-first-script"
+                          ? "Check the spelling and space inside the quotes. Print first run exactly once."
+                          : "Read the first error below, make one change and rerun."
+                  : historicalPass
+                    ? "You passed this lesson previously. Run checks to verify the code currently in the editor."
+                    : "Run file to inspect output. Run checks when you are ready to validate the answer."}
+        </MutedText>
+      </View>
+      {scaffoldNotice && !latestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
       {restored && !isRunning ? (
         <MutedText>Backup reports a {latestRun?.passed ? "pass" : "failure"}. Output withheld.</MutedText>
-      ) : <CodeTerminal events={terminalEvents} />}
-      <CodeProblems diagnostics={diagnostics} onSelectLine={setFocusedLine} />
+      ) : latestRun || isRunning ? <CodeTerminal events={terminalEvents} /> : null}
+      {diagnostics.length ? <CodeProblems diagnostics={diagnostics} onSelectLine={setFocusedLine} /> : null}
       <SectionTitle>Visible checks</SectionTitle>
       <MutedText>Only learner-facing check feedback appears here; private check details stay redacted.</MutedText>
       {runnerSpec.visibleTests.map((test) => (
@@ -367,7 +370,15 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
       ) : null}
       {scaffoldNotice && failedGradedRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
       {learnerAttemptHistory.length > 1 ? <RunHistory attempts={learnerAttemptHistory.slice(0, 5)} /> : null}
-      {runError ? <MutedText>{runError}</MutedText> : null}
+      <Row style={{ flexWrap: "wrap", gap: spacing.xs }}>
+        <Badge tone="blue">{runnerSpec.language}</Badge>
+        <Badge tone="amber">{runnerSpec.timeoutMs}ms limit</Badge>
+        <Badge tone="teal">network off</Badge>
+        <Badge tone="ink">{capability.label}</Badge>
+      </Row>
+      {runtimeCapabilities.beginnerNote ? <MutedText>{runtimeCapabilities.beginnerNote}</MutedText> : null}
+      <MutedText>{capability.note}</MutedText>
+
     </View>
   );
 }

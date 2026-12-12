@@ -46,7 +46,8 @@ describe("lesson stepper journey", () => {
 
     // Run the Code Lab check (sandbox test double passes).
     await clickRunChecks();
-    expect(await screen.findAllByText("Add evidence now")).toHaveLength(2);
+    expect(await screen.findByText("Add evidence now")).toBeInTheDocument();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take checkpoint" })).toBeEnabled();
 
     // Step 4: Checkpoint — answer the quiz and submit.
@@ -78,7 +79,8 @@ describe("lesson stepper journey", () => {
     await continueForward();
     await clickRunChecks();
 
-    expect(await screen.findAllByText("Add evidence now")).toHaveLength(2);
+    expect(await screen.findByText("Add evidence now")).toBeInTheDocument();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Checkpoint step" })).toBeEnabled();
   });
 

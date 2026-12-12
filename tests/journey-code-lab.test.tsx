@@ -52,7 +52,8 @@ describe("Code Lab journey", () => {
 
     // The status card and the "Code Lab check passed" panel both confirm the pass.
     expect(await screen.findAllByText("Check passed")).toHaveLength(1);
-    expect(screen.getByText("Previously passed")).toBeInTheDocument();
+    expect(screen.queryByText("Previously passed")).toBeNull();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
     expect(__lastSandboxCall()?.runMode).toBe("run_checks");
 
     // The sticky CTA advances now that the mini project is complete.
@@ -76,8 +77,9 @@ describe("Code Lab journey", () => {
 
     expect(await screen.findByText("checks failed")).toBeInTheDocument();
 
-    // The sticky CTA stays on "Run Code Lab" and remains disabled.
-    expect(screen.getByRole("button", { name: "Run Code Lab" })).toBeDisabled();
+    // A failed check must offer a real retry, with no unearned advancement.
+    expect(screen.getByRole("button", { name: "Run checks" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Checkpoint step" })).toBeDisabled();
 
     const stored = readStoredProgress();
     expect(stored?.completedLessonMiniProjectIds ?? []).not.toContain(LESSON_ID);

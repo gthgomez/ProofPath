@@ -149,9 +149,9 @@ export async function clickRunChecks(): Promise<void> {
   await waitForRunToSettle("checks");
 }
 
-/** Navigate the stepper forward via the in-content "Continue … →" buttons. */
+/** Navigate the stepper forward via the persistent primary action. */
 export async function continueForward(): Promise<void> {
-  const button = await screen.findByRole("button", { name: /Continue to .* →/ });
+  const button = await screen.findByRole("button", { name: /^Continue to (Practice|Code Lab)$/ });
   fireEvent.click(button);
 }
 
@@ -160,16 +160,7 @@ export function clickStepperTab(stepLabel: string): void {
   fireEvent.click(screen.getByRole("button", { name: `${stepLabel} step` }));
 }
 
-/**
- * The quiz submit button shares its name with the sticky CTA ("Submit
- * checkpoint"). Return the in-content quiz button by excluding the one
- * rendered inside the persistent action bar.
- */
+/** Exactly one submission action should exist. */
 export function getQuizSubmitButton(): HTMLElement {
-  const buttons = screen.getAllByRole("button", { name: "Submit checkpoint" });
-  const quizButton = buttons.find((button) => !button.closest('[aria-label="Persistent lesson action"]'));
-  if (!quizButton) {
-    throw new Error("Quiz submit button not found");
-  }
-  return quizButton;
+  return screen.getByRole("button", { name: "Submit checkpoint" });
 }

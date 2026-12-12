@@ -49,7 +49,8 @@ describe("sample lesson journey without onboarding", () => {
     __setSandboxOutcome("pass");
     await clickRunChecks();
     expect(await screen.findAllByText("Check passed")).toHaveLength(1);
-    expect(screen.getByText("Previously passed")).toBeInTheDocument();
+    expect(screen.queryByText("Previously passed")).toBeNull();
+    expect(screen.getByText(/Local check saved/)).toBeInTheDocument();
 
     // Checkpoint: answer correctly and pass.
     fireEvent.click(screen.getByRole("button", { name: "Checkpoint step" }));
