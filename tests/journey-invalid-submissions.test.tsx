@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { Platform } from "react-native";
+import * as transfer from "@/ui/file-transfer";
 import {
   clearStoredProgress,
   getQuizForLesson,
@@ -66,7 +68,7 @@ describe("invalid submissions", () => {
 
     // Unlock the Git detail fields, then expand the optional detail disclosure
     // so the Repository URL input is rendered.
-    fireEvent.click(screen.getByRole("button", { name: /Enable Desktop Developer Mode/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Git and check details" }));
     fireEvent.click(screen.getByRole("button", { name: /Add repo, README, artifact, or reflection/ }));
 
     fireEvent.change(screen.getByLabelText("Evidence title"), { target: { value: "Broken link" } });
@@ -89,18 +91,46 @@ describe("invalid submissions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save evidence" }));
 
     // The entry appears in the portfolio list and the form clears.
-    expect(await screen.findByText("1 entries")).toBeInTheDocument();
+    expect(await screen.findByText("1 entry")).toBeInTheDocument();
     expect(screen.getByText("Study Tracker proof")).toBeInTheDocument();
     expect(readStoredProgress()?.evidenceItems[0]?.linkedProjectMissionId).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Export portfolio" }));
-    expect(screen.getByRole("button", { name: "Export JSON Packet" })).toBeEnabled();
+    for (const name of ["Download Markdown packet", "Download JSON packet", "Copy Markdown packet", "Copy JSON packet"]) {
+      expect(screen.getByRole("button", { name })).toBeEnabled();
+    }
     expect((screen.getByLabelText("Evidence title") as HTMLInputElement).value).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Preview Markdown Packet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview packet" }));
+    expect(screen.getByRole("button", { name: "Hide packet preview", expanded: true })).toBeEnabled();
     expect(screen.getByText(/ProofPath Reviewer-Ready/)).toHaveTextContent("Study Tracker proof");
     fireEvent.change(screen.getByLabelText("Evidence title"), { target: { value: "A second example" } });
     fireEvent.change(screen.getByLabelText("Evidence note"), { target: { value: "Added while the preview was open." } });
     fireEvent.click(screen.getByRole("button", { name: "Save evidence" }));
     await waitFor(() => expect(screen.getByText(/ProofPath Reviewer-Ready/)).toHaveTextContent("A second example"));
+  });
+
+  it("names native shares and distinguishes a file from its text fallback", async () => {
+    const platform = Platform.OS;
+    const file = vi.spyOn(transfer, "shareFile").mockResolvedValueOnce("shared").mockResolvedValueOnce("unsupported");
+    const text = vi.spyOn(transfer, "shareText").mockResolvedValue("shared");
+    try {
+      Platform.OS = "android";
+      renderEvidenceScreen();
+      fireEvent.change(screen.getByLabelText("Evidence title"), { target: { value: "Test evidence" } });
+      fireEvent.change(screen.getByLabelText("Evidence note"), { target: { value: "Saved locally" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save evidence" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Export portfolio" }));
+      fireEvent.click(screen.getByRole("button", { name: "Share Markdown packet" }));
+      expect(await screen.findByText(/Opened the share sheet with .*\.md\./)).toBeInTheDocument();
+      expect(text).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Share JSON packet" }));
+      expect(await screen.findByText(/packet as text. No file was attached/)).toBeInTheDocument();
+      expect(file).toHaveBeenCalledTimes(2);
+      expect(text).toHaveBeenCalledExactlyOnceWith("ProofPath portfolio", file.mock.calls[1][1]);
+    } finally {
+      Platform.OS = platform;
+      file.mockRestore();
+      text.mockRestore();
+    }
   });
 
   it("prefills the evidence form from a passing Code Lab run", async () => {
@@ -137,6 +167,7 @@ describe("invalid submissions", () => {
   it("offers mission fields without manufacturing evidence from a template", () => {
     renderEvidenceScreen({ missionId: "mission-cli-study-tracker" });
     fireEvent.click(screen.getByRole("button", { name: "Prepare mission fields" }));
+    expect(screen.getByRole("button", { name: "README basic" })).toBeEnabled();
     expect(screen.getByLabelText("Check output")).toHaveValue("");
     expect(screen.getByLabelText("Evidence reflection")).toHaveValue("");
     expect(screen.getByLabelText("Evidence note")).toHaveValue("");

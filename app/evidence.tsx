@@ -66,14 +66,17 @@ export default function EvidenceLogScreen(): ReactElement {
     let outcome = Platform.OS === "web"
       ? await downloadTextFile(fileName, content, mimeType)
       : await shareFile(fileName, content, mimeType);
-    if (Platform.OS !== "web" && outcome === "unsupported") {
+    const shareAsText = Platform.OS !== "web" && outcome === "unsupported";
+    if (shareAsText) {
       outcome = await shareText("ProofPath portfolio", content);
     }
 
     if (outcome === "downloaded") {
       setCopyStatus(`Downloaded ${fileName}.`);
     } else if (outcome === "shared") {
-      setCopyStatus(`Opened the share sheet with ${fileName}. Choose a destination to save the file; closing the sheet cancels it.`);
+      setCopyStatus(shareAsText
+        ? "Opened the share sheet with the packet as text. No file was attached."
+        : `Opened the share sheet with ${fileName}. Choose a destination to save the file.`);
     } else if (outcome === "dismissed") {
       setCopyStatus("Share cancelled. Nothing was exported; use Copy to keep the packet.");
     } else if (outcome === "failed") {
@@ -181,7 +184,7 @@ export default function EvidenceLogScreen(): ReactElement {
       <Panel>
         <Row>
           <SectionTitle>Interview-ready evidence</SectionTitle>
-          <Badge tone="green">{progress.evidenceItems.length} entries</Badge>
+          <Badge tone="green">{progress.evidenceItems.length} {progress.evidenceItems.length === 1 ? "entry" : "entries"}</Badge>
           {isSaving ? <Badge tone="amber">saving</Badge> : null}
         </Row>
         {progress.evidenceItems.length ? (
@@ -194,28 +197,26 @@ export default function EvidenceLogScreen(): ReactElement {
             <MutedText>Review the packet for private notes or links before sharing it. A portfolio export is separate from a restorable backup.</MutedText>
             <Row style={{ marginVertical: spacing.xs, flexWrap: "wrap", gap: spacing.xs }}>
               <ButtonShell
-                accessibilityHint={Platform.OS === "web" ? "Downloads a Markdown packet of all portfolio evidence." : "Shares the Markdown packet text. This build does not attach a named file."}
-                accessibilityLabel="Export Markdown Packet"
+                accessibilityHint={Platform.OS === "web" ? "Downloads a Markdown packet of all portfolio evidence." : "Shares the Markdown file, or the packet text if file sharing is unavailable."}
                 onPress={() => handleExportPacket("markdown")}
                 size="compact"
                 tone="teal"
                 variant="secondary"
               >
-                {Platform.OS === "web" ? "Download Markdown packet" : "Share Markdown text"}
+                {Platform.OS === "web" ? "Download Markdown packet" : "Share Markdown packet"}
               </ButtonShell>
               <ButtonShell
-                accessibilityHint={Platform.OS === "web" ? "Downloads the JSON evidence packet for portfolio imports." : "Shares the JSON packet text. This build does not attach a named file."}
-                accessibilityLabel="Export JSON Packet"
+                accessibilityHint={Platform.OS === "web" ? "Downloads a JSON packet of all portfolio evidence." : "Shares the JSON file, or the packet text if file sharing is unavailable."}
                 onPress={() => handleExportPacket("json")}
                 size="compact"
                 tone="blue"
                 variant="secondary"
               >
-                {Platform.OS === "web" ? "Download JSON packet" : "Share JSON text"}
+                {Platform.OS === "web" ? "Download JSON packet" : "Share JSON packet"}
               </ButtonShell>
               <ButtonShell
                 accessibilityHint={packetPreview ? "Hides the reviewer packet preview." : "Shows the reviewer packet before you export it."}
-                accessibilityLabel="Preview Markdown Packet"
+                accessibilityState={{ expanded: previewOpen }}
                 onPress={() => setPreviewOpen(!previewOpen)}
                 size="compact"
                 tone="ink"
@@ -225,7 +226,6 @@ export default function EvidenceLogScreen(): ReactElement {
               </ButtonShell>
               <ButtonShell
                 accessibilityHint="Copies the Markdown packet to the clipboard. This is a copy, not a file export."
-                accessibilityLabel="Copy Markdown Packet"
                 onPress={() => handleCopyPacket("markdown")}
                 size="compact"
                 tone="ink"
@@ -235,7 +235,6 @@ export default function EvidenceLogScreen(): ReactElement {
               </ButtonShell>
               <ButtonShell
                 accessibilityHint="Copies the JSON packet to the clipboard. This is a copy, not a file export."
-                accessibilityLabel="Copy JSON Packet"
                 onPress={() => handleCopyPacket("json")}
                 size="compact"
                 tone="ink"
@@ -377,7 +376,6 @@ export default function EvidenceLogScreen(): ReactElement {
                       {(["missing", "basic", "complete"] as const).map((status) => (
                         <ButtonShell
                           accessibilityHint={`Marks README status as ${status}.`}
-                          accessibilityLabel={`README status ${status}`}
                           key={status}
                           onPress={() => setReadmeStatus(status)}
                           selected={readmeStatus === status}
@@ -440,7 +438,6 @@ export default function EvidenceLogScreen(): ReactElement {
                 />
                 <ButtonShell
                   accessibilityHint="Unlocks Git repo links, commit hashes, and check verification outputs."
-                  accessibilityLabel="Enable Desktop Developer Mode"
                   onPress={() => setManualDeveloperMode(true)}
                   tone="teal"
                   variant="secondary"

@@ -231,7 +231,6 @@ function WorkspaceDetail({ task }: { task: WorkspaceTask }): ReactElement {
                 {(["missing", "basic", "complete"] as const).map((status) => (
                   <ButtonShell
                     accessibilityHint={`Marks the project README as ${status}.`}
-                    accessibilityLabel={`README status ${status}`}
                     key={status}
                     onPress={() => setReadmeStatus(status)}
                     selected={readmeStatus === status}

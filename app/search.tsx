@@ -21,11 +21,11 @@ export default function SearchScreen(): ReactElement {
     <Screen eyebrow="Reference" title="Search">
       <Panel accessibilityLabel="Search ProofPath">
         <TextInput
-          accessibilityLabel="Search concepts, lessons, and missions"
+          accessibilityLabel="Search ProofPath for concepts, lessons, and missions"
           autoCapitalize="none"
           autoCorrect={false}
           onChangeText={setQuery}
-          placeholder="Search concepts, lessons, missions…"
+          placeholder="Search ProofPath"
           placeholderTextColor={colors.mutedStrong}
           style={styles.searchInput}
           value={query}
