@@ -701,7 +701,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-api-retry-1",
         prompt: "What does this code do when the first two calls return 503?\n```python\ndef fetch_with_retry(client, url, max_retries=3):\n    for attempt in range(max_retries):\n        resp = client.get(url, timeout=5)\n        if resp.status_code == 200:\n            return resp.json()\n    raise ApiError(f\"Failed after {max_retries} retries\")\n```",
-        choices: ["Returns empty data after the first 503", "Retries up to 3 times, then raises ApiError if all fail", "Ignores the status code and returns the response"],
+        choices: ["It returns the first non-200 response as decoded JSON", "It attempts a third call, then raises if that fails too", "It makes three extra calls after the original request fails"],
         correctChoiceIndex: 1,
         explanation: "The loop iterates up to max_retries (3). Only when all attempts return non-200 does it raise ApiError.",
         conceptIds: ["py.api.retry"]
@@ -709,15 +709,15 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-api-retry-2",
         prompt: "Your fetch_with_retry calls the API only once even after a 503. The client's call_count is 1. What is wrong?",
-        choices: ["The retry loop returns on every iteration instead of only on 200", "The max_retries value is too high", "The API cannot be reached"],
+        choices: ["The loop returns before retrying", "The retry budget is checked only after a successful response", "The API error is raised after the third attempt"],
         correctChoiceIndex: 0,
         explanation: "The return statement is probably placed outside the status check, causing the function to exit on every attempt regardless of status.",
         conceptIds: ["py.api.retry"]
       },
       {
         id: "question-python-api-retry-3",
-        prompt: "Why should a retry loop retry on 503 Service Unavailable but not on 404 Not Found?",
-        choices: ["Because 504 is also a temporary error", "Because 503 and 404 are treated the same", "Because 503 is temporary while 404 is a client mistake that will not resolve"],
+        prompt: "Why might a read-only client retry a 503 but usually stop after a 404?",
+        choices: ["The retry policy treats both status codes as transport errors", "A 404 resets the retry budget", "A 503 can be transient. Repeating a missing-resource request often changes nothing"],
         correctChoiceIndex: 2,
         explanation: "503 is a temporary server error; 404 is a client mistake (wrong URL) that will repeat on every retry.",
         conceptIds: ["py.api.retry"]
@@ -733,7 +733,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-rate-limiting-1",
         prompt: "What does exponential backoff do after a 429 response?\n```python\ndelay = 1\nfor attempt in range(5):\n    resp = client.get(url, timeout=5)\n    if resp.status_code == 429:\n        time.sleep(delay)\n        delay = min(delay * 2, 16)\n    elif resp.status_code == 200:\n        return resp.json()\nraise ApiError('Failed')\n```",
-        choices: ["Keeps the delay fixed at 1 second", "Doubles the delay each retry up to a cap of 16 seconds", "Triples the delay immediately"],
+        choices: ["Each retry sleeps for the remaining part of the timeout", "Delay doubles up to 16 seconds", "The first wait is sixteen seconds and subsequent waits halve"],
         correctChoiceIndex: 1,
         explanation: "delay *= 2 doubles the wait each time, capped at max_delay (16) to prevent excessive waits.",
         conceptIds: ["py.api.rate_limit"]
@@ -741,7 +741,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-rate-limiting-2",
         prompt: "Your backoff function retries 5 times with a fixed 1-second delay after 429. Why is this wrong?",
-        choices: ["Fixed delay works fine for rate limits", "The server needs exponentially more time to recover, and a fixed delay may still flood it", "Because delays should decrease, not stay the same"],
+        choices: ["A fixed pause discards the retry counter", "Closely spaced retries can keep overloading a busy service", "The delay increases on success"],
         correctChoiceIndex: 1,
         explanation: "Fixed delays do not give the server progressively more recovery time. Exponential backoff lets the server catch up.",
         conceptIds: ["py.api.rate_limit"]
@@ -749,7 +749,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-rate-limiting-3",
         prompt: "Why should max_delay cap the exponential growth of the backoff delay?",
-        choices: ["To prevent the delay from growing unreasonably long (e.g., hours)", "To make the function fail faster", "Because delays should always be 1 second"],
+        choices: ["Bound the wait between attempts", "Guarantee the total request time stays below the delay cap", "Limit the total attempts"],
         correctChoiceIndex: 0,
         explanation: "Without a cap, exponential growth can produce unreasonably long delays (e.g., after 20 retries, the delay would be 1,048,576 seconds).",
         conceptIds: ["py.api.rate_limit"]
@@ -765,7 +765,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-api-caching-1",
         prompt: "What does this cache wrapper do on the second call with the same URL?\n```python\ncache = {}\ndef fetch(url):\n    if url in cache:\n        return cache[url]\n    data = api.get(url)\n    cache[url] = data\n    return data\n```",
-        choices: ["Returns the cached data without calling the API again", "Fetches data again and overwrites the cache", "Raises a KeyError"],
+        choices: ["It returns saved data without contacting the API again", "It checks with the API before using cached data", "It clears the entry on access"],
         correctChoiceIndex: 0,
         explanation: "The 'if url in cache' check returns stored data immediately on the second call, skipping the API call entirely.",
         conceptIds: ["py.api.cache"]
@@ -773,15 +773,15 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-api-caching-2",
         prompt: "Your cache returns stale data that was fetched an hour ago. The API data may have changed. What is missing?",
-        choices: ["A second API client", "More cache storage space", "A TTL (time-to-live) that expires old entries"],
+        choices: ["A larger cache to hold additional responses", "A different key for each distinct URL", "An expiry policy for old data"],
         correctChoiceIndex: 2,
         explanation: "Without a TTL, cached data lives forever. A TTL expires entries after a set duration so fresh data is fetched periodically.",
         conceptIds: ["py.api.cache"]
       },
       {
         id: "question-python-api-caching-3",
-        prompt: "Why should error responses not be stored in the cache?",
-        choices: ["Because they take up too much memory", "Because storing an error means subsequent calls get a cached error instead of retrying", "Because errors are never JSON-serializable"],
+        prompt: "Why avoid storing failed responses in this cache without an expiry?",
+        choices: ["Error payloads cannot be serialized", "A cached failure can outlive the outage", "A cache entry guarantees the next request succeeds"],
         correctChoiceIndex: 1,
         explanation: "Caching error responses makes the client think the API is still down even after the service recovers.",
         conceptIds: ["py.api.cache"]
@@ -797,7 +797,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-circuit-breaker-1",
         prompt: "What does a circuit breaker do after the failure threshold is exceeded?",
-        choices: ["Keeps retrying with longer delays", "Opens the circuit and fails fast for all subsequent requests", "Ignores future failures"],
+        choices: ["It sends all calls but temporarily hides their failures", "It rejects calls while open", "It adds a longer delay before every new call"],
         correctChoiceIndex: 1,
         explanation: "The circuit opens after threshold failures, immediately rejecting requests without attempting them — failing fast instead of wasting resources.",
         conceptIds: ["py.api.circuit_breaker"]
@@ -805,7 +805,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-circuit-breaker-2",
         prompt: "Your circuit opens but never transitions back to half-open. What is missing?",
-        choices: ["A recovery timeout check that allows a trial request after enough time", "A larger failure threshold", "More API endpoints to call"],
+        choices: ["A recovery interval followed by a trial call", "An extra failure count before opening", "A background loop sending all queued requests together"],
         correctChoiceIndex: 0,
         explanation: "The recovery timeout determines when the circuit can attempt a half-open probe. Without it, the circuit stays open forever.",
         conceptIds: ["py.api.circuit_breaker"]
@@ -813,7 +813,7 @@ export const level8Quizzes: Quiz[] = [
       {
         id: "question-python-circuit-breaker-3",
         prompt: "Why is 'fail fast' better than retrying when the circuit is open?",
-        choices: ["It preserves resources and prevents cascading failures by not hammering a down service", "Because failing fast means the user sees an error sooner", "Both A and B"],
+        choices: ["It makes each failed response eligible for caching", "It resets the service’s failure counter", "It saves client resources and avoids adding more load to a failing service"],
         correctChoiceIndex: 2,
         explanation: "Failing fast saves resources (connections, time, threads) that would be wasted on a down service, and gives the user immediate feedback.",
         conceptIds: ["py.api.circuit_breaker"]

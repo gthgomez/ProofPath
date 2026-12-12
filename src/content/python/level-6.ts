@@ -1957,7 +1957,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-project-structure-1",
         prompt: "What does this import pattern tell a reviewer?\n```python\nfrom study_tracker.cli import build_parser\nfrom study_tracker.parser import parse_row\nfrom study_tracker.reports import format_report\n```",
-        choices: ["The functions live in separate modules with clear responsibilities", "All project logic is in one large file", "The project has no structure"],
+        choices: ["The CLI, parser and formatter are separate modules", "Each import executes the named function", "The parser reads CLI flags"],
         correctChoiceIndex: 0,
         conceptIds: ["py.structure.package"],
         explanation: "Each import comes from a different module, showing the project is split into cli, parser, and reports."
@@ -1965,7 +1965,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-project-structure-2",
         prompt: "Your parser.py imports argparse. Why is this a module boundary violation?",
-        choices: ["argparse requires an internet connection", "parser.py should not depend on CLI flag definitions; those belong in cli.py", "parser.py cannot import anything"],
+        choices: ["Importing argparse immediately consumes the process arguments", "The row parser becomes coupled to CLI arguments", "Importing cli.py is faster"],
         correctChoiceIndex: 1,
         conceptIds: ["py.structure.boundaries"],
         explanation: "Parser logic should stay pure and reusable without knowing about command-line argument parsing."
@@ -1973,7 +1973,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-project-structure-3",
         prompt: "When adding a new --topic filter flag to the CLI, which module should change?",
-        choices: ["The database module", "The test runner configuration", "cli.py, because it owns argument definitions"],
+        choices: ["parser.py owns the text stored in each input row", "reports.py chooses how to display a filtered result", "cli.py declares flags"],
         correctChoiceIndex: 2,
         conceptIds: ["py.structure.boundaries"],
         explanation: "The CLI module owns argument definitions; parser and report modules should remain unchanged."
@@ -1997,7 +1997,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-dataclass-2",
         prompt: "Your parser calls StudySession(date, topic, -5) and the negative minutes are stored without complaint. What is missing?",
-        choices: ["The __post_init__ method that validates minutes must be positive", "The frozen=True decorator", "The topic field"],
+        choices: ["A positive-minutes check in __post_init__", "A frozen dataclass decorator", "An int type annotation"],
         correctChoiceIndex: 0,
         conceptIds: ["py.dataclass.validation"],
         explanation: "A __post_init__ validation check can raise ValueError for negative minutes before they corrupt totals."
@@ -2005,7 +2005,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-dataclass-3",
         prompt: "Why use a conversion function like session_from_row instead of constructing StudySession directly from CSV values?",
-        choices: ["Because dataclasses cannot be constructed manually", "Because session_from_row is faster", "So type conversion (string to int) and validation happen at a single boundary"],
+        choices: ["Make the dataclass reject strings based on its annotations", "Avoid storing the topic", "Centralize conversion and validation in one place"],
         correctChoiceIndex: 2,
         conceptIds: ["py.dataclass.model"],
         explanation: "A conversion function centralizes the type casting and validation logic at the boundary between raw input and domain model."
@@ -2020,8 +2020,8 @@ export const level6Quizzes: Quiz[] = [
     questions: [
       {
         id: "question-python-json-1",
-        prompt: "What does this code output?\n```python\nsummary = {\"session_count\": 2, \"total_minutes\": 45}\nprint(json.dumps(summary))\n```",
-        choices: ["2 45", "{\"session_count\": 2, \"total_minutes\": 45}", "[2, 45]"],
+        prompt: "What does this code output?\n```python\nimport json\nsummary = {\"session_count\": 2, \"total_minutes\": 45}\nprint(json.dumps(summary))\n```",
+        choices: ["{\"session_count\": \"2\", \"total_minutes\": \"45\"}", "{\"session_count\": 2, \"total_minutes\": 45}", "{\"total_minutes\": 45}"],
         correctChoiceIndex: 1,
         conceptIds: ["py.json.dumps"],
         explanation: "json.dumps serializes the dictionary to a JSON string with the same key-value pairs."
@@ -2029,7 +2029,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-json-2",
         prompt: "Your test checks JSON output by looking for the substring '45' in the text. Why is this dangerous?",
-        choices: ["The test might match '45' in the wrong field or context", "Substring searches are faster than parsing", "The number 45 is always correct"],
+        choices: ["Another field might contain 45", "Integer 45 is always serialized as text with quotes", "Checking for 45 also validates the key name"],
         correctChoiceIndex: 0,
         conceptIds: ["py.json.loads"],
         explanation: "Substring checks can match the wrong field; parsing JSON and asserting specific fields is more precise."
@@ -2037,7 +2037,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-json-3",
         prompt: "Why keep JSON field names stable (like session_count) instead of changing them between runs?",
-        choices: ["Because Python requires stable names", "Because field names do not matter in JSON", "Because unstable field names make it impossible for other tools to parse the report"],
+        choices: ["Keys specify the order of serialization", "A renamed key invalidates JSON", "Consumers depend on the agreed keys to read the right fields"],
         correctChoiceIndex: 2,
         conceptIds: ["py.json.dumps"],
         explanation: "Stable field names create a contract that downstream tools and tests can depend on."
@@ -2053,7 +2053,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-logging-1",
         prompt: "What does this code do when value is 'soon'?\n```python\ndef parse_minutes(value):\n    try:\n        return int(value)\n    except ValueError:\n        logger.warning(f\"invalid minutes: {value}\")\n        raise TrackerInputError(\"minutes must be a number\")\n```",
-        choices: ["Returns 0 silently", "Logs the bad value and raises TrackerInputError", "Prints the error and continues"],
+        choices: ["Logs a warning then returns the original invalid string", "Logs the bad value and raises TrackerInputError", "Prints the exception and returns zero"],
         correctChoiceIndex: 1,
         conceptIds: ["py.logging.warning"],
         explanation: "The function logs the invalid input for debugging and raises a project-specific error so the caller can handle it."
@@ -2061,7 +2061,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-logging-2",
         prompt: "Your CLI prints error messages to stdout and they corrupt the JSON output. What should you use instead?",
-        choices: ["Silence all errors", "Print the errors to a separate file", "Use logger.warning which writes to stderr by default"],
+        choices: ["Append warnings after the JSON on stdout", "Print the warning before writing the JSON object", "Send diagnostics to stderr"],
         correctChoiceIndex: 2,
         conceptIds: ["py.logging.warning"],
         explanation: "Logger.warning writes to stderr by default, keeping stdout clean for machine-readable output."
@@ -2069,7 +2069,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-logging-3",
         prompt: "Why define a custom TrackerInputError instead of using generic Exception?",
-        choices: ["Because custom exceptions allow callers to catch input problems separately from programming bugs", "Because generic Exception is not available in Python", "Because custom exceptions run faster"],
+        choices: ["Callers can handle bad input without swallowing other bugs", "It converts bad input to a default value", "It prevents exceptions from escaping"],
         correctChoiceIndex: 0,
         conceptIds: ["py.errors.custom"],
         explanation: "A custom exception lets you catch and handle expected input failures without catching unrelated programming errors."
@@ -2085,7 +2085,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pytest-ci-1",
         prompt: "What does this pytest structure do?\n```python\n@pytest.fixture\ndef clean_rows():\n    return [\"2026-05-07,python,30\"]\n```",
-        choices: ["It defines a reusable test dataset called clean_rows", "It runs the test immediately", "It deletes the test data"],
+        choices: ["It defines reusable input data for tests", "It runs clean_rows as a test during collection", "It registers a global variable"],
         correctChoiceIndex: 0,
         conceptIds: ["py.pytest.fixtures"],
         explanation: "The @pytest.fixture decorator creates a reusable input dataset that pytest injects into test functions."
@@ -2093,7 +2093,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pytest-ci-2",
         prompt: "Your verification commands list includes unit tests but no CLI smoke command. What failure mode is not covered?",
-        choices: ["The parser code could have bugs", "The test fixtures could be wrong", "The packaged entry point could be broken even when tests pass"],
+        choices: ["A malformed row may still pass the parser unit tests", "A fixture may contain a duplicate valid row", "The installed command may not launch"],
         correctChoiceIndex: 2,
         conceptIds: ["py.pytest.smoke"],
         explanation: "CLI smoke commands catch packaging and entry point failures that unit tests cannot detect."
@@ -2101,7 +2101,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pytest-ci-3",
         prompt: "Why use a clean_rows fixture with known data instead of hardcoding the same list in every test?",
-        choices: ["Because hardcoded data is always wrong", "Because fixtures define the data once and pytest injects a fresh copy into each test that requests it", "Because fixtures cannot be reused"],
+        choices: ["A fixture makes each list immutable", "The default fixture scope creates fresh data per requesting test", "Test functions share the same list"],
         correctChoiceIndex: 1,
         conceptIds: ["py.pytest.fixtures"],
         explanation: "Fixtures remove duplication by declaring the data in one place. By default they are function-scoped, so each test gets its own fresh copy rather than one shared dataset mutated by earlier tests."
@@ -2117,7 +2117,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pyproject-1",
         prompt: "What does this pyproject.toml block declare?\n```toml\n[project]\nname = \"study-tracker\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n```",
-        choices: ["The project's dependencies", "The project's name, version, and minimum Python version", "The project's test configuration"],
+        choices: ["The package build system and compiler", "The name, release version and minimum Python version", "The test runner and its search path"],
         correctChoiceIndex: 1,
         conceptIds: ["py.metadata.pyproject"],
         explanation: "The [project] block declares the package identity: name, version, and supported Python versions."
@@ -2125,7 +2125,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pyproject-2",
         prompt: "Your project has no requires-python in pyproject.toml. What problem could this cause?",
-        choices: ["The project could be installed on an incompatible Python version and crash at runtime", "The project will not run on any Python version", "The project will always work"],
+        choices: ["Installation on an incompatible interpreter", "Installation always selects the latest Python release", "The package is treated as a development build and omitted from dependency resolution"],
         correctChoiceIndex: 0,
         conceptIds: ["py.metadata.dependencies"],
         explanation: "Without requires-python, there is no guard against installing the package on an unsupported Python runtime."
@@ -2133,7 +2133,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-pyproject-3",
         prompt: "Why put pytest testpaths in pyproject.toml instead of only in the README?",
-        choices: ["Because pyproject.toml cannot contain test settings", "Because README files ignore Python settings", "Because putting configurations in pyproject.toml makes them machine-readable for tools"],
+        choices: ["Test paths become package installation destinations", "It installs pytest itself", "Pytest can read the setting automatically"],
         correctChoiceIndex: 2,
         conceptIds: ["py.metadata.pyproject"],
         explanation: "Tool configuration in pyproject.toml is automatically read by pytest and other tools, unlike README prose."
@@ -2149,7 +2149,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-installable-cli-1",
         prompt: "What does this pyproject.toml configuration do?\n```toml\n[project.scripts]\nstudy-tracker = \"study_tracker.cli:main\"\n```",
-        choices: ["Defines a console script entry point so 'study-tracker' runs the main function", "Installs pytest automatically", "Creates a new Python file"],
+        choices: ["The command is mapped to the package’s main function", "The module runs immediately on installation", "The command accepts any Python function name as a positional argument"],
         correctChoiceIndex: 0,
         conceptIds: ["py.packaging.scripts"],
         explanation: "The [project.scripts] section maps the command name 'study-tracker' to the main function in the package."
@@ -2157,7 +2157,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-installable-cli-2",
         prompt: "After running 'pip install -e .', the 'study-tracker' command is not found. What is most likely wrong?",
-        choices: ["Python is not installed", "The Python environment PATH does not include the installed scripts directory", "The package name has a typo"],
+        choices: ["The project has no __main__.py for python -m", "The scripts directory is off PATH", "The parser has no default subcommand configured"],
         correctChoiceIndex: 1,
         conceptIds: ["py.packaging.install"],
         explanation: "Editable install links the scripts to the Python environment, but they must be on the PATH to be discoverable."
@@ -2165,7 +2165,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-installable-cli-3",
         prompt: "Why should the entry point function (main) only coordinate CLI flow instead of containing all logic?",
-        choices: ["Because main functions cannot call other functions", "Because main is automatically called on import", "So the business logic can be tested independently without going through the CLI"],
+        choices: ["Skip validation when calling main", "Avoid importing modules at startup", "Test business rules without constructing CLI inputs"],
         correctChoiceIndex: 2,
         conceptIds: ["py.packaging.scripts"],
         explanation: "A thin entry point allows the core logic to be tested directly, while the CLI remains a thin wrapper."
@@ -2180,8 +2180,8 @@ export const level6Quizzes: Quiz[] = [
     questions: [
       {
         id: "question-python-config-1",
-        prompt: "What does this config loader do with unknown keys?\n```python\nDEFAULT_CONFIG = {\"format\": \"text\", \"min_minutes\": 0}\nfor key in overrides:\n    if key in DEFAULT_CONFIG:\n        merged[key] = overrides[key]\n```",
-        choices: ["It only applies overrides for keys that exist in DEFAULT_CONFIG, ignoring unknown ones", "It adds unknown keys to the config", "It crashes on unknown keys"],
+        prompt: "Assume merged starts as a copy of the defaults. What does this loop do with unknown keys?\n```python\nDEFAULT_CONFIG = {\"format\": \"text\", \"min_minutes\": 0}\nfor key in overrides:\n    if key in DEFAULT_CONFIG:\n        merged[key] = overrides[key]\n```",
+        choices: ["It ignores keys absent from the defaults", "It adds each unknown key to the defaults for the next call", "It reports a validation error before processing any keys"],
         correctChoiceIndex: 0,
         conceptIds: ["py.config.merge"],
         explanation: "The loop filters overrides so only keys that match DEFAULT_CONFIG are applied, ignoring unknown keys."
@@ -2189,7 +2189,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-config-2",
         prompt: "Your loader does merged = json.loads(files[path]) and returns it, so every default missing from the file disappears. What went wrong?",
-        choices: ["The defaults are too large", "The loader rebinds the result to the file config instead of starting from a copy of the defaults and merging known keys into it", "The config format is wrong"],
+        choices: ["The defaults get serialized in the wrong order", "It replaces the defaults instead of merging overrides into them", "The file parser sorts the keys"],
         correctChoiceIndex: 1,
         conceptIds: ["py.config.loader"],
         explanation: "Assignment/rebind wholesale-replaces the settings: whatever is not in the file is lost. Start from DEFAULT_CONFIG.copy() and copy over only known keys so omitted defaults survive."
@@ -2197,7 +2197,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-config-3",
         prompt: "Why should load_config always start from a copy of DEFAULT_CONFIG?",
-        choices: ["Because defaults change every call", "Because copying is faster", "Because copying prevents mutating the global DEFAULT_CONFIG across multiple load calls"],
+        choices: ["Make nested collections immutable", "Reset every caller’s existing configuration when a file changes", "Prevent changes leaking into later loads"],
         correctChoiceIndex: 2,
         conceptIds: ["py.config.merge"],
         explanation: "Starting from a copy ensures the original defaults are never mutated by individual load operations."
@@ -2213,7 +2213,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-ci-precommit-1",
         prompt: "What does this CI workflow snippet define?\n```yaml\non:\n  push:\n  pull_request:\n\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ruff check .\n```",
-        choices: ["A deployment pipeline", "A CI workflow that triggers on push and PR, running ruff linting", "A local pre-commit configuration"],
+        choices: ["A hook that runs before staging local changes", "A lint job for pushes and pull requests", "A test job limited to merges into the default branch"],
         correctChoiceIndex: 1,
         conceptIds: ["py.ci.workflow"],
         explanation: "The on block triggers on push and pull_request events, and the lint job runs ruff."
@@ -2221,7 +2221,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-ci-precommit-2",
         prompt: "Your CI pipeline runs tests but not lint. What issue could reach production?",
-        choices: ["The test suite is too fast", "Lint checks cannot run in CI", "Code formatting issues and style violations would not be caught"],
+        choices: ["The dependency cache cannot update", "Test failures become lint warnings", "Style violations may pass unnoticed"],
         correctChoiceIndex: 2,
         conceptIds: ["py.ci.precommit"],
         explanation: "Without lint checks, formatting and style issues can accumulate even when tests pass."
@@ -2229,7 +2229,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-ci-precommit-3",
         prompt: "Why should the CI test job depend on (need) the lint job?",
-        choices: ["So lint failures block tests from running, catching formatting issues before logic checks", "So both run in parallel", "So lint never runs"],
+        choices: ["Skip tests after lint fails", "Make both jobs start together", "Run tests first"],
         correctChoiceIndex: 0,
         conceptIds: ["py.ci.workflow"],
         explanation: "Using needs: lint creates a quality gate where formatting must pass before tests run."
@@ -2245,7 +2245,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-professional-review-1",
         prompt: "What does this review matrix row prove?\n```python\n{\"area\": \"command\", \"evidence\": \"study-tracker --help returns usage\"}\n```",
-        choices: ["That the installed CLI entry point works and responds", "That the project has pytest tests", "That the README is complete"],
+        choices: ["The installed command responds to --help", "All commands and arguments have been exercised", "The package works in every supported Python release"],
         correctChoiceIndex: 0,
         conceptIds: ["py.gate.matrix"],
         explanation: "The matrix connects the quality area (command) with concrete evidence (the tool responds to --help)."
@@ -2253,7 +2253,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-professional-review-2",
         prompt: "Your review matrix has an empty evidence field for the 'config' area. Why is this a problem?",
-        choices: ["Because empty evidence is better than no evidence", "Because an area without evidence is a claim that has not been verified", "Because config cannot be tested"],
+        choices: ["Passing unrelated tests fills the gap", "There is no recorded check of the configuration claim", "The file cannot be read"],
         correctChoiceIndex: 1,
         conceptIds: ["py.gate.professional"],
         explanation: "Every quality area in a review matrix must have inspectable evidence, not just a label."
@@ -2261,7 +2261,7 @@ export const level6Quizzes: Quiz[] = [
       {
         id: "question-python-professional-review-3",
         prompt: "Why should 'installed CLI works' be a separate evidence row from 'pytest passes'?",
-        choices: ["Because pytest cannot test the CLI", "Because both prove the same thing", "Because a package can fail at the CLI entry point even when internal tests succeed"],
+        choices: ["A pytest pass proves the shell command resolves on PATH", "To avoid unit tests", "Packaging errors can escape unit tests"],
         correctChoiceIndex: 2,
         conceptIds: ["py.gate.professional"],
         explanation: "Internal tests and packaging correctness are separate concerns; either can fail independently."
@@ -2274,9 +2274,9 @@ export const level6Quizzes: Quiz[] = [
     "Virtual Environments Checkpoint",
     "python -m venv .venv\nsource .venv/bin/activate\npip freeze > requirements.txt",
     "virtual environment commands",
-    "python -m venv creates an isolated environment, source .venv/bin/activate switches into it, and pip freeze records installed packages",
-    "python -m venv installs all packages globally and freeze removes them",
-    "python -m venv deletes the project folder and activate restores it",
+    "Create and activate an isolated environment, then record installed packages",
+    "Activate the project folder, install globally and export the currently imported modules",
+    "Create the environment, install the requirements by activating it and use freeze to check for updates",
     "Each command serves a different role: venv creates the isolated space, activate enters it, and pip freeze snapshots the dependency state.",
     ["py.env.virtual"]
   )

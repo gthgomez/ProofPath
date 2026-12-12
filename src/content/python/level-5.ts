@@ -1750,7 +1750,7 @@ export const level5Quizzes: Quiz[] = [
     questions: [
       {
         id: "question-python-file-1",
-        prompt: "What does this code output?\n```python\na, r = parse_rows([\"2026-05-07,python,30\"])\nprint(len(a), len(r))\n```",
+        prompt: "parse_rows returns accepted rows, then rejected rows. Each row needs a date, a topic and whole minutes. What prints?\n```python\na, r = parse_rows([\"2026-05-07,python,30\"])\nprint(len(a), len(r))\n```",
         choices: ["1 0", "0 1", "1 1"],
         correctChoiceIndex: 0,
         conceptIds: ["py.parser.separation"],
@@ -1759,7 +1759,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-file-2",
         prompt: "Your Study Tracker returns 0 total minutes, and rejected stays empty even though the file contains '2026-05-07,python,soon'. Which part of this code is broken?\n```python\nfor row in rows:\n    parts = row.split(',')\n    if len(parts) != 3:\n        rejected.append({'row': row, 'reason': 'expected 3 columns'})\n    else:\n        try:\n            accepted.append({'minutes': int(parts[2])})\n        except ValueError:\n            pass\n```",
-        choices: ["The len(parts) check is wrong", "The except branch silently drops rows with non-numeric minutes instead of recording them in rejected", "The parser splits on commas instead of tabs"],
+        choices: ["The length guard handles invalid numbers too", "The except branch discards the row", "The row is appended to accepted before conversion fails"],
         correctChoiceIndex: 1,
         conceptIds: ["py.file.input"],
         explanation: "The bare pass hides the bad row: minutes are never counted and no rejection is reported. The except branch should append a rejection record with a reason, as the column-count branch does."
@@ -1767,7 +1767,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-file-3",
         prompt: "Why should parse_rows return both accepted and rejected lists instead of stopping at the first bad row?",
-        choices: ["So every row is automatically corrected", "So the program never reports errors", "So valid rows can be processed while bad rows are reported for repair"],
+        choices: ["Prevent invalid rows reaching the parser", "Keep the first failure only", "Keep good rows and explain which inputs need repair"],
         correctChoiceIndex: 2,
         conceptIds: ["py.file.input"],
         explanation: "Returning both lists lets valid data succeed and shows the user exactly what input needs fixing."
@@ -1783,7 +1783,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-parser-tests-1",
         prompt: "What does this test validate?\n```python\ndef test_rejects_bad_minutes():\n    result = parse_row(\"2026-05-07,python,soon\")\n    assert result[\"error\"] == \"minutes must be a number\"\n```",
-        choices: ["That the parser works correctly on valid rows", "That non-numeric minutes produce the expected error message", "That the test will fail silently"],
+        choices: ["The parser skips invalid rows without reporting a reason", "Bad minutes get a specific error", "The result contains valid minutes converted to integers"],
         correctChoiceIndex: 1,
         conceptIds: ["py.test.failures"],
         explanation: "The test proves the parser rejects invalid minutes with the correct error message."
@@ -1791,7 +1791,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-parser-tests-2",
         prompt: "Your test_parse_valid_row passes even after the parser returns empty dictionaries. What went wrong?",
-        choices: ["The parser handles valid rows perfectly", "The test function was never called", "The test does not assert on the return value, so it passes regardless"],
+        choices: ["Pytest compares a returned dictionary with earlier test results automatically", "The parser returned an empty but valid row", "The test calls the parser but never checks its return value"],
         correctChoiceIndex: 2,
         conceptIds: ["py.test.assertions"],
         explanation: "A test that never inspects the result with an assertion will pass even when the function produces wrong output."
@@ -1799,7 +1799,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-parser-tests-3",
         prompt: "Why is it important to test both valid rows and malformed rows in the same parser test suite?",
-        choices: ["Because malformed rows prove the parser handles errors while valid rows prove it extracts data correctly", "Because only malformed rows matter in production", "Because valid rows are always the same"],
+        choices: ["Check extraction and error handling as distinct behaviors", "Infer valid results entirely from error messages", "Avoid checking the structure of valid results"],
         correctChoiceIndex: 0,
         conceptIds: ["py.test.failures"],
         explanation: "Both success and failure tests together give confidence the parser handles real messy input."
@@ -1814,7 +1814,7 @@ export const level5Quizzes: Quiz[] = [
     questions: [
       {
         id: "question-python-cli-1",
-        prompt: "What does this code output?\n```python\nparsed = parse_cli([\"--topic\", \"git\", \"--minutes\", \"15\"])\nprint(parsed[\"topic\"])\n```",
+        prompt: "parse_cli uses the flag names as keys in a dictionary. What prints?\n```python\nparsed = parse_cli([\"--topic\", \"git\", \"--minutes\", \"15\"])\nprint(parsed[\"topic\"])\n```",
         choices: ["python", "15", "git"],
         correctChoiceIndex: 2,
         conceptIds: ["py.cli.arguments"],
@@ -1823,7 +1823,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-cli-2",
         prompt: "Your CLI script crashes with '--minutes soon'. What happens inside argparse?",
-        choices: ["Argparse rejects 'soon' because type=int validates the input at the CLI boundary", "Argparse converts 'soon' to 0 silently", "Argparse ignores the invalid argument"],
+        choices: ["The integer conversion fails", "The parser stores the text and waits for the report to validate it", "The parser silently uses the default duration"],
         correctChoiceIndex: 0,
         conceptIds: ["py.argparse.parser"],
         explanation: "With type=int, argparse validates the input and rejects non-numeric values before business logic runs."
@@ -1831,7 +1831,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-cli-3",
         prompt: "Why should parse_cli return a dictionary instead of printing output directly?",
-        choices: ["Because dictionaries cannot be tested", "So the parsed arguments can be tested separately from the display logic", "Because argparse does not support printing"],
+        choices: ["Keep option names out of the CLI", "Test the parsed data without capturing printed output", "Avoid type conversion in argparse"],
         correctChoiceIndex: 1,
         conceptIds: ["py.cli.arguments"],
         explanation: "Returning parsed data keeps argument parsing independent and testable separate from output formatting."
@@ -1847,7 +1847,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-file-backed-cli-1",
         prompt: "What does this code block do?\n```python\ndef read_sessions(csv_text):\n    f = StringIO(csv_text.strip())\n    reader = csv.DictReader(f)\n    sessions = []\n    for row in reader:\n        sessions.append({\"topic\": row[\"topic\"], \"minutes\": int(row[\"minutes\"])})\n    return sessions\n```",
-        choices: ["It parses CSV text into session dictionaries with numeric minutes", "It reads a file from disk and returns session dictionaries", "It writes sessions to a CSV file"],
+        choices: ["It parses CSV text and converts minutes to integers", "It opens the given string as a file path and reads rows from disk", "It creates CSV text from records"],
         correctChoiceIndex: 0,
         conceptIds: ["py.cli.file_backed"],
         explanation: "The function reads CSV text from a string, not a file, converting each row into a session dictionary with int minutes."
@@ -1855,7 +1855,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-file-backed-cli-2",
         prompt: "Your run_cli always prints '2 sessions, 45 minutes' regardless of which input file is used. What is the likely cause?",
-        choices: ["The CSV reader can only read one file", "The file format is wrong", "The summary is hardcoded instead of calculated from the file data"],
+        choices: ["DictReader caches the first file it reads", "The printed total counts only the header row", "The summary uses fixed values"],
         correctChoiceIndex: 2,
         conceptIds: ["py.cli.integration"],
         explanation: "A changing input file should produce different output. A fixed result means the summary is not being read from the file."
@@ -1863,7 +1863,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-file-backed-cli-3",
         prompt: "What should run_cli do with the --input flag value it receives from argparse?",
-        choices: ["Print the flag value without reading any file", "Use the flag as the file path and pass the contents to read_sessions", "Ignore the flag and open a hardcoded file"],
+        choices: ["Pass the path itself as CSV text", "Read the specified file and pass its text to read_sessions", "Use the path as the report title"],
         correctChoiceIndex: 1,
         conceptIds: ["py.cli.integration"],
         explanation: "The coordinator function should pass the parsed input path to the file reader so the specified file is used."
@@ -1879,7 +1879,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-cli-polish-1",
         prompt: "What does this argparse configuration do?\n```python\nparser.add_argument('--format',\n    choices=['text', 'json'],\n    default='text')\n```",
-        choices: ["It allows any string value for --format", "It restricts --format to text or json with a default of text", "It rejects the --format flag entirely"],
+        choices: ["Any format is accepted because a default is present", "Only text or json is accepted. Omitting the flag selects text", "The format flag is mandatory"],
         correctChoiceIndex: 1,
         conceptIds: ["py.cli.constraints"],
         explanation: "The choices parameter tells argparse to reject any value not in the list, while default provides a fallback."
@@ -1887,7 +1887,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-cli-polish-2",
         prompt: "A user runs 'study-tracker --format xml' and gets an error. How should the CLI tell the user what formats are valid?",
-        choices: ["Crash with an unhelpful traceback", "Silently convert xml to text", "Let argparse reject it automatically and argparse --help shows valid choices"],
+        choices: ["Accept xml and replace it with the default when formatting the output", "Wait for the writer to fail", "Use the invalid-choice message and help from argparse"],
         correctChoiceIndex: 2,
         conceptIds: ["py.cli.help_defaults"],
         explanation: "Argparse rejects invalid choices and the --help documentation shows the user which values are accepted."
@@ -1895,7 +1895,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-cli-polish-3",
         prompt: "Why should description= be passed to ArgumentParser in a portfolio project?",
-        choices: ["So --help shows what the command does, helping reviewers run the tool without instruction", "So the parser runs faster", "So the script can avoid testing"],
+        choices: ["Describe the command in help", "Provide a fallback for missing required arguments", "Set the default output format for the report"],
         correctChoiceIndex: 0,
         conceptIds: ["py.cli.help_defaults"],
         explanation: "A description makes the CLI self-documenting through --help output."
@@ -1911,7 +1911,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-output-file-1",
         prompt: "What does this code do?\n```python\nwith open(path, 'w') as f:\n    f.write(content)\n```",
-        choices: ["It reads a file from disk", "It appends content to an existing file", "It opens a file for writing, overwriting existing content"],
+        choices: ["It appends the content after any existing lines", "It opens an existing file for updates without truncating it", "It replaces existing file contents"],
         correctChoiceIndex: 2,
         conceptIds: ["py.file.output"],
         explanation: "The 'w' mode opens the file for writing and overwrites any existing content in the file."
@@ -1919,7 +1919,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-output-file-2",
         prompt: "Your --output flag is ignored and the report always saves to 'summary.txt'. What is the most likely cause?",
-        choices: ["The write_report function uses a hardcoded path instead of the parsed --output argument", "The file system is read-only", "The report format is not supported"],
+        choices: ["The writer ignores the flag and uses a fixed name", "The formatter trims newlines", "The input file is read-only"],
         correctChoiceIndex: 0,
         conceptIds: ["py.cli.artifacts"],
         explanation: "The output destination should come from the argparse result, not from a hardcoded string."
@@ -1927,7 +1927,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-output-file-3",
         prompt: "Why separate format_report (creates text) from write_report (saves to file)?",
-        choices: ["Because files cannot be written from functions", "So formatting logic can be tested without creating real files", "Because format_report should always fail"],
+        choices: ["Ensure that closing a file automatically validates the text", "Check the exact report text without touching disk", "Make all file paths relative"],
         correctChoiceIndex: 1,
         conceptIds: ["py.file.output"],
         explanation: "Separating formatting from I/O makes both parts independently testable."
@@ -1951,15 +1951,15 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-rejected-row-report-2",
         prompt: "Your rejected-row report shows 'row 0: expected 3 columns' but the text editor shows line 1. What went wrong?",
-        choices: ["The file has headers that shift the numbering", "The row numbering uses zero-based indices instead of 1-based", "The report is written in the wrong language"],
+        choices: ["The report counter includes a header that the editor ignores", "Counting starts at zero", "The error message uses the number of valid rows as a line limit"],
         correctChoiceIndex: 1,
         conceptIds: ["py.report.row_numbers"],
         explanation: "Using enumerate without start=1 gives 0-based indices that confuse non-programmers viewing files in editors."
       },
       {
         id: "question-python-rejected-row-report-3",
-        prompt: "Why include the raw bad row string in the rejection report instead of just the line number?",
-        choices: ["So the program runs slower", "So the report output looks more technical", "So the user can see the exact input that failed without opening the source file"],
+        prompt: "For nonsensitive example data, what can a reviewer learn from the rejected row alongside its line number?",
+        choices: ["To infer the correct replacement automatically", "To avoid explaining the reason", "To identify the offending input even if the original file is unavailable"],
         correctChoiceIndex: 2,
         conceptIds: ["py.report.rejections"],
         explanation: "Including the raw row makes the report self-contained so a user can identify the issue without cross-referencing the file."
@@ -1975,7 +1975,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-proof-1",
         prompt: "What README section does this code define?\n```markdown\n## Verify\n\npython -m pytest\n\nExpected:\n2 passed\n```",
-        choices: ["A section listing the project author", "A section telling reviewers how to verify the project works", "A section hiding test output"],
+        choices: ["How maintainers publish releases", "How reviewers can run the checks", "How contributors should install and configure the test dependencies"],
         correctChoiceIndex: 1,
         conceptIds: ["py.proof.readme"],
         explanation: "The Verify section documents the exact command and expected output a reviewer should run to confirm the project works."
@@ -1983,7 +1983,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-proof-2",
         prompt: "A reviewer clones your repo and cannot run the tool because they get import errors. What is missing from your README?",
-        choices: ["Colorful decorations", "The author's biography", "Setup steps such as Python version and installation instructions"],
+        choices: ["A sample report and its expected number of rows", "A list of files produced after a successful run", "Interpreter version and dependency setup"],
         correctChoiceIndex: 2,
         conceptIds: ["py.proof.readme"],
         explanation: "A reviewer-friendly README includes prerequisites and setup steps, not just verification commands."
@@ -1991,7 +1991,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-proof-3",
         prompt: "Why is a ## Known gaps section valuable in a portfolio project?",
-        choices: ["It honestly shows the project's boundaries and builds reviewer trust", "It makes the project look incomplete", "It replaces all testing"],
+        choices: ["It distinguishes supported behavior from work still needed", "It exempts known failures from tests", "It describes the setup process"],
         correctChoiceIndex: 0,
         conceptIds: ["py.proof.gaps"],
         explanation: "Known gaps demonstrate self-awareness about project limitations, increasing credibility with reviewers."
@@ -2007,7 +2007,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-core-review-1",
         prompt: "What does this review snippet describe?\n```python\nreview = {\n    \"architecture\": \"CLI -> parser -> report\",\n    \"commands\": [\"--help\", \"--input sessions.csv\"]\n}\n```",
-        choices: ["The project's test coverage statistics", "The project's file count", "The project's data flow architecture and verification commands"],
+        choices: ["Which functions each test covers", "How command arguments are converted into defaults", "How data flows and how to check the program"],
         correctChoiceIndex: 2,
         conceptIds: ["py.gate.architecture"],
         explanation: "The review names how data flows through the program and the commands used to verify behavior."
@@ -2015,7 +2015,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-core-review-2",
         prompt: "Your review gate says the module is complete but there is no failure inspection recorded. What is missing?",
-        choices: ["Evidence that the project handles bad input correctly", "The project's git history", "A list of all file names"],
+        choices: ["A demonstrated failure case", "A successful installation on a clean machine", "A list of valid examples and expected totals"],
         correctChoiceIndex: 0,
         conceptIds: ["py.gate.review"],
         explanation: "A review gate must show how the program behaves under failure conditions, not just the happy path."
@@ -2023,7 +2023,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-core-review-3",
         prompt: "What makes a review improvement note actionable for a maintainer?",
-        choices: ["It speaks in general terms like 'make it better'", "It names a specific component and a concrete next step", "It lists every possible feature the project could have"],
+        choices: ["It ranks all modules by length", "It names the affected component and a specific next change", "It points to a passing pipeline"],
         correctChoiceIndex: 1,
         conceptIds: ["py.gate.review"],
         explanation: "An actionable improvement names a target (such as 'add parser tests for missing topic') and a reason it matters."
@@ -2039,7 +2039,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-import-1",
         prompt: "What does this code do?\n```python\nimport json\ndata = json.loads('{\"topic\": \"python\"}')\nprint(data[\"topic\"])\n```",
-        choices: ["Prints the raw JSON text unchanged", "Prints the string python from the parsed JSON dictionary", "Throws a NameError because import is misspelled"],
+        choices: ["It prints the entire text as a string with the JSON braces", "It prints python from the decoded object", "It serializes the topic back into JSON"],
         correctChoiceIndex: 1,
         conceptIds: ["py.import"],
         explanation: "json.loads() converts a JSON string into a Python dictionary, so printing data[\"topic\"] gives the value 'python'."
@@ -2047,7 +2047,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-import-2",
         prompt: "Your script uses csv.DictReader but you get a NameError. What is the most likely cause?",
-        choices: ["Python does not support CSV parsing", "The CSV file is empty", "The csv module was not imported before use"],
+        choices: ["The file has an invalid header", "The delimiter was omitted", "csv has no binding"],
         correctChoiceIndex: 2,
         conceptIds: ["py.import"],
         explanation: "NameError means Python does not know what csv is. The import csv statement must appear at the top of the file."
@@ -2055,7 +2055,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-import-3",
         prompt: "Why place import statements at the top of a file rather than inside a function body?",
-        choices: ["Because imports run faster at the top of the file", "So the module is loaded once and available throughout the file, making dependencies easy to find", "Because Python does not allow imports inside functions"],
+        choices: ["Prevent repeated downloads on each call", "Make module dependencies visible before reading the implementation", "Force eager parsing of the CSV file"],
         correctChoiceIndex: 1,
         conceptIds: ["py.import"],
         explanation: "Putting imports at the top makes dependencies visible and ensures the module is loaded once before any code uses it."

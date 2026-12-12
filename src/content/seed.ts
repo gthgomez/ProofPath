@@ -489,7 +489,14 @@ export const contentPack: ContentPack = {
     ...secureSoftwareQuizzes,
     ...cloudPlatformQuizzes,
     ...dataSystemsQuizzes,
-  ].map(normalizeQuizPassingScore).map(balanceQuizChoices),
+  ].map(normalizeQuizPassingScore).map(balanceQuizChoices).map(quiz => ({
+    ...quiz,
+    // Version the final order. Earlier attempts remain history, never indexes
+    // into this edition's prompts or newly authored response choices.
+    questions: quiz.questions.map((question, index) => ({
+      ...question, id: `${quiz.id}-v3-${index + 1}`
+    }))
+  })),
   projectMissions: [
     {
       id: "mission-cli-study-tracker",

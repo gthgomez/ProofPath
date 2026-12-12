@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { transferQuestions } from "@/content/transfer-questions";
 import { contentPack } from "@/content/seed";
 import { createInitialProgress, submitQuizAttempt } from "@/domain/progress";
 
@@ -29,7 +30,8 @@ it("requires more than recurring answers or a fixed choice position in every act
     for (let slot = 0; slot < Math.min(...quiz.questions.map(q => q.choices.length)); slot++) {
       expect(grade(right.map(() => slot)), quiz.id).toBe(false);
     }
-    if (quiz.id.startsWith("quiz-python-") && quiz.questions[0]?.id.endsWith("-v2-1")) {
+    expect(quiz.questions.map(q => q.id)).toEqual(quiz.questions.map((_, index) => `${quiz.id}-v3-${index + 1}`));
+    if (quiz.id.startsWith("quiz-python-") && transferQuestions[quiz.id]) {
       expect(quiz.questions.length).toBeGreaterThanOrEqual(5);
     }
   }
