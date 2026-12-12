@@ -617,7 +617,7 @@ export const sqlLessons: Lesson[] = [
           tools: ["SQLite or Postgres", "schema sketch", "query runner"],
           synopsis: "You are learning how database constraints protect app state so reports about evidence and readiness are based on valid rows.",
           prerequisites: ["Know that tables can reference other tables.", "Understand that app data can become misleading when invalid rows are allowed."],
-          testingFocus: "Code Lab checks a join on existing tables. On desktop, enable foreign keys and try a valid insert, an invalid status and a missing parent."
+          testingFocus: "Code Lab tests a join on existing tables. On desktop, enable foreign keys and try a valid insert, an invalid status and a missing parent."
       },
         {
           starterCode: "-- Try both spellings against the same status rule as the table.\nWITH candidates(status) AS (VALUES ('verified'), ('verifed'))\nSELECT status, status IN ('draft', 'verified', 'stale') AS valid\nFROM candidates;",

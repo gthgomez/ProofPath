@@ -38,7 +38,7 @@ For rollback, preserve the pre-upgrade backup and journal. Revert presentation i
 ## Practice and runtime follow-up
 
 Each lesson has a worked practice block and additional variations. Exercise
-these with Run file, separate from the graded draft. Keep the deliberate Python,
+these with Run starter code or a Run rep button, separate from the graded draft. Keep the deliberate Python,
 SQL and TypeScript faults. Their first error is part of the task. A successful
 run alone does not demonstrate the requested change. For the Python integration
 project, verify duplicate-topic totals, malformed inputs and independent

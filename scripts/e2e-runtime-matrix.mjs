@@ -258,6 +258,23 @@ async function main() {
       timeout: 90000
     });
     results.typescriptCorrect = "passed";
+    // A type predicate and object properties must survive compilation.
+    await runLesson(page, {
+      lessonId: "lesson-typescript-runtime-validation",
+      language: "typescript",
+      code: `type Card = { title: string; proofCount: number; nextAction: string };
+function isMissionCard(value: unknown): value is Card {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<Card>;
+  return typeof item.title === "string" && typeof item.proofCount === "number"
+    && typeof item.nextAction === "string";
+}
+const validPayload = { title: "Notes", proofCount: 4, nextAction: "Share" };
+const invalidPayload = { ...validPayload, proofCount: "4" };`,
+      expect: "Check passed",
+      timeout: 90000
+    });
+    results.typescriptGuard = "compiled predicate and exercised both payloads";
     await runLesson(page, {
       lessonId: "lesson-typescript-contracts",
       language: "typescript",
