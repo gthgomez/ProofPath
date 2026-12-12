@@ -209,6 +209,7 @@ async function main() {
     await transfer.fill('print("south!")\nprint("north")');
     await choose("Check practice code");
     await waitForText(page, "CHECKS FAILED");
+    await waitForText(page, "Check that north comes first and south! ends with an exclamation mark.");
     await transfer.fill('print("north")\nprint("south!")');
     await choose("Check practice code");
     await waitForText(page, "Practice passed");
@@ -259,6 +260,10 @@ async function main() {
     await page.goto(`${BASE}/review`);
     await page.getByLabel("Recall scratchpad").fill("A closing quote ends the message.");
     await choose("Reveal answer hint");
+    await waitForText(page, "Assisted recall");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1"))
+      .reviewItems.some(item => item.hintRevealed));
+    await page.reload();
     await waitForText(page, "Assisted recall");
     await choose("Rate recall Easy");
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents.length === 1);
