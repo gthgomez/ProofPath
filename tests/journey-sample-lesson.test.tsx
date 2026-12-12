@@ -46,6 +46,7 @@ describe("sample lesson journey without onboarding", () => {
     expect(await screen.findByText("checks failed")).toBeInTheDocument();
 
     // ...then a corrected line passes and records the mini project.
+    fireEvent.change(screen.getByLabelText("python code editor"), { target: { value: 'print("first run")' } });
     __setSandboxOutcome("pass");
     await clickRunChecks();
     expect(await screen.findAllByText("Check passed")).toHaveLength(1);

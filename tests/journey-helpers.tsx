@@ -145,7 +145,10 @@ export async function clickRunFile(): Promise<void> {
 
 /** Click the Code Lab "Run checks" button and wait for the run to settle. */
 export async function clickRunChecks(): Promise<void> {
-  fireEvent.click(screen.getByRole("button", { name: /^Run checks( again)?$/ }));
+  // Persistence can outlast the terminal render after a previous run.
+  const action = () => screen.getByRole("button", { name: /^Run checks( again)?$/ });
+  await waitFor(() => expect(action()).toBeEnabled());
+  fireEvent.click(action());
   await waitForRunToSettle("checks");
 }
 
