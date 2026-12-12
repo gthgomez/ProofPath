@@ -476,7 +476,7 @@ describe("native WebView runner behavior (embedded script executed with stubs)",
     // The bridge method warms Pyodide with the bundled asset index URL.
     sandbox.preload({ language: "python" });
     await Promise.resolve();
-    expect(pyodideCalls).toEqual([{ indexURL: SANDBOX_ASSET_PATHS.pyodide }]);
+    expect(pyodideCalls).toEqual([{ packages: ["sqlite3"], indexURL: SANDBOX_ASSET_PATHS.pyodide }]);
 
     // A raw bridge payload follows the same preload contract.
     dispatchMessage(JSON.stringify({ type: "preload", language: "sql" }));

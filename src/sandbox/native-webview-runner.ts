@@ -236,7 +236,7 @@ export function createNativeWebViewRunnerHtml(): string {
     }
 
     function normalizeOutput(value) {
-      if (value === undefined || value === null) return "";
+      if (value === undefined || value === null) return String(value);
       if (typeof value === "string") return value;
       return JSON.stringify(value);
     }
@@ -525,6 +525,32 @@ export function createNativeWebViewRunnerHtml(): string {
       return promise;
     }
 
+    function needsBundledData() {
+      // Android loadDataWithBaseURL can expose the file base or an opaque URL.
+      return ["file:", "about:", "data:"].includes(window.location?.protocol);
+    }
+
+    function bundledBytes(base64) {
+      const contents = atob(base64);
+      const bytes = new Uint8Array(contents.length);
+      for (let i = 0; i < contents.length; i++) bytes[i] = contents.charCodeAt(i);
+      return bytes;
+    }
+
+    // The APK file origin cannot use Fetch or dynamic import for sibling files.
+    // During boot serve ONLY the installed byte map, with no network fallback.
+    // Neither a learner nor a runtime request can select an arbitrary file.
+    function bundledFetch(base, files) {
+      const bundled = new Map(Object.entries(files).map(([name, data]) => [base + name, data]));
+      return async function(input) {
+        const url = typeof input === "string" ? input : input.url || input.href;
+        const data = bundled.get(url);
+        if (!data) throw new Error("Unbundled runtime asset.");
+        const type = url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
+        return new Response(bundledBytes(data), { headers: { "Content-Type": type } });
+      };
+    }
+
     let pyodideRuntime = null;
     let pyodideRuntimePromise = null;
     async function getPyodideRuntime() {
@@ -543,11 +569,20 @@ export function createNativeWebViewRunnerHtml(): string {
           throw new Error("Pyodide asset loaded without loadPyodide.");
         }
 
-        pyodideRuntime = await window.loadPyodide({
-          packages: ["sqlite3"],
-          indexURL: window.PROOFPATH_SANDBOX_ASSETS.pyodide
-        });
-        return pyodideRuntime;
+        const base = window.PROOFPATH_SANDBOX_ASSETS.pyodide;
+        const local = needsBundledData();
+        const originalFetch = window.fetch;
+        if (local) {
+          await Promise.all([loadScript(base + "pyodide.asm.js"), loadScript(base + "proofpath-data.js")]);
+          window.fetch = bundledFetch(base, window.PROOFPATH_PYTHON_BYTES);
+        }
+        try {
+          pyodideRuntime = await window.loadPyodide({ packages: ["sqlite3"], indexURL: base });
+          if (local) delete window.PROOFPATH_PYTHON_BYTES;
+          return pyodideRuntime;
+        } finally {
+          if (local) window.fetch = originalFetch;
+        }
       })().catch(function(error) {
         // Allow a later attempt to retry after a transient boot failure.
         pyodideRuntimePromise = null;
@@ -650,9 +685,14 @@ export function createNativeWebViewRunnerHtml(): string {
           throw new Error("sql.js asset loaded without initSqlJs.");
         }
 
-        sqlRuntime = await window.initSqlJs({
-          locateFile: (file) => window.PROOFPATH_SANDBOX_ASSETS.sqlJs + file
-        });
+        const base = window.PROOFPATH_SANDBOX_ASSETS.sqlJs;
+        const options = { locateFile: (file) => base + file };
+        if (needsBundledData()) {
+          await loadScript(base + "proofpath-data.js");
+          options.wasmBinary = bundledBytes(window.PROOFPATH_SQL_BYTES["sql-wasm.wasm"]);
+        }
+        sqlRuntime = await window.initSqlJs(options);
+        delete window.PROOFPATH_SQL_BYTES;
         return sqlRuntime;
       })().catch(function(error) {
         // Allow a later attempt to retry after a transient boot failure.

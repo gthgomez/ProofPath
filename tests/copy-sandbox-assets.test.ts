@@ -15,10 +15,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { ASSET_MODE, ASSET_TARGETS, copySandboxAssets } = require("../scripts/copy-sandbox-assets.js") as {
+const { ASSET_MODE, ASSET_TARGETS, copySandboxAssets, packageAndroidRuntimes } = require("../scripts/copy-sandbox-assets.js") as {
   ASSET_MODE: number;
   ASSET_TARGETS: Array<{ packageDir: string[]; relativeDir: string; files: string[] }>;
   copySandboxAssets: (root: string) => void;
+  packageAndroidRuntimes: (root: string, wheel: string) => void;
 };
 
 const tempRoots: string[] = [];
@@ -118,4 +119,29 @@ describe("copy-sandbox-assets", () => {
     expect(readFileSync(victim, "utf8")).toBe("// fixture asset");
     expect(readFileSync(outside, "utf8")).toBe("do not overwrite");
   });
+});
+
+it("ships deterministic, Android-only byte maps for otherwise unreadable file-origin assets", () => {
+  const root = makeFixture();
+  copySandboxAssets(root);
+  const files = join(root, "android/app/src/main/assets/sandbox-assets");
+  const wheel = "sqlite3-locked.whl";
+  writeFileSync(join(files, "pyodide", wheel), Buffer.from([0, 255, 128, 1]));
+  packageAndroidRuntimes(root, wheel);
+  for (const [directory, expected] of [
+    ["pyodide", ["pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", wheel]],
+    ["sql.js", ["sql-wasm.wasm"]]
+  ] as const) {
+    const script = join(files, directory, "proofpath-data.js");
+    const original = readFileSync(script, "utf8");
+    const data = JSON.parse(original.slice(original.indexOf("=") + 1, original.lastIndexOf(";")));
+    expect(Object.keys(data)).toEqual(expected);
+    for (const name of expected) {
+      expect(Buffer.from(data[name], "base64")).toEqual(readFileSync(join(files, directory, name)));
+    }
+    packageAndroidRuntimes(root, wheel);
+    expect(readFileSync(script, "utf8")).toEqual(original);
+    expectAssetMode(script);
+    expect(() => statSync(join(root, "public/sandbox-assets", directory, "proofpath-data.js"))).toThrow();
+  }
 });
