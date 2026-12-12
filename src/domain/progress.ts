@@ -882,14 +882,26 @@ export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, no
   }, now);
 }
 
+/** An old score is still history. Never apply old indexes to revised content. */
+export function getCurrentQuizAttempt(progress: UserProgress, quiz: Quiz): QuizAttempt | undefined {
+  const latest = progress.quizAttempts.find(attempt => attempt.quizId === quiz.id);
+  return latest && !latest.importedAt && latest.questionIds?.length === quiz.questions.length
+    && quiz.questions.every((q, index) => q.id === latest.questionIds?.[index])
+    ? latest : undefined;
+}
+
 export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedChoiceIndexes: number[], now = new Date().toISOString()): UserProgress {
   const correctAnswers = quiz.questions.filter((question, index) => question.correctChoiceIndex === selectedChoiceIndexes[index]).length;
   const score = quiz.questions.length === 0 ? 0 : Math.round((correctAnswers / quiz.questions.length) * 100);
-  const passed = score >= quiz.passingScore;
+  const valid = quiz.questions.length > 0 && selectedChoiceIndexes.length === quiz.questions.length
+    && quiz.questions.every((q, index) => Number.isInteger(selectedChoiceIndexes[index])
+      && selectedChoiceIndexes[index] >= 0 && selectedChoiceIndexes[index] < q.choices.length);
+  const passed = valid && score >= quiz.passingScore;
   const attempt: QuizAttempt = {
     id: `quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}-${progress.quizAttempts.length + 1}`,
     quizId: quiz.id,
-    selectedChoiceIndexes,
+    selectedChoiceIndexes: [...selectedChoiceIndexes],
+    questionIds: quiz.questions.map(question => question.id),
     score,
     passed,
     attemptedAt: now

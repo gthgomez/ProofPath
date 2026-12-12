@@ -271,6 +271,7 @@ export interface ProofLessonInput {
   runnerSetupCode?: string;
   /** Exact whole-line expectations for the visible check (conceptual identification activities). */
   runnerExpectedExactLines?: string[];
+  runnerExpectedExact?: string;
   /** When true, the visible check requires exactly runnerExpectedExactLines and no extra rows. */
   runnerExpectedExactSet?: boolean;
   hiddenTests?: any[]; // optional hidden tests override
@@ -348,6 +349,7 @@ export function proofLesson(input: ProofLessonInput): Lesson {
               code: input.runnerTestCode,
               expectedOutputIncludes: input.requiredOutputIncludes,
               expectedOutputExactLines: input.runnerExpectedExactLines,
+              expectedOutputExact: input.runnerExpectedExact,
               expectedOutputExactSet: input.runnerExpectedExactSet
             }
           ],

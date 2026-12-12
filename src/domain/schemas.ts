@@ -402,6 +402,7 @@ export const projectMissionPhaseSchema = z.object({
 export const quizAttemptSchema = z.object({
   id: nonEmptyString,
   quizId: nonEmptyString,
+  questionIds: z.array(nonEmptyString).optional(),
   selectedChoiceIndexes: z.array(z.number().int().nonnegative()),
   score: z.number().min(0).max(100),
   passed: z.boolean(),
