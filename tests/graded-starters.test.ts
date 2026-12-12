@@ -67,3 +67,14 @@ it("rejects constant answers to join exercises on a different dataset", async ()
     expect(result.diagnostics.some(d => d.id === "private-verification-failed")).toBe(true);
   }
 });
+
+it("demonstrates the duplicate enrollment in the join fan-out practice before the repair", async () => {
+  const lesson = lessons.find(item => item.id === "lesson-sql-join-fanout")!;
+  const spec = lesson.workshop.miniProject.runnerSpec;
+  const query = lesson.workshop.practiceReps!.find(rep => rep.tier === "diagnose")!.starterCode;
+  const inspect = async (code: string) =>
+    (await runLessonSandbox(spec, lesson.id, code, undefined, "run_file")).stdout.trim();
+  expect(await inspect(query)).toBe("Ada | 3\nGrace | 1");
+  const repair = query.replace("COUNT(enrollments.id)", "COUNT(DISTINCT enrollments.id)");
+  expect(await inspect(repair)).toBe("Ada | 2\nGrace | 1");
+});
