@@ -1133,11 +1133,11 @@ export const transferQuestions: Record<string, Scenario[]> = {
   ],
   "quiz-typescript-runtime-validation": [
     [
-      "A response is typed unknown. Which check accepts only finite numeric scores?",
+      "A response is typed unknown. Which check accepts every finite number, including zero and decimals, and rejects strings, NaN and infinities?",
       "typeof score === \"number\" && Number.isFinite(score)",
       "typeof score === \"number\" && Number.isInteger(score)",
       "typeof score === \"number\" && score !== null && !Number.isNaN(score)",
-      "Zero is a valid finite number. A truthiness test rejects zero and can accept a string."
+      "Number.isFinite accepts zero and decimals. Number.isInteger rejects decimals, and excluding NaN still allows Infinity."
     ],
     [
       "An interface requires a title, but a JSON response omits it. What will a type assertion alone do?",

@@ -193,7 +193,7 @@ export const aiAppsQuizzes: Quiz[] = [
         {
           id: "question-ai-boundary-1",
           prompt: "Where should a model-provider secret live?",
-          choices: ["In a private field of the app configuration", "Behind a server boundary", "In client code"],
+          choices: ["In the installed app’s local configuration", "Behind a server boundary", "In client code"],
           correctChoiceIndex: 1,
           explanation: "Client bundles can be inspected, so privileged secrets must stay server-side."
         },
