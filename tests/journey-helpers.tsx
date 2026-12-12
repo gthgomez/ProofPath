@@ -47,7 +47,7 @@ export function readStoredProgress(): UserProgress | null {
   }
 }
 
-function renderWithProviders(node: ReactElement) {
+export function renderWithProviders(node: ReactElement) {
   return render(
     <SafeAreaProvider>
       <ProgressProvider>

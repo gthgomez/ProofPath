@@ -3,6 +3,7 @@ import { contentPack } from "@/content/seed";
 import {
   createInitialProgress,
   recordCodeRunAttempt,
+  markReviewHint,
   recordReview,
   reconcileDerivedProgress,
   submitQuizAttempt
@@ -105,4 +106,45 @@ describe("PR06: assistance-aware review queue", () => {
     expect(afterMiss.completedQuizIds).toContain(quiz.id);
     expect(afterMiss.durableQuizIds).toContain(quiz.id);
   });
+});
+
+describe("spacing and retrieval", () => {
+  it("retries assisted successes tomorrow without extending unaided spacing or duplicating a callback", () => {
+    const { progress, lesson } = progressWithFirstLesson();
+    const unaided = recordReview(progress, "lesson", lesson.id, "easy", NOW);
+    const assisted = recordReview(progress, "lesson", lesson.id, "easy", NOW, { assisted: true });
+    expect(unaided.reviewEvents[0]?.intervalDays).toBe(3);
+    expect(assisted.reviewEvents[0]).toMatchObject({ rating: "easy", intervalDays: 1, assisted: true });
+    expect(assisted.reviewItems.find(item => item.targetId === lesson.id)).toMatchObject({ repetitions: 0, easeFactor: 2.5 });
+    expect(getReviewCards(contentPack, assisted, NOW).find(card => card.item.targetId === lesson.id)?.subtitle).toContain("Try unaided");
+    expect(recordReview(assisted, "lesson", lesson.id, "easy", NOW)).toBe(assisted);
+  });
+
+  it("rotates checkpoint prompts and resumes practice after a successful repair", () => {
+    const { progress, quiz, lesson } = progressWithFirstLesson();
+    const next = recordReview(progress, "quiz", quiz.id, "good", NOW);
+    const question = (state: UserProgress) => getReviewCards(contentPack, state, NOW).find(card => card.item.targetId === quiz.id);
+    expect(question(progress)?.recallPrompt).toContain(quiz.questions[1].choices[0]);
+    expect(question(next)?.recallPrompt).toContain(quiz.questions[2].choices[0]);
+    expect(question(next)?.answerHint).toContain(quiz.questions[2].explanation);
+
+    const lapsed = recordReview(progress, "lesson", lesson.id, "again", NOW);
+    const recovered = recordReview(lapsed, "lesson", lesson.id, "good", "2026-09-29T12:00:00.000Z");
+    const recall = (state: UserProgress) => getReviewCards(contentPack, state, NOW).find(card => card.item.targetId === lesson.id);
+    expect(recall(recovered)?.item.lapses).toBe(1);
+    expect(recall(recovered)?.recallPrompt).not.toEqual(recall(lapsed)?.recallPrompt);
+  });
+});
+
+it("remembers a revealed hint through interruption and a failed checkpoint retry, clearing it only on rating", () => {
+  const { progress, quiz } = progressWithFirstLesson();
+  const pending = markReviewHint(progress, "quiz", quiz.id, NOW);
+  expect(markReviewHint(pending, "quiz", quiz.id, NOW)).toBe(pending);
+  const persisted = JSON.parse(JSON.stringify(pending));
+  const failed = submitQuizAttempt(persisted, quiz, quiz.questions.map(item => (item.correctChoiceIndex + 1) % item.choices.length), NOW);
+  const reviewed = recordReview(reconcileDerivedProgress(contentPack, failed, NOW), "quiz", quiz.id, "easy", NOW, { assisted: false });
+  expect(reviewed.reviewEvents[0]).toMatchObject({ intervalDays: 1, assisted: true });
+  const next = recordReview(reviewed, "quiz", quiz.id, "easy", "2026-09-29T12:00:00.000Z");
+  expect(next.reviewEvents[0]?.assisted).toBeUndefined();
+  expect(next.reviewEvents[0]?.intervalDays).toBe(3);
 });

@@ -1,8 +1,15 @@
+import { assessmentInventory } from "./assessment-inventory";
 import { contentPack } from "../src/content/seed";
 import { roleTargets } from "../src/content/roles";
 import type { Quiz } from "../src/domain/types";
 import * as fs from "fs";
 import * as path from "path";
+
+// npm run --silent report:content -- --inventory > inventory.json
+if (process.argv.includes("--inventory")) {
+  fs.writeFileSync(1, JSON.stringify(assessmentInventory(contentPack), null, 2) + "\n");
+  process.exit(0);
+}
 
 console.log("=== CONTENT PACK DETERMINISTIC REPORT ===");
 

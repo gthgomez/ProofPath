@@ -350,9 +350,9 @@ const joinFanoutPracticeReps: LessonPracticeBlock[] = [
   },
   {
     tier: "diagnose",
-    starterCode: "SELECT learners.name, SUM(submissions.score) AS score_total\nFROM learners\nJOIN enrollments ON enrollments.learner_id = learners.id\nJOIN submissions ON submissions.enrollment_id = enrollments.id\nGROUP BY learners.id, learners.name;",
-    expectedOutput: "The total is inflated because enrollment rows are repeated once per submission.",
-    checkYourAnswer: "After joining two one-to-many tables, each enrollment appears as many times as it has submissions. Summing a column from the other side double-counts."
+    starterCode: "SELECT learners.name, COUNT(enrollments.id) AS enrollment_count\nFROM learners\nJOIN enrollments ON enrollments.learner_id = learners.id\nLEFT JOIN submissions ON submissions.enrollment_id = enrollments.id\nGROUP BY learners.id, learners.name\nORDER BY learners.name;",
+    expectedOutput: "Ada has 2 enrollments but this query reports 3. Grace has 1 and the count is correct.",
+    checkYourAnswer: "Ada submitted twice for one enrollment. The join repeats that enrollment ID while each submission still appears once. Try COUNT(DISTINCT enrollments.id) to count each enrollment once."
   },
   {
     tier: "synthesize",

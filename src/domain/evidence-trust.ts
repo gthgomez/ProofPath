@@ -136,7 +136,7 @@ export function suppliesReproductionPackage(input: EvidenceClassificationInput):
  */
 export function classifyEvidenceTrust(input: EvidenceClassificationInput): EvidenceTrustClassification {
   if (input.proofArtifact) {
-    return "auto_verified_code_lab";
+    return input.proofArtifact.importedAt ? "manual_verifier_output" : "auto_verified_code_lab";
   }
 
   if (suppliesReproductionPackage(input)) {

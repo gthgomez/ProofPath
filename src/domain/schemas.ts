@@ -512,6 +512,7 @@ export const userProfileSchema = z.object({
 });
 
 export const reviewItemSchema = z.object({
+  hintRevealed: z.boolean().optional(),
   targetType: z.enum(["lesson", "quiz", "mission"]),
   targetId: nonEmptyString,
   dueAt: nonEmptyString,
@@ -523,6 +524,7 @@ export const reviewItemSchema = z.object({
 });
 
 export const reviewEventSchema = z.object({
+  importedAt: nonEmptyString.optional(),
   id: nonEmptyString,
   targetType: z.enum(["lesson", "quiz", "mission"]),
   targetId: nonEmptyString,
@@ -534,6 +536,7 @@ export const reviewEventSchema = z.object({
 });
 
 export const weeklyReportSnapshotSchema = z.object({
+  importedAt: nonEmptyString.optional(),
   id: nonEmptyString,
   weekStart: nonEmptyString,
   generatedAt: nonEmptyString,

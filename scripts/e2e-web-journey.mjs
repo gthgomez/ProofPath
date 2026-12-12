@@ -239,6 +239,7 @@ async function main() {
     await page.goto(`${BASE}/evidence`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Interview-ready evidence", 60000);
 
+    await page.getByRole("button", { name: "Export portfolio" }).click();
     const markdownDownload = page.waitForEvent("download");
     await page.getByText("Download Markdown packet", { exact: true }).click();
     const markdown = await markdownDownload;
@@ -363,6 +364,7 @@ async function main() {
     // as independently verified on this device.
     await page.goto(`${BASE}/evidence`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Interview-ready evidence", 60000);
+    await page.getByRole("button", { name: "Export portfolio" }).click();
     const restoredDownload = page.waitForEvent("download");
     await page.getByText("Download JSON packet", { exact: true }).click();
     const restoredPacketFile = await restoredDownload;

@@ -1,5 +1,6 @@
 import { getLessonsForModule, getModulesForTrack } from "./content";
-import { isLessonSatisfied, PLACEMENT_BATCH_SIZE } from "./progress";
+import { getContentForRole } from "./role-routing";
+import { isLessonSatisfied, PLACEMENT_BATCH_SIZE, placementSkip } from "./progress";
 import type { ContentPack, UserProgress } from "./types";
 
 export interface PlacementQuestion {
@@ -48,4 +49,23 @@ export function scorePlacement(questions: PlacementQuestion[], answers: number[]
     lessonIds: passed ? questions.map(q => q.lessonId) : [],
     quizIds: passed ? questions.map(q => q.quizId) : []
   };
+}
+
+/** Rebuild the diagnostic at commit time. Stale sessions, mismatched quiz IDs
+ * and responses for a different track cannot confer access. */
+export function applyPlacement(
+  progress: UserProgress,
+  content: ContentPack,
+  lessonIds: string[],
+  quizIds: string[],
+  answers: number[]
+): UserProgress {
+  const path = getContentForRole(content, progress.profile.roleTargetId);
+  const track = path.modules.find(module => module.lessonIds.includes(lessonIds[0]))?.trackId;
+  if (!track) return progress;
+  const questions = buildPlacement(path, track, progress);
+  if (questions.length !== lessonIds.length || questions.length !== quizIds.length ||
+      questions.some((q, i) => q.lessonId !== lessonIds[i] || q.quizId !== quizIds[i])) return progress;
+  const result = scorePlacement(questions, answers);
+  return result.passed ? placementSkip(progress, result.lessonIds, result.quizIds) : progress;
 }

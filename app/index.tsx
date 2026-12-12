@@ -1,10 +1,11 @@
-import { Link, Redirect, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Link, Redirect } from "expo-router";
 import { contentPack } from "@/content/seed";
+import { SessionGoal } from "@/ui/session-goal";
 import { getReviewCards } from "@/domain/review-queue";
-import { getContentForRole, getNextLessonForRole, getNextMissionForRole } from "@/domain/role-routing";
+import { getContentForRole } from "@/domain/role-routing";
 import { isLessonSatisfied } from "@/domain/progress";
-import { getEditorDraft } from "@/storage/draft-store";
+import { useLessonResume } from "@/ui/lesson-resume";
+import { recommendedMission } from "@/ui/mission-priority";
 import { Columns, Feature } from "@/ui/feature";
 import { BodyText, ButtonShell, MutedText, Panel, ProgressBar, Row, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
@@ -13,23 +14,13 @@ import { useProgress } from "@/state/progress-provider";
 export default function DashboardScreen() {
   const { error, isSaving, progress, readiness, roleTarget, dismissTour } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
-  const [draftFor, setDraftFor] = useState<string>();
   const role = getContentForRole(contentPack, roleTarget.id);
-  const lesson = getNextLessonForRole(contentPack, progress);
-  const mission = getNextMissionForRole(contentPack, progress);
+  const { next: lesson, resume } = useLessonResume(progress, !needsOnboarding && !isCheckingOnboarding);
+  const mission = recommendedMission(role, progress);
   const due = getReviewCards(role, progress).filter(card => card.isDue);
   const covered = role.lessons.filter(item => isLessonSatisfied(progress, item.id)).length;
   const completed = role.lessons.filter(item => progress.completedLessonIds.includes(item.id)).length;
   const tasks = role.weeklyPlan.tasks.filter(task => progress.weeklyPlanTaskIds.includes(task.id));
-  const resume = !!lesson && draftFor === lesson.id;
-  useFocusEffect(useCallback(() => {
-    if (!lesson || needsOnboarding || isCheckingOnboarding) return;
-    let active = true;
-    void getEditorDraft(lesson.id).then(result => {
-      if (active) setDraftFor(result.status === "draft" ? lesson.id : undefined);
-    }).catch(() => { if (active) setDraftFor(undefined); });
-    return () => { active = false; };
-  }, [lesson?.id, needsOnboarding, isCheckingOnboarding]));
 
   if (isCheckingOnboarding) {
     return <Screen title="Opening your path"><MutedText accessibilityLiveRegion="polite">Reading your saved progress…</MutedText></Screen>;
@@ -83,6 +74,7 @@ export default function DashboardScreen() {
           </>
         }
       />
+      <SessionGoal canReview={due.length > 0} />
       <Row>
         <Link href="/search" asChild><ButtonShell variant="tertiary" size="compact">Search</ButtonShell></Link>
         <Link href="/concepts" asChild><ButtonShell variant="tertiary" size="compact">Concept reference</ButtonShell></Link>

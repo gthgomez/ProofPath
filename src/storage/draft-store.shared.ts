@@ -293,6 +293,13 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
     throw new Error("The restore journal cannot be interpreted safely.");
   }
 
+  async function clearRestoreJournal(): Promise<void> {
+    await persistence.remove(RESTORE_JOURNAL_KEY);
+    if (await persistence.read(RESTORE_JOURNAL_KEY) !== null) {
+      throw new Error("The recovery journal is still present. Retry cleanup before editing.");
+    }
+  }
+
   return {
     load(lessonId) {
       const barrier = resetBarrier;
@@ -392,9 +399,7 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
         throw error;
       }
     },
-    async clearRestoreJournal() {
-      await persistence.remove(RESTORE_JOURNAL_KEY);
-    },
+    clearRestoreJournal,
     async recoverPendingRestore(readProgressIdentity) {
       let journal;
       try {
@@ -462,7 +467,7 @@ export function createEditorDraftStore(persistence: DraftPersistence): EditorDra
       }
 
       try {
-        await persistence.remove(RESTORE_JOURNAL_KEY);
+        await clearRestoreJournal();
       } catch (error) {
         return {
           existed: true,

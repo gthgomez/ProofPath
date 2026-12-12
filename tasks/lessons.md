@@ -1,5 +1,12 @@
 # Lessons
 
+## 2026-12-12 — Test the durable state, the first frame and the negative control
+
+- The JSON mirror retained the restore identity while SQLite omitted it. Compare the normalized rows, drafts and journal after two real reopens, including an interrupted restore and unchanged timestamps.
+- A passing imported snapshot can be byte-identical to the current editor. Require an actual local run before showing local verification. Replaying history must never create fresh proof.
+- A click helper can rescue an offscreen placement dialog. Inspect its bounds and focus before any automatic scrolling. Hold the editor height stable from pointer down to click.
+- A correct answer key alone missed repeated responses, choice length cues and already-solved exercises. Execute every starter unchanged and run answer-blind strategies through the real grader. Version the final assembled mapping before changing prompt semantics or order.
+
 ## 2026-11-15 — Native offline hidden prints need the same stdout rollback
 
 - **What went wrong:** Web/Pyodide and native WebView rolled hidden stdout/stderr

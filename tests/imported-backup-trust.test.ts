@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
+import { generateReviewerPortfolioExport } from "@/domain/evidence-export";
 import { computeCodeHash } from "@/domain/code-run";
 import {
   createProgressBackup,
@@ -296,4 +297,24 @@ it("cannot promote imported attempts on repeated reconciliation, playback or re-
   expect(getLocallyCheckedLessonIds(state)).toEqual(["lesson-python-values"]);
   expect(state.evidenceItems).toHaveLength(1);
   expect(recordCodeRunAttempt(state, state.codeRunAttempts[0]!, NOW)).toBe(state);
+});
+
+it("keeps every checked revision but counts distinct local lessons through retry, import and replacement", () => {
+  let state = baseProgress();
+  for (const [id, codeSnapshot] of [["first", "a=1"], ["retry", "a=1"], ["changed", "a=2"]]) {
+    state = recordCodeRunAttempt(state, forgedAttempt({ id, codeSnapshot }), NOW);
+  }
+  const packet = (progress: UserProgress) => generateReviewerPortfolioExport(contentPack, progress, NOW);
+  expect(packet(state).summary).toMatchObject({ autoVerifiedCount: 1, totalEvidenceCount: 3 });
+  expect(getLocallyCheckedLessonIds({ ...state, codeRunAttempts: [] })).toEqual(["lesson-python-values"]);
+  expect(packet({ ...state, evidenceItems: [] }).summary.autoVerifiedCount).toBe(0);
+  const restored = restoreProgressBackup(contentPack, createProgressBackup(state, {}, NOW), NOW);
+  // A stale classification must never override either import marker at export.
+  restored.evidenceItems[0].trust = "auto_verified_code_lab";
+  restored.evidenceItems[1].trust = "auto_verified_code_lab";
+  restored.evidenceItems[1].proofArtifact = undefined;
+  expect(packet(restored).summary.autoVerifiedCount).toBe(0);
+  expect(getLocallyCheckedLessonIds(restored)).toEqual([]);
+  const checked = recordCodeRunAttempt(restored, forgedAttempt({ id: "fresh" }), NOW);
+  expect(packet(checked).summary.autoVerifiedCount).toBe(1);
 });

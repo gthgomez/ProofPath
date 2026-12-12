@@ -125,6 +125,20 @@ async function checkNavigation(browser) {
     const checks = page.getByRole("button", { name: /^Run checks/ });
     await boxInView(checks, 390, 844);
     if (!(await checks.isEnabled())) throw new Error("Run checks is inaccessible");
+    for (const [width, height] of [[844, 390], [683, 384]]) {
+      await page.setViewportSize({ width, height });
+      // Wait for the responsive layout, without focusing or scrolling the editor.
+      await page.waitForFunction(() => {
+        const field = document.querySelector('textarea[aria-label="python code editor"]');
+        const footer = document.querySelector('[aria-label="Persistent lesson action"]');
+        if (!field || !footer) return false;
+        const { paddingTop, lineHeight } = getComputedStyle(field);
+        const top = field.getBoundingClientRect().top;
+        return top >= 0 && top + parseFloat(paddingTop) + 2 * parseFloat(lineHeight) <= footer.getBoundingClientRect().top;
+      }, undefined, { timeout: 5000 });
+      await boxInView(checks, width, height);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     for (const value of ["pri", "zxyq"]) {
       for (const key of ["Tab", "Shift+Tab", "Escape"]) {
         await editor.fill("");
@@ -209,6 +223,7 @@ async function main() {
     await transfer.fill('print("south!")\nprint("north")');
     await choose("Check practice code");
     await waitForText(page, "CHECKS FAILED");
+    await waitForText(page, "Check that north comes first and south! ends with an exclamation mark.");
     await transfer.fill('print("north")\nprint("south!")');
     await choose("Check practice code");
     await waitForText(page, "Practice passed");
@@ -253,6 +268,30 @@ async function main() {
     );
     results.draft = "restored after reload";
 
+    // Advance the disposable browser clock instead of editing a learner record.
+    // The completed lesson and checkpoint should each create one due card.
+    await page.clock.setFixedTime(new Date(Date.now() + 2 * 86400000));
+    await page.goto(`${BASE}/review`);
+    await page.getByLabel("Recall scratchpad").fill("A closing quote ends the message.");
+    await choose("Reveal answer hint");
+    await waitForText(page, "Assisted recall");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1"))
+      .reviewItems.some(item => item.hintRevealed));
+    await page.reload();
+    await waitForText(page, "Assisted recall");
+    await choose("Rate recall Easy");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents.length === 1);
+    await page.reload();
+    await page.getByLabel("Recall scratchpad").fill("Run the first line before the second.");
+    await choose("Rate recall Easy");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents.length === 2);
+    const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents);
+    if (!reviews.some(event => event.assisted && event.intervalDays === 1)
+      || !reviews.some(event => !event.assisted && event.intervalDays === 3)) {
+      throw new Error("Assisted and unassisted recall did not receive distinct schedules");
+    }
+    results.recall = "One day after a hint, three days without one";
+
     // 7. Backup, reset cancellation, reset, file import, restore.
     await page.goto(`${BASE}/settings`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Back up or restore progress");
@@ -290,6 +329,7 @@ async function main() {
     // 8. Downloaded packet reflects the restored, self-reported evidence.
     await page.goto(`${BASE}/evidence`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Interview-ready evidence");
+    await page.getByRole("button", { name: "Export portfolio" }).click();
     const packetDownload = page.waitForEvent("download");
     await page.getByText("Download JSON packet", { exact: true }).click();
     const packetFile = await packetDownload;

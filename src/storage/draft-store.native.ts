@@ -2,6 +2,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 import {
   createEditorDraftStore,
   DRAFT_KEY_PREFIX,
+  RESTORE_JOURNAL_KEY,
   type DraftPersistence,
   type DraftState,
   type DraftWriteResult,
@@ -55,7 +56,8 @@ const memoryDrafts = new Map<string, string>();
 
 const nativeDraftPersistence: DraftPersistence = {
   async read(key) {
-    const mirrored = memoryDrafts.get(key);
+    // A journal is a durability witness. Verify the SQLite row itself.
+    const mirrored = key === RESTORE_JOURNAL_KEY ? undefined : memoryDrafts.get(key);
     if (mirrored !== undefined) {
       return mirrored;
     }
@@ -64,7 +66,7 @@ const nativeDraftPersistence: DraftPersistence = {
     return row?.value ?? null;
   },
   async write(key, value) {
-    memoryDrafts.set(key, value);
+    if (key !== RESTORE_JOURNAL_KEY) memoryDrafts.set(key, value);
     try {
       const db = await getDb();
       await db.runAsync(

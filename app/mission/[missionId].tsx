@@ -1,14 +1,18 @@
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
+import { Columns, Feature } from "@/ui/feature";
+import { studyTrackerFullJourneyTask } from "@/content/workspace-tasks";
 import { contentPack } from "@/content/seed";
 import { findMission } from "@/domain/content";
-import { getLessonsForRole } from "@/domain/role-routing";
-import { getMissionSupportedLessonIds, summarizeMissionProof } from "@/domain/progress";
-import { Badge, BodyText, ButtonShell, MutedText, Panel, ProgressBar, Row, Screen, SectionTitle, SubPanel } from "@/ui/primitives";
+import { getContentForRole } from "@/domain/role-routing";
+import { getMissionSupportedLessonIds, summarizeMissionProof, isLessonSatisfied } from "@/domain/progress";
+import { Badge, BodyText, ButtonShell, MutedText, Panel, ProgressBar, Row, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
 
 export default function MissionDetailScreen(): ReactElement {
+  const [showPrep, setShowPrep] = useState(false);
+  const [showRubric, setShowRubric] = useState(false);
   const { missionId } = useLocalSearchParams<{ missionId: string }>();
   const mission = findMission(contentPack, missionId);
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
@@ -41,152 +45,112 @@ export default function MissionDetailScreen(): ReactElement {
 
   const missionDone = progress.completedProjectMissionIds.includes(mission.id);
   const linkedEvidence = progress.evidenceItems.filter((item) => item.linkedProjectMissionId === mission.id);
-  const hasVerifierEvidence = linkedEvidence.some((item) => item.testStatus === "passing" && Boolean(item.verifierOutput));
-  const proofSummary = summarizeMissionProof(progress, mission);
-  const proofChecklist = proofSummary.checklist;
-  const completedProofCount = proofChecklist.filter((item) => item.complete).length;
-  const relatedLessons = getLessonsForRole(contentPack, roleTarget.id)
-    .filter((lesson) => lesson.skillIds.some((skillId) => mission.skillIds.includes(skillId)))
-    .slice(0, 3);
-  const roleLessons = getLessonsForRole(contentPack, roleTarget.id);
-  const supportedLessonIds = getMissionSupportedLessonIds(mission, roleLessons, contentPack);
-  const completedSupportedLessonCount = supportedLessonIds.filter((lessonId) => progress.completedLessonIds.includes(lessonId)).length;
-  const preparationProgress = supportedLessonIds.length === 0 ? 100 : Math.round((completedSupportedLessonCount / supportedLessonIds.length) * 100);
-  const proofProgress = proofChecklist.length === 0 ? 100 : Math.round((completedProofCount / proofChecklist.length) * 100);
-  const missionAwardProgress = missionDone ? 100 : Math.round((preparationProgress + proofProgress) / 2);
+  const role = getContentForRole(contentPack, roleTarget.id);
+  const supported = getMissionSupportedLessonIds(mission, role.lessons, role);
+  const missing = supported.filter(id => !isLessonSatisfied(progress, id));
+  const next = role.lessons.find(lesson => missing.includes(lesson.id));
+  const summary = summarizeMissionProof(progress, mission);
+  const completed = summary.checklist.filter(item => item.complete).length;
+  const onPath = role.projectMissions.some(item => item.id === mission.id);
 
   return (
-    <Screen eyebrow="Mission" title={mission.title}>
-      <Panel>
-        <Row>
-          <Badge tone={mission.difficulty === "foundation" ? "blue" : "amber"}>{mission.difficulty}</Badge>
-          <Badge tone="green">{mission.skillIds.length} skills</Badge>
-          <Badge tone={missionDone ? "green" : hasVerifierEvidence ? "amber" : "rose"}>{missionDone ? "award captured" : "evidence required"}</Badge>
-        </Row>
-        <BodyText>{mission.brief}</BodyText>
-        <ProgressBar label="Mission award progress" tone="amber" value={missionAwardProgress} />
-        <MutedText>
-          {missionDone
-            ? "Award captured from completed preparation and required evidence."
-            : "No manual completion. This mission awards itself when the linked lesson preparation and evidence checklist are complete."}
-        </MutedText>
-      </Panel>
-
-      <Panel accessibilityLabel="Mission status summary">
-        <SectionTitle>Tracked gates</SectionTitle>
-        <ProgressBar label="Lesson preparation" value={preparationProgress} />
-        <ProgressBar label="Evidence checklist" tone="green" value={proofProgress} />
-        <Row>
-          <Badge tone={proofSummary.documentationComplete ? "green" : "rose"}>
-            Documentation {proofSummary.documentationComplete ? "complete" : "incomplete"}
-          </Badge>
-          <Badge tone={proofSummary.verificationProvided ? "green" : "rose"}>
-            Verification evidence {proofSummary.verificationProvided ? "provided" : "missing"}
-          </Badge>
-        </Row>
-        <MutedText>
-          Documentation and verification are tracked separately. Supplied check output is self-reported unless it came from the Code Lab.
-        </MutedText>
-        <BodyText>{missionDone ? "All mission gates are satisfied." : "Finish the incomplete gates below to earn this mission award."}</BodyText>
-        <Link href={{ pathname: "/evidence", params: { missionId: mission.id } }} asChild>
-          <ButtonShell accessibilityHint={`Opens evidence capture for ${mission.title}.`} disabled={isSaving} tone="green">Add evidence for this mission</ButtonShell>
-        </Link>
-      </Panel>
-
+    <Screen eyebrow="Mission" title={mission.title} wide>
+      <Columns
+        main={
+          <>
+            <Feature kicker={missionDone ? "Award captured" : mission.difficulty} title="What to build" summary={mission.brief}>
+              {!onPath ? <Link href="/projects" asChild><ButtonShell variant="secondary">Browse projects on your path</ButtonShell></Link> :
+                next ? (
+                  <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: next.id } }} asChild>
+                    <ButtonShell tone="teal" variant="secondary">Prepare · {next.title}</ButtonShell>
+                  </Link>
+                ) : (
+                  <Link href={{ pathname: "/evidence", params: { missionId: mission.id } }} asChild>
+                    <ButtonShell tone="teal" variant="secondary">Add evidence for this mission</ButtonShell>
+                  </Link>
+                )}
+            </Feature>
+            <Panel accessibilityLabel="Mission status summary">
+              <SectionTitle>Tracked gates</SectionTitle>
+              {onPath ? (
+                <ProgressBar label="Lesson preparation" value={supported.length ? 100 * (supported.length - missing.length) / supported.length : 100} />
+              ) : <MutedText>Switch paths to see the preparation required for this project.</MutedText>}
+              {onPath && missing.length ? (
+                <>
+                  <ButtonShell variant="tertiary" accessibilityState={{ expanded: showPrep }} onPress={() => setShowPrep(!showPrep)}>
+                    {showPrep ? "Hide preparation" : `See ${missing.length} remaining lesson${missing.length === 1 ? "" : "s"}`}
+                  </ButtonShell>
+                  {showPrep ? role.lessons.filter(lesson => missing.includes(lesson.id)).map(lesson => (
+                    <Link key={lesson.id} href={{ pathname: "/lesson/[lessonId]", params: { lessonId: lesson.id } }} asChild>
+                      <ButtonShell variant="secondary">{lesson.title}</ButtonShell>
+                    </Link>
+                  )) : null}
+                </>
+              ) : null}
+              <ProgressBar label="Evidence checklist" value={100 * completed / Math.max(summary.checklist.length, 1)} />
+              <BodyText>{missionDone
+                ? "Award captured from completed preparation and required evidence."
+                : "Cover the lessons by completion or placement. Save the required evidence together in one entry. You can add a reflection separately."}</BodyText>
+              {summary.checklist.map(item => (
+                <Row key={item.id}>
+                  <Badge tone={item.complete ? "green" : "blue"}>{item.complete ? "Done" : "Needed"}</Badge>
+                  <BodyText>{item.label}</BodyText>
+                </Row>
+              ))}
+              <MutedText>{linkedEvidence.length} saved · Supplied output is self-reported. The award records preparation and supplied evidence.</MutedText>
+              {onPath && next ? (
+                <Link href={{ pathname: "/evidence", params: { missionId: mission.id } }} asChild>
+                  <ButtonShell variant="secondary" disabled={isSaving}>Add evidence for this mission</ButtonShell>
+                </Link>
+              ) : null}
+            </Panel>
+          </>
+        }
+        side={
+          <>
+            <Panel>
+              <SectionTitle>Deliverables</SectionTitle>
+              {mission.deliverables.map(item => <BodyText key={item}>{item}</BodyText>)}
+              {mission.id === studyTrackerFullJourneyTask.linkedMissionId ? (
+                <Link href={{ pathname: "/workspace", params: { taskId: studyTrackerFullJourneyTask.id } }} asChild>
+                  <ButtonShell variant="secondary">Open project workspace</ButtonShell>
+                </Link>
+              ) : null}
+            </Panel>
+            <Panel>
+              <SectionTitle>Verification recipe</SectionTitle>
+              {mission.verificationCommands.map(command => <BodyText selectable key={command}>{command}</BodyText>)}
+              <MutedText>{mission.portfolioSummaryPrompt}</MutedText>
+            </Panel>
+          </>
+        }
+      />
       <Panel>
         <SectionTitle>Mission workspace</SectionTitle>
         <BodyText>{mission.starterPrompt}</BodyText>
-      </Panel>
-
-      {mission.phases.map((phase) => (
-        <Panel key={phase.id}>
-          <Row>
-            <Badge tone={missionDone ? "green" : "teal"}>{phase.title}</Badge>
-            <Badge tone={missionDone ? "green" : "ink"}>{missionDone ? "awarded" : "tracked by activity"}</Badge>
-          </Row>
-          <BodyText>{phase.goal}</BodyText>
-          {phase.tasks.map((task) => (
-            <MutedText key={task}>{task}</MutedText>
-          ))}
-        </Panel>
-      ))}
-
-      <Panel>
-        <SectionTitle>Deliverables</SectionTitle>
-        <BodyText>Deliverables unlock as an award only after the required evidence shows the mission is real.</BodyText>
-        {mission.deliverables.map((deliverable) => (
-          <SubPanel key={deliverable}>
-            <Row>
-              <Badge tone={missionDone ? "green" : "rose"}>{missionDone ? "verified" : "Not earned yet"}</Badge>
-            </Row>
-            <BodyText>{deliverable}</BodyText>
-          </SubPanel>
+        {mission.phases.map(phase => (
+          <Panel key={phase.id}>
+            <SectionTitle>{phase.title}</SectionTitle>
+            <BodyText>{phase.goal}</BodyText>
+            {phase.tasks.map(task => <MutedText key={task}>{task}</MutedText>)}
+          </Panel>
         ))}
+        <ButtonShell variant="secondary" accessibilityState={{ expanded: showRubric }} onPress={() => setShowRubric(!showRubric)}>
+          {showRubric ? "Hide review guide" : "Check your work against the rubric"}
+        </ButtonShell>
+        {showRubric ? (
+          <>
+            <SectionTitle>Acceptance criteria</SectionTitle>
+            {mission.acceptanceCriteria.map(item => <MutedText key={item}>{item}</MutedText>)}
+            <SectionTitle>Expected artifacts</SectionTitle>
+            {mission.expectedArtifacts.map(item => <MutedText key={item}>{item}</MutedText>)}
+            <SectionTitle>Rubric</SectionTitle>
+            {mission.rubric.map(item => <MutedText key={item}>{item}</MutedText>)}
+            <SectionTitle>Common failure modes</SectionTitle>
+            {mission.commonFailureModes.map(item => <MutedText key={item}>{item}</MutedText>)}
+          </>
+        ) : null}
       </Panel>
-
-      <Panel>
-        <SectionTitle>Acceptance criteria</SectionTitle>
-        {mission.acceptanceCriteria.map((criterion) => (
-          <MutedText key={criterion}>{criterion}</MutedText>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Verification recipe</SectionTitle>
-        <MutedText>{linkedEvidence.length} linked evidence item{linkedEvidence.length === 1 ? "" : "s"}</MutedText>
-        {mission.verificationCommands.map((command) => (
-          <BodyText key={command}>{command}</BodyText>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Evidence checklist</SectionTitle>
-        {proofChecklist.map((requirement) => (
-          <Row key={requirement.id}>
-            <Badge tone={requirement.complete ? "green" : "rose"}>{requirement.complete ? "done" : "missing"}</Badge>
-            <BodyText>{requirement.label}</BodyText>
-          </Row>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Expected artifacts</SectionTitle>
-        {mission.expectedArtifacts.map((artifact) => (
-          <MutedText key={artifact}>{artifact}</MutedText>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Rubric</SectionTitle>
-        {mission.rubric.map((item) => (
-          <MutedText key={item}>{item}</MutedText>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Common failure modes</SectionTitle>
-        {mission.commonFailureModes.map((failureMode) => (
-          <MutedText key={failureMode}>{failureMode}</MutedText>
-        ))}
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Portfolio summary prompt</SectionTitle>
-        <BodyText>{mission.portfolioSummaryPrompt}</BodyText>
-      </Panel>
-
-      {relatedLessons.length > 0 ? (
-        <Panel>
-          <SectionTitle>Related lessons</SectionTitle>
-          {relatedLessons.map((lesson) => (
-            <Link key={lesson.id} href={{ pathname: "/lesson/[lessonId]", params: { lessonId: lesson.id } }} asChild>
-              <ButtonShell accessibilityHint={`Opens ${lesson.title}.`} tone={progress.completedLessonIds.includes(lesson.id) ? "ink" : "blue"}>
-                {progress.completedLessonIds.includes(lesson.id) ? `Review: ${lesson.title}` : lesson.title}
-              </ButtonShell>
-            </Link>
-          ))}
-        </Panel>
-      ) : null}
     </Screen>
   );
 }

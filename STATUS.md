@@ -1,10 +1,6 @@
 # ProofPath Status
 
-**Last verified:** 2026-11-15
-**Final verified main commit:** `05df59e1a94a95eef4f1a688bc089095e0451783` (PR #53 docs on top of PR #52 squash-merge `d9cabc04`)
-**Active branch:** `feat/beginner-journey-feedback-guard` — private-verification learner feedback, web run-generation fence, hosted Browser E2E job. PR #51 remains superseded (not revived).
-**Status:** active development
-**Confidence:** high
+Updated 12 December 2026. Active engineering. See [the campaign record](docs/engineering/learning-campaign.md) for the qualification sequence, decisions and open gates. The last merged learning pilot is [#59](https://github.com/gthgomez/ProofPath/pull/59) at `9c75e5f`. Verify the current branch and its own hosted checks before release.
 
 ## Purpose
 
@@ -29,7 +25,13 @@ Expo SDK 55 / React Native 0.83 / TypeScript 5.9 application with Expo SQLite lo
 - Career Readiness Scoring model (0-100) with proof-cap enforcement — a transparent practice-progress heuristic (see [docs/engineering/readiness-model.md](./docs/engineering/readiness-model.md)), not a validated hiring or employability prediction.
 - Concepts reference + global search (`/concepts`, `/concepts/[conceptId]`, `/search`).
 
-## Recent Evidence
+## December campaign
+
+- [#57](https://github.com/gthgomez/ProofPath/pull/57) repaired restore identity and import provenance on SQLite, modal reachability, keyboard traversal and backup bounds. [#58](https://github.com/gthgomez/ProofPath/pull/58) tightened recovery, scoped placement to skills tested and separated historical achievements from local checks.
+- [#59](https://github.com/gthgomez/ProofPath/pull/59) introduced versioned checkpoints and an interactive first script, fixed 18 pre-solved starters and replaced repeated-answer patterns. The reviewed catalog has 396 active questions. The three earliest campaign merges each passed the PR checks on Linux, Windows and Chromium.
+- The follow-up covers shared draft selection, hint-aware recall, project preparation, manual evidence, weekly attribution and additional persistence checks. Keep legacy snapshots and imported history separate from current local execution.
+
+## Historical evidence
 
 - **2026-11-15 (beginner feedback guard, branch `feat/beginner-journey-feedback-guard`):** Reproduced on `main` `05df59e` that a hidden-only failure left every visible check green, empty `diagnostics`, and Code Lab copy saying “Read the failing test” with nothing to read — while secrets stayed redacted. Fix: `normalizeCodeRunAttempt` appends a count-free `private-verification-failed` diagnostic; Code Lab status copy names private verification without counts/names/expected values; web Code Lab gains a run-generation fence so a delayed result cannot land after unmount; privacy describe is self-sufficient for the runtime import hook; Browser E2E job applied to `.github/workflows/ci.yml` (token now has `workflow` scope). Follow-up from remaining-defect audit: native offline Python now rolls back hidden `print` stdout (parity with web/WebView); Code Lab keeps last-run terminal/diagnostics while the draft is unverified; native timeout attempts bind the submitted request code, not a live editor edit. Browser gate `e2e-private-verification.mjs` forges a SQL CTE constant that passes the visible row and fails the seeded hidden check — asserts “Private checks need work”, edit-time survival, then a real pass, with no hidden INSERT/expectation leaks. Verification: baseline `npm run verify` **66/613** on `05df59e`; after follow-up **71 files / 624 tests**; hosted CI on PR #54 green (Verify, Verify Windows, Browser E2E); local `e2e-private-verification` `ok: true`. Android TalkBack / font-scaling / touch not run (no adb device attached). Evidence under `/home/ubuntu/work/proofpath-evidence/`.
 
@@ -114,7 +116,7 @@ The CareerForge -> ProofPath rename is complete. Package `proofpath`, `app.json`
 ## Blockers
 
 - **Physical Android/iOS hardware** (TalkBack, font scaling, touch timing) remains unverified on this host — no adb device attached.
-- **Android runtime testing on this host works only through the emulator, and its WebView WASM boots are too slow for the current startup allowance.** The earlier "no virtualization / AVD cannot boot" blocker no longer holds here: WHPX acceleration is usable, the API 36 x86_64 AVD boots, and offline app navigation was exercised. What remains blocked on this host is measuring real cold-boot timings for Pyodide/sql.js/TypeScript inside the WebView (every measured boot exceeded the 20 s allowance under software rendering), so tuning `NATIVE_RUNTIME_STARTUP_ALLOWANCE_MS` and the full TypeScript/SQL pass matrix still need real hardware. They are not substituted with mocked React tests.
+- An earlier Windows host booted an API 36 x86_64 AVD with WHPX and exercised offline navigation. The December cloud host lacks an SDK and device access. What remains blocked on this host is measuring real cold-boot timings for Pyodide/sql.js/TypeScript inside the WebView (every measured boot exceeded the 20 s allowance under software rendering), so tuning `NATIVE_RUNTIME_STARTUP_ALLOWANCE_MS` and the full TypeScript/SQL pass matrix still need real hardware. They are not substituted with mocked React tests.
 - Native Gradle builds require a short checkout path on Windows: CMake object filenames embed the absolute source path, and long worktree names trip the 260-character limit (see [docs/engineering/windows-native-build-path-limit.md](./docs/engineering/windows-native-build-path-limit.md); keep ProofPath worktrees ≤ ~40 characters).
 
 ## Risks and Unknowns
@@ -134,11 +136,11 @@ The CareerForge -> ProofPath rename is complete. Package `proofpath`, `app.json`
 
 1. Keep `npm run verify` green as content changes land.
 2. Run the pending Android runtime tests on a device or a KVM-enabled machine.
-3. Continue enriching the thin tracks.
+3. Run a consented beginner pilot, audit transfer and delayed recall, and qualify a framework upgrade separately from content changes.
 
 ## Content Layout
 
-`src/content/seed.ts` assembles the content pack (skills, tracks, modules, missions) and splices in each track's lessons and quizzes. Lesson bodies live per track: `python/level-0.ts` … `level-9.ts` for the 71 Python lessons, and `src/content/<track>/lessons.ts` for the other 30. All builders — `proofLesson`, `workshop`, `checkpointQuiz`, `miniProjectWithTester` — live in `src/content/python/shared.ts`, which despite its directory name serves every track. Exportable project workspaces live in `src/content/workspace-tasks.ts`. See [docs/PROJECT_LAYOUT.md](./docs/PROJECT_LAYOUT.md).
+`src/content/seed.ts` assembles the content pack (skills, tracks, modules, missions) and splices in each track's lessons and quizzes. Lesson bodies live per track: `python/level-0.ts` … `level-9.ts` for the 71 Python lessons, and `src/content/<track>/lessons.ts` for the other 37 active lessons. All builders — `proofLesson`, `workshop`, `checkpointQuiz`, `miniProjectWithTester` — live in `src/content/python/shared.ts`, which despite its directory name serves every track. Exportable project workspaces live in `src/content/workspace-tasks.ts`. See [docs/PROJECT_LAYOUT.md](./docs/PROJECT_LAYOUT.md).
 
 ## Evidence Sources
 

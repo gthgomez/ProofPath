@@ -6,9 +6,10 @@ import { getModulesForTrack } from "@/domain/content";
 import { buildPlacement, scorePlacement, type PlacementQuestion } from "@/domain/placement";
 import { getLocallyCheckedLessonIds } from "@/domain/progress";
 import {
-  evaluatePathProofGate, getFutureUnlocksForRole, getTracksForRole, getPathNodes, getNextLessonForRole
+  evaluatePathProofGate, getFutureUnlocksForRole, getContentForRole, getPathNodes
 } from "@/domain/role-routing";
 import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
+import { useLessonResume } from "@/ui/lesson-resume";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { colors, radius, spacing } from "@/ui/theme";
 import { useProgress } from "@/state/progress-provider";
@@ -21,8 +22,9 @@ interface PlacementState {
 }
 
 export default function LearningPathScreen(): ReactElement {
-  const { progress, roleTarget, placement, isSaving } = useProgress();
+  const { progress, roleTarget, placement, isSaving, error } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
+  const { next, resume, draftIds } = useLessonResume(progress, !isCheckingOnboarding && !needsOnboarding);
   const [session, setSession] = useState<PlacementState | null>(null);
   const [modulesOpen, setModulesOpen] = useState<Record<string, boolean>>({});
   const [showDetails, setShowDetails] = useState(false);
@@ -65,11 +67,11 @@ export default function LearningPathScreen(): ReactElement {
   if (isCheckingOnboarding) return <Screen eyebrow="Your path" title="Loading Learn" />;
   if (needsOnboarding) return <Redirect href="/onboarding" />;
 
-  const tracks = getTracksForRole(contentPack, roleTarget.id);
+  const roleContent = getContentForRole(contentPack, roleTarget.id);
   const proofGate = evaluatePathProofGate(contentPack, progress, roleTarget.id);
   const futureUnlocks = getFutureUnlocksForRole(contentPack, progress, roleTarget.id);
-  const next = getNextLessonForRole(contentPack, progress);
   const result = session && !question ? scorePlacement(session.questions, session.answers) : null;
+  const applied = result?.passed && result.lessonIds.every(id => progress.placedOutLessonIds?.includes(id));
 
   return (
     <>
@@ -80,8 +82,8 @@ export default function LearningPathScreen(): ReactElement {
               <>
                 <SectionTitle>{next.title}</SectionTitle>
                 <MutedText>{next.estimatedMinutes} min · {next.summary}</MutedText>
-                <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: next.id } }} asChild>
-                  <ButtonShell>Continue learning</ButtonShell>
+                <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: next.id, ...(resume && { resume: "lab" }) } }} asChild>
+                  <ButtonShell>{resume ? "Resume Code Lab" : "Continue learning"}</ButtonShell>
                 </Link>
               </>
             ) : <SectionTitle>Explore projects or revisit a lesson</SectionTitle>}
@@ -115,9 +117,9 @@ export default function LearningPathScreen(): ReactElement {
               </>
             ) : null}
           </Panel>
-          {tracks.map((track, trackIndex) => {
-            const path = getPathNodes(contentPack, track.id, progress);
-            const questions = buildPlacement(contentPack, track.id, progress);
+          {roleContent.tracks.map((track, trackIndex) => {
+            const path = getPathNodes(roleContent, track.id, progress);
+            const questions = buildPlacement(roleContent, track.id, progress);
             return (
               <Panel key={track.id}>
                 <Row>
@@ -140,7 +142,7 @@ export default function LearningPathScreen(): ReactElement {
                     Placement: Check my skills
                   </ButtonShell>
                 ) : null}
-                {getModulesForTrack(contentPack, track.id).map(module => {
+                {getModulesForTrack(roleContent, track.id).map(module => {
                   const open = modulesOpen[module.id] ?? module.id === next?.moduleId;
                   const nodes = path.filter(node => module.lessonIds.includes(node.id) || module.projectMissionIds.includes(node.id));
                   const done = nodes.filter(node => node.status === "completed").length;
@@ -157,6 +159,7 @@ export default function LearningPathScreen(): ReactElement {
                         const isNext = node.id === next?.id;
                         const status = node.status === "completed" ? "Completed"
                           : node.status === "placed-out" ? "Placed out · Review"
+                          : draftIds.includes(node.id) ? "In progress · Draft saved"
                           : isNext ? "Up next"
                           : node.type === "mission" ? "Project requirements" : "Preview";
                         return (
@@ -166,7 +169,7 @@ export default function LearningPathScreen(): ReactElement {
                               <MutedText>{status}{node.estimatedMinutes ? ` · ${node.estimatedMinutes} min` : ""}</MutedText>
                               <Link href={node.type === "mission"
                                 ? { pathname: "/mission/[missionId]", params: { missionId: node.id } }
-                                : { pathname: "/lesson/[lessonId]", params: { lessonId: node.id } }} asChild>
+                                : { pathname: "/lesson/[lessonId]", params: { lessonId: node.id, ...(draftIds.includes(node.id) && { resume: "lab" }) } }} asChild>
                                 <ButtonShell style={styles.lessonLink} variant="tertiary" tone={isNext ? "teal" : "ink"}>
                                   {node.title}
                                 </ButtonShell>
@@ -197,9 +200,12 @@ export default function LearningPathScreen(): ReactElement {
                 {result ? (
                   <View style={styles.stack}>
                     <SectionTitle>{result.passed ? "Passed Placement Test!" : "Practice these skills"}</SectionTitle>
-                    <BodyText>{result.passed
-                      ? "You answered every question correctly. These lessons are marked placed out. Revisit them anytime for checked work."
-                      : "Nothing was skipped. Review the gaps below, then retry from Learn."}</BodyText>
+                    <BodyText>{!result.passed
+                      ? "Nothing was skipped. Review the gaps below, then retry from Learn."
+                      : applied
+                        ? "You answered every question correctly. These lessons are marked placed out. Revisit them anytime for checked work."
+                        : "Your path changed during the test. Reopen placement to check the next available skills."}</BodyText>
+                    {applied && error ? <BodyText accessibilityRole="alert">Placement could not be saved. {error}</BodyText> : null}
                     {session.questions.map((item, i) => (
                       <View key={item.lessonId}>
                         <BodyText>{item.correctIndex === session.answers[i] ? "✓" : "Review"} · {item.skill}</BodyText>
@@ -230,7 +236,7 @@ export default function LearningPathScreen(): ReactElement {
                       const index = session.index + 1;
                       if (index === session.questions.length) {
                         const outcome = scorePlacement(session.questions, session.answers);
-                        if (outcome.passed) placement(outcome.lessonIds, outcome.quizIds);
+                        if (outcome.passed) placement(outcome.lessonIds, outcome.quizIds, session.answers);
                       }
                       setSession({ ...session, index });
                     }}>

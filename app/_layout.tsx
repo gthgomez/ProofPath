@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ProgressShell } from "@/state/progress-shell";
 import { registerProofPathServiceWorker } from "@/ui/register-service-worker";
+import { SessionProvider } from "@/ui/session-goal";
 import { colors } from "@/ui/theme";
 
 export default function RootLayout(): ReactElement {
@@ -18,12 +19,15 @@ export default function RootLayout(): ReactElement {
       <Suspense fallback={<LoadingState />}>
         <ProgressShell>
           <SafeAreaProvider>
-            <Stack
-              screenOptions={{
-                contentStyle: { backgroundColor: colors.background },
-                headerShown: false
-              }}
-            />
+            <SessionProvider>
+              <Stack
+                screenOptions={{
+                  contentStyle: { backgroundColor: colors.background },
+                  animation: "none",
+                  headerShown: false
+                }}
+              />
+            </SessionProvider>
           </SafeAreaProvider>
         </ProgressShell>
       </Suspense>

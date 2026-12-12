@@ -113,3 +113,11 @@ it("enforces draft count and individual character ceilings on export", () => {
   backup.drafts.extra = { status: "reset" };
   expect(() => serializeProgressBackup(backup)).toThrow(/too many editor drafts/);
 });
+
+it("rejects duplicate history IDs at both document boundaries", () => {
+  const progress = progressWithEvidence("Original");
+  progress.evidenceItems.push({ ...progress.evidenceItems[0], body: "Conflicting snapshot" });
+  const backup = createProgressBackup(progress, {}, NOW);
+  expect(parseProgressBackup(JSON.stringify(backup)).error).toMatch(/duplicate history/i);
+  expect(() => serializeProgressBackup(backup)).toThrow(/duplicate history/i);
+});

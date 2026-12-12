@@ -216,11 +216,11 @@ describe("readiness provenance weighting", () => {
     const selfReported = addEvidenceItem(onboardedProgress(), fields, NOW);
     // Identical documentation that ProofPath had actually executed. The trust is
     // set explicitly here to isolate the scoring weight from classification.
-    const asIfLocallyVerified = addEvidenceItem(onboardedProgress(), {
-      ...fields,
-      linkedProjectMissionId: PORTFOLIO_MISSION.id,
-      trust: "auto_verified_code_lab"
-    }, NOW);
+    const asIfLocallyVerified = {
+      ...selfReported,
+      evidenceItems: [{ ...selfReported.evidenceItems[0], trust: "auto_verified_code_lab" as const }]
+    };
+    expect(selfReported.evidenceItems[0].trust).toBe("reproduction_package_supplied");
 
     const selfReportedHygiene = calculateReadinessScore(contentPack, selfReported, NOW).breakdown.evidenceHygiene;
     const verifiedHygiene = calculateReadinessScore(contentPack, asIfLocallyVerified, NOW).breakdown.evidenceHygiene;

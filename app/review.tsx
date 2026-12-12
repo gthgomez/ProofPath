@@ -1,13 +1,15 @@
-import { Redirect } from "expo-router";
-import type { ReactElement } from "react";
+import { Link, Redirect } from "expo-router";
 import { useState } from "react";
+import { TextInput } from "react-native";
 import { contentPack } from "@/content/seed";
 import { getContentForRole } from "@/domain/role-routing";
 import { getReviewCards } from "@/domain/review-queue";
+import { reviewKey } from "@/domain/review";
 import type { ReviewRating } from "@/domain/types";
 import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
+import { colors, radius, spacing } from "@/ui/theme";
 
 const reviewRatings: Array<{ rating: ReviewRating; label: string }> = [
   { rating: "again", label: "Again" },
@@ -16,111 +18,96 @@ const reviewRatings: Array<{ rating: ReviewRating; label: string }> = [
   { rating: "easy", label: "Easy" }
 ];
 
-export default function ReviewQueueScreen(): ReactElement {
-  const { isSaving, progress, recordRecallReview, roleTarget } = useProgress();
+export default function ReviewQueueScreen() {
+  const { isSaving, progress, markReviewHint, recordRecallReview, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
-  // Hints stay hidden until revealed. A revealed hint marks the review as
-  // assisted: the rating then records effort with help, not unassisted recall.
-  const [revealedHintKeys, setRevealedHintKeys] = useState<string[]>([]);
-  const roleContent = getContentForRole(contentPack, roleTarget.id);
-  const cards = getReviewCards(roleContent, progress);
-  const dueCards = cards.filter((card) => card.isDue);
-  const upcomingCards = cards.filter((card) => !card.isDue).slice(0, 5);
+  const cards = getReviewCards(getContentForRole(contentPack, roleTarget.id), progress);
+  const due = cards.filter(card => card.isDue);
+  const upcoming = cards.filter(card => !card.isDue).slice(0, 5);
+  const card = due[0];
+  const key = card && reviewKey(card.item.targetType, card.item.targetId);
+  const [hintFor, setHintFor] = useState<string>();
+  const [lastRated, setLastRated] = useState<string>();
+  const assisted = card?.item.hintRevealed === true || hintFor === key;
+  const event = lastRated && progress.reviewEvents.find(item => reviewKey(item.targetType, item.targetId) === lastRated);
 
-  const revealHint = (targetType: string, targetId: string) => {
-    const key = `${targetType}:${targetId}`;
-    setRevealedHintKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
-  };
-
-  if (isCheckingOnboarding) {
-    return (
-      <Screen eyebrow="Path setup" title="Loading reviews">
-        <Panel accessibilityLabel="Loading review queue" accessibilityState={{ busy: true }}>
-          <SectionTitle>Reading local profile</SectionTitle>
-          <MutedText>Checking SQLite before building the review queue.</MutedText>
-        </Panel>
-      </Screen>
-    );
-  }
-
-  if (needsOnboarding) {
-    return <Redirect href="/onboarding" />;
-  }
+  if (isCheckingOnboarding) return <Screen title="Review queue"><MutedText>Checking your schedule…</MutedText></Screen>;
+  if (needsOnboarding) return <Redirect href="/onboarding" />;
 
   return (
-    <Screen eyebrow={roleTarget.title} title="Review queue">
-      <Panel>
-        <Row>
-          <Badge tone="teal">{dueCards.length} due</Badge>
-          <Badge tone="blue">{cards.length} scheduled</Badge>
-          {isSaving ? <Badge tone="amber">saving</Badge> : null}
-        </Row>
-        <BodyText>Recall first, then rate how much effort it took. Your rating schedules the next review — it is a self-report, not a measured check of what you retained.</BodyText>
-      </Panel>
-
-      {cards.length === 0 ? (
-        <Panel>
-          <SectionTitle>No reviews scheduled</SectionTitle>
-          <MutedText>Complete a lesson, checkpoint, or mission to schedule recall work.</MutedText>
-        </Panel>
+    <Screen eyebrow={roleTarget.title} title="Review queue" resetKey={key ?? "done"}>
+      {event ? (
+        <MutedText accessibilityLiveRegion="polite">
+          {event.assisted ? "Reviewed with a hint" : "Reviewed without a hint"} · Next recall {new Date(event.nextDueAt).toLocaleDateString()}
+        </MutedText>
       ) : null}
-
-      {cards.length > 0 && dueCards.length === 0 ? (
-        <Panel>
-          <SectionTitle>Nothing due yet</SectionTitle>
-          <MutedText>Your scheduled reviews are waiting in Upcoming.</MutedText>
-        </Panel>
-      ) : null}
-
-      {dueCards.map((card) => (
-        <Panel key={`${card.item.targetType}:${card.item.targetId}`}>
+      {card ? (
+        <Panel key={key}>
           <Row>
-            <Badge tone="green">due</Badge>
-            <Badge tone="rose">{card.subtitle}</Badge>
-            <MutedText>{new Date(card.item.dueAt).toLocaleDateString()}</MutedText>
+            <Badge tone="teal">{due.length} due</Badge>
+            <MutedText>{card.subtitle}</MutedText>
           </Row>
           <SectionTitle>{card.title}</SectionTitle>
           <BodyText>{card.recallPrompt}</BodyText>
-          {card.answerHint ? (
-            revealedHintKeys.includes(`${card.item.targetType}:${card.item.targetId}`) ? (
-              <MutedText>Hint revealed (this review is marked as assisted): {card.answerHint}</MutedText>
-            ) : (
-              <ButtonShell
-                accessibilityLabel="Reveal answer hint"
-                accessibilityHint="Shows the comparison hint. The review will be recorded as assisted."
-                onPress={() => revealHint(card.item.targetType, card.item.targetId)}
-                size="compact"
-                tone="blue"
-                variant="secondary"
-              >
-                Reveal hint
-              </ButtonShell>
-            )
+          <TextInput
+            multiline
+            accessibilityLabel="Recall scratchpad"
+            placeholder="Think aloud or jot an answer here. This note is temporary."
+            placeholderTextColor={colors.muted}
+            style={{ backgroundColor: colors.surfaceMuted, color: colors.ink, borderRadius: radius.md, minHeight: 100,
+              textAlignVertical: "top", padding: spacing.md, fontSize: 16, lineHeight: 24 }}
+          />
+          {card.answerHint ? assisted ? (
+            <>
+              <Badge tone="amber">Assisted recall</Badge>
+              <BodyText accessibilityLiveRegion="polite">{card.answerHint}</BodyText>
+              <MutedText>Try again tomorrow without a hint. This review won’t extend the interval.</MutedText>
+            </>
+          ) : (
+            <ButtonShell
+              accessibilityLabel="Reveal answer hint"
+              disabled={isSaving}
+              onPress={() => {
+                setHintFor(key);
+                markReviewHint(card.item.targetType, card.item.targetId);
+              }}
+              variant="secondary"
+            >
+              Reveal hint · records help
+            </ButtonShell>
           ) : null}
-          <MutedText>{card.repairPrompt}</MutedText>
+          {card.item.lapses > 0 ? <MutedText>{card.repairPrompt}</MutedText> : null}
+          <SectionTitle>How did recall feel?</SectionTitle>
+          <MutedText>Choose Again if you couldn’t recall it. Your rating sets the next review. It’s a self-report.</MutedText>
           <Row>
-          {reviewRatings.map(({ rating, label }) => (
+            {reviewRatings.map(({ rating, label }) => (
               <ButtonShell
-                accessibilityHint={`Records this recall as ${label.toLowerCase()} and schedules the next review.`}
                 accessibilityLabel={`Rate recall ${label}`}
                 disabled={isSaving}
                 key={rating}
-                onPress={() => recordRecallReview(card.item.targetType, card.item.targetId, rating, { assisted: revealedHintKeys.includes(`${card.item.targetType}:${card.item.targetId}`) })}
-                tone={rating === "again" ? "rose" : rating === "hard" ? "amber" : rating === "easy" ? "green" : "teal"}
-              >
-                {label}
-              </ButtonShell>
+                onPress={() => {
+                  recordRecallReview(card.item.targetType, card.item.targetId, rating, { assisted });
+                  setLastRated(key);
+                  setHintFor(undefined);
+                }}
+                tone={rating === "again" ? "rose" : "teal"} variant="secondary" size="compact"
+              >{label}</ButtonShell>
             ))}
           </Row>
         </Panel>
-      ))}
-
-      {upcomingCards.length > 0 ? (
+      ) : (
+        <Panel>
+          <SectionTitle>{cards.length ? "Nothing due yet" : "No reviews scheduled"}</SectionTitle>
+          <MutedText>Complete a lesson, checkpoint or mission to schedule another recall session.</MutedText>
+          <Link href="/path" asChild><ButtonShell>Continue learning</ButtonShell></Link>
+        </Panel>
+      )}
+      {upcoming.length ? (
         <Panel>
           <SectionTitle>Upcoming</SectionTitle>
-          {upcomingCards.map((card) => (
-            <MutedText key={`${card.item.targetType}:${card.item.targetId}`}>
-              {card.title} - {new Date(card.item.dueAt).toLocaleDateString()}
+          {upcoming.map(item => (
+            <MutedText key={reviewKey(item.item.targetType, item.item.targetId)}>
+              {new Date(item.item.dueAt).toLocaleDateString()} · {item.title}
             </MutedText>
           ))}
         </Panel>

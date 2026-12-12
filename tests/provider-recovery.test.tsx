@@ -54,3 +54,30 @@ it("refuses stale saves from a tab opened before another profile was installed",
   expect(await screen.findByText("Workspace ready")).toBeInTheDocument();
   expect(session.progress.restoreTransactionId).toBe("external");
 });
+
+it("migrates legacy web aliases and earned access without replaying imported attempts", async () => {
+  const legacy = {
+    ...createInitialProgress(),
+    profile: { roleTargetId: "role-python-fullstack" },
+    completedLessonIds: ["lesson-python-values"],
+    completedQuizIds: ["quiz-python-lists"],
+    completedLessonMiniProjectIds: ["lesson-python-lists"],
+    quizAttempts: [{
+      id: "old-claim", quizId: "quiz-python-loops", selectedChoiceIndexes: [0],
+      passed: true, score: 100, importedAt: "2026-04-01", attemptedAt: "2026-03-01"
+    }]
+  };
+  window.localStorage.setItem("careerforge.progress.v1", JSON.stringify(legacy));
+  const first = render(<ProgressProvider><Probe /></ProgressProvider>);
+  expect(session.progress.profile.roleTargetId).toBe("path-backend-api-data");
+  expect(session.progress.completedLessonIds).toContain("lesson-python-lists");
+  expect(session.progress.placedOutLessonIds).toContain("lesson-python-zero-first-script");
+  expect(session.progress.completedQuizIds).not.toContain("quiz-python-loops");
+  await act(async () => session.dismissTour());
+  const before = session.progress;
+  first.unmount();
+  render(<ProgressProvider><Probe /></ProgressProvider>);
+  expect(session.progress.durableQuizIds).toEqual(before.durableQuizIds);
+  expect(session.progress.placedOutLessonIds).toEqual(before.placedOutLessonIds);
+  expect(session.progress.completedLessonIds).toEqual(before.completedLessonIds);
+});

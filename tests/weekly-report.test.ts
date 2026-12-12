@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
-import { addEvidenceItem, createInitialProgress, generateWeeklyReport, recordReview, setLessonCompletion, setMissionCompletion, setMissionDeliverableCompletion, setRoleTarget } from "@/domain/progress";
+import { addEvidenceItem, createInitialProgress, generateWeeklyReport, getMissionSupportedLessonIds, recordReview, setLessonCompletion, setMissionCompletion, setMissionDeliverableCompletion, setRoleTarget } from "@/domain/progress";
+import { createProgressBackup, restoreProgressBackup } from "@/domain/progress-backup";
 import { getContentForRole } from "@/domain/role-routing";
 import { createWeeklyReportSnapshot } from "@/domain/weekly-report";
 
@@ -97,5 +98,40 @@ describe("weekly career reports", () => {
 
     expect(report.passingEvidenceCount).toBe(0);
     expect(report.risks).toContain("No passing check-backed evidence is attached to this career path.");
+  });
+});
+
+describe("local weekly activity versus cumulative work", () => {
+  it("uses the UTC week containing the snapshot through that instant", () => {
+    const progress = createEvidenceProgress();
+    const lessonId = "lesson-python-def-call";
+    const previous = recordReview(progress, "lesson", lessonId, "easy", "2026-05-10T23:59:59.999Z");
+    const thisWeek = recordReview(previous, "lesson", lessonId, "good", "2026-05-10T20:00:00-04:00", { assisted: true });
+    const next = recordReview(thisWeek, "lesson", lessonId, "again", "2026-05-11T00:00:01.000Z");
+
+    const monday = createWeeklyReportSnapshot(contentPack, next, "2026-05-11T09:00:00+09:00");
+    expect(monday.weekStart).toBe("2026-05-11");
+    expect(monday.reviewEventsCount).toBe(1);
+    expect(monday.summary).toContain("Reviews with hints 1 · Without recorded hints 0");
+    const empty = createWeeklyReportSnapshot(contentPack, next, "2026-05-18T00:00:00.000Z");
+    expect(empty.reviewEventsCount).toBe(0);
+    expect(empty.missionsCompleted).toBe(1);
+    expect(empty.summary).toContain("All time");
+  });
+
+  it("retains imported reports but does not count their events as activity here", () => {
+    const now = "2026-05-06T00:00:00.000Z";
+    const mission = contentPack.projectMissions.find(item => item.id === "mission-cli-study-tracker")!;
+    const path = getContentForRole(contentPack, "path-software-foundations");
+    const placedOutLessonIds = getMissionSupportedLessonIds(mission, path.lessons, path);
+    let progress = generateWeeklyReport({ ...createEvidenceProgress(), placedOutLessonIds }, contentPack, now);
+    for (let index = 0; index < 2; index++) {
+      progress = restoreProgressBackup(contentPack, createProgressBackup(progress, {}, now), now);
+      expect(progress.completedProjectMissionIds).toContain(mission.id);
+      expect(progress.weeklyReports[0]).toMatchObject({ importedAt: now, reviewEventsCount: 1 });
+      const fresh = createWeeklyReportSnapshot(contentPack, progress, now);
+      expect(fresh.reviewEventsCount).toBe(0);
+      expect(fresh.portfolioBullets?.[0]).toContain("imported history");
+    }
   });
 });

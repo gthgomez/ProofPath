@@ -392,3 +392,22 @@ it("keeps historical scores without remapping answer indexes after a revision", 
     expect(userProgressSchema.safeParse(ignored).success).toBe(true);
   }
 });
+
+it("maintains unique SQLite attempt keys on a coarse clock after history rolls over", () => {
+  let state = createInitialProgress(NOW);
+  const quiz = contentPack.quizzes[0];
+  const answers = quiz.questions.map(item => item.correctChoiceIndex);
+  for (let count = 0; count < 255; count++) state = submitQuizAttempt(state, quiz, answers, NOW);
+  expect(state.quizAttempts).toHaveLength(250);
+  expect(new Set(state.quizAttempts.map(attempt => attempt.id)).size).toBe(250);
+});
+
+it("does not accept self-assigned verification from an evidence form", () => {
+  const input = {
+    type: "note" as const, title: "My work", body: "I checked it.",
+    trust: "auto_verified_code_lab", proofArtifact: { passed: true }
+  };
+  const state = addEvidenceItem(createInitialProgress(NOW), input, NOW);
+  expect(state.evidenceItems[0].trust).toBe("manual_note");
+  expect(state.evidenceItems[0].proofArtifact).toBeUndefined();
+});

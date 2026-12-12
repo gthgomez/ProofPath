@@ -55,7 +55,7 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   const runGenerationRef = useRef(0);
   const lastHandoffToken = useRef<number | null>(null);
   const webViewRef = useRef<React.ElementRef<typeof WebView>>(null);
@@ -543,10 +543,9 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
           tone="blue"
           variant="secondary"
         >
-          {isRunning && activeRunMode === "run_file" ? "Running file" : "Run file"}
+          {isRunning && activeRunMode === "run_file" ? "Running file" : practiceLabel ? "Run practice file" : "Run file"}
         </ButtonShell>
         {!footerAction ? <ButtonShell
-          accessibilityLabel={practiceLabel ? "Check practice code" : undefined}
           accessibilityHint={practiceLabel ? "Try your solution without awarding credit." : "Runs the graded lesson checks."}
           disabled={isSaving || isRunning}
           onPress={() => {
@@ -554,7 +553,7 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
           }}
           tone={proofCaptured ? "green" : "blue"}
         >
-          {isRunning && activeRunMode === "run_checks" ? "Running checks" : proofCaptured ? "Run checks again" : "Run checks"}
+          {isRunning && activeRunMode === "run_checks" ? "Running checks" : practiceLabel ? "Check practice code" : proofCaptured ? "Run checks again" : "Run checks"}
         </ButtonShell> : null}
         <ButtonShell
           accessibilityHint="Restores the lesson starter code and discards any pending result."
@@ -579,16 +578,16 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
           tone="ink"
           variant="tertiary"
         >
-          Reset starter
+          {practiceLabel ? "Reset practice" : "Reset starter"}
         </ButtonShell>
       </Row>
       {runError ? <MutedText accessibilityRole="alert">{runError}</MutedText> : null}
       <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
         <Row>
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
-        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
-        {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-        {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+          {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
+          {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
+          {verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
         </Row>
         <MutedText>
           {isRunning
@@ -597,7 +596,9 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
             ? "Restored from a backup. Run checks here to verify this draft."
             : proofCaptured
             ? practiceLabel ? "Practice passed. Use the graded Code Lab for lesson credit." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
-            : draftUnverified
+            : practiceLabel && (draftUnverified || fileRan || !verifiedRun)
+              ? "Run practice file to inspect output. Check practice code to test your answer."
+              : draftUnverified
               ? historicalPass
                 ? "This draft has changed since it passed. Run checks to verify the current version; your earlier pass stays on your record."
                 : "This draft has changed since the last run. Run checks to verify the current version."
@@ -618,6 +619,7 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
                     : "Run file to inspect output. Run checks when you are ready to validate the answer."}
         </MutedText>
       </View>
+      {afterStatus}
       {scaffoldNotice && !latestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
       {restored && !isRunning ? (
         <MutedText>Backup reports a {latestRun?.passed ? "pass" : "failure"}. Output withheld.</MutedText>
@@ -629,6 +631,7 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
       ))}
       {latestRun ? (
         <CodeRunResult
+          practiceLabel={practiceLabel}
           copyStatus={copyStatus}
           latestRun={latestRun}
           onCopyOutput={copyRunOutput}
@@ -682,13 +685,14 @@ function ScaffoldStarterCard({ notice }: { notice: ScaffoldStarterNotice }): Rea
 }
 
 function CodeRunResult({
+  practiceLabel,
   copyStatus,
   latestRun,
   onCopyOutput,
   onCopyProofSummary,
   onCopyStderr,
   onCopyStdout
-}: Pick<CodeLabProps, "latestRun"> & {
+}: Pick<CodeLabProps, "latestRun" | "practiceLabel"> & {
   copyStatus?: string | null;
   latestRun: NonNullable<CodeLabProps["latestRun"]>;
   onCopyOutput?: () => void;
@@ -712,7 +716,7 @@ function CodeRunResult({
             tone="ink"
             variant="secondary"
           >
-            Copy transcript
+            {practiceLabel ? "Copy practice transcript" : "Copy transcript"}
           </ButtonShell>
           <ButtonShell
             accessibilityHint="Copies stdout only."
@@ -722,7 +726,7 @@ function CodeRunResult({
             tone="blue"
             variant="secondary"
           >
-            Copy stdout
+            {practiceLabel ? "Copy practice stdout" : "Copy stdout"}
           </ButtonShell>
           <ButtonShell
             accessibilityHint="Copies stderr only."
@@ -732,7 +736,7 @@ function CodeRunResult({
             tone="rose"
             variant="secondary"
           >
-            Copy stderr
+            {practiceLabel ? "Copy practice stderr" : "Copy stderr"}
           </ButtonShell>
           <ButtonShell
             accessibilityHint="Copies a short check summary for evidence review."
@@ -741,7 +745,7 @@ function CodeRunResult({
             tone="green"
             variant="secondary"
           >
-            Copy check summary
+            {practiceLabel ? "Copy practice check summary" : "Copy check summary"}
           </ButtonShell>
         </Row>
       ) : null}
@@ -756,7 +760,7 @@ function RunHistory({ attempts }: { attempts: CodeRunAttempt[] }): ReactElement 
       <SectionTitle>Recent attempts</SectionTitle>
       {attempts.map((attempt, index) => (
         <Row key={attempt.id}>
-          <Badge tone={attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
+          <Badge tone={attempt.importedAt ? "blue" : attempt.passed ? "green" : "rose"}>{index === 0 ? "latest" : `#${index + 1}`}</Badge>
           <Badge tone={attempt.runMode === "run_checks" ? "amber" : "blue"}>{attempt.runMode === "run_checks" ? "checks" : "file"}</Badge>
           <MutedText>{resultStatusLabel(attempt)} - {runtimeLabel(attempt)}</MutedText>
         </Row>

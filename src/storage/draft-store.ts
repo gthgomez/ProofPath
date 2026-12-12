@@ -45,13 +45,16 @@ const webDraftPersistence: DraftPersistence = {
     }
   },
   async write(key, value) {
-    memoryDrafts.set(key, value);
+    if (key !== RESTORE_JOURNAL_KEY) memoryDrafts.set(key, value);
     const storage = localStorageOrNull();
     if (!storage) {
       return "session";
     }
     try {
       storage.setItem(key, value);
+      // Read durable values directly so edits made in another tab cannot be
+      // masked by an older mirror when exporting or staging a restore.
+      memoryDrafts.delete(key);
       return "durable";
     } catch {
       // The session copy above is still usable, but it will not survive a

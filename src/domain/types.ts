@@ -406,6 +406,7 @@ export interface UserProfile {
 }
 
 export interface ReviewItem {
+  hintRevealed?: boolean;
   targetType: ReviewTargetType;
   targetId: string;
   dueAt: string;
@@ -417,6 +418,7 @@ export interface ReviewItem {
 }
 
 export interface ReviewEvent {
+  importedAt?: string;
   id: string;
   targetType: ReviewTargetType;
   targetId: string;
@@ -429,6 +431,7 @@ export interface ReviewEvent {
 }
 
 export interface WeeklyReportSnapshot {
+  importedAt?: string;
   id: string;
   weekStart: string;
   generatedAt: string;

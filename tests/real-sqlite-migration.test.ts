@@ -129,7 +129,7 @@ it("persists restore identity and import history across real SQL close/reopen an
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { migrateProgressDb, loadProgress, saveProgress } = await import("@/storage/progress-store");
-  const { createInitialProgress, recordCodeRunAttempt, submitQuizAttempt } = await import("@/domain/progress");
+  const { createInitialProgress, recordCodeRunAttempt, submitQuizAttempt, recordReview, markReviewHint, generateWeeklyReport } = await import("@/domain/progress");
   const { createProgressBackup, restoreProgressBackup } = await import("@/domain/progress-backup");
   const { contentPack } = await import("@/content/seed");
   const dir = mkdtempSync(join(tmpdir(), "proofpath-sql-"));
@@ -145,7 +145,9 @@ it("persists restore identity and import history across real SQL close/reopen an
       hiddenCheckSummary: { total: 0, passed: 0, failed: 0 }, terminalTranscript: [], createdAt: now
     }, now
   );
-  const restored = restoreProgressBackup(contentPack, createProgressBackup(source, {}, now), now);
+  const reviewed = recordReview(source, "quiz", quiz.id, "good", now, { assisted: true });
+  const report = generateWeeklyReport(markReviewHint(reviewed, "quiz", quiz.id, now), contentPack, now);
+  const restored = restoreProgressBackup(contentPack, createProgressBackup(report, {}, now), now);
   restored.restoreTransactionId = "restore-one";
   try {
     for (let pass = 0; pass < 4; pass++) {
@@ -168,7 +170,7 @@ it("persists restore identity and import history across real SQL close/reopen an
           await saveProgress(adapter, restored);
           // Recreate v11's missing columns with the original atomic JSON mirror intact.
           db.exec("ALTER TABLE progress_metadata DROP COLUMN restore_transaction_id");
-          for (const table of ["quiz_attempts", "code_run_attempts", "evidence_items"]) {
+          for (const table of ["quiz_attempts", "code_run_attempts", "evidence_items", "review_events", "weekly_reports"]) {
             db.exec(`ALTER TABLE ${table} DROP COLUMN imported_at`);
           }
           db.exec("PRAGMA user_version = 11");
@@ -176,6 +178,13 @@ it("persists restore identity and import history across real SQL close/reopen an
           const progress = await loadProgress(adapter);
           expect(progress.restoreTransactionId).toBe("restore-one");
           expect(progress.quizAttempts[0]?.importedAt).toBe(now);
+          expect(progress.reviewEvents[0]).toMatchObject({ importedAt: now, assisted: true });
+          expect(progress.weeklyReports[0]?.importedAt).toBe(now);
+          const pending = progress.reviewItems.find(item => item.targetId === quiz.id);
+          expect(pending?.hintRevealed).toBe(true);
+          const rated = recordReview(progress, "quiz", quiz.id, "easy", "2026-12-12T10:00:00.000Z");
+          expect(rated.reviewEvents[0]).toMatchObject({ assisted: true, intervalDays: 1 });
+          expect(rated.reviewItems.find(item => item.targetId === quiz.id)?.hintRevealed).toBeUndefined();
           expect(progress.quizAttempts[0]?.questionIds).toEqual(quiz.questions.map(question => question.id));
           expect(progress.codeRunAttempts[0]?.importedAt).toBe(now);
           expect(progress.evidenceItems[0]?.importedAt).toBe(now);

@@ -8,6 +8,7 @@ import {
 import { classifyEvidenceTrust } from "@/domain/evidence-trust";
 import type { ContentPack, EvidenceItem, ProofArtifact, UserProgress } from "@/domain/types";
 import { ensureProgressProfile, reconcileDerivedProgress } from "@/domain/progress";
+import { getContentForRole } from "@/domain/role-routing";
 import { userProgressSchema } from "@/domain/schemas";
 import type { DraftState } from "@/storage/draft-store.shared";
 
@@ -79,6 +80,18 @@ const progressBackupSchema = z.object({
   progress: userProgressSchema,
   drafts: z.record(z.string(), progressBackupDraftSchema).default({})
 });
+
+// Enforce the same row identities on web and SQLite before staging drafts.
+// Guessing which of two histories should win could discard legitimate work.
+function duplicateHistory(progress: UserProgress | z.output<typeof userProgressSchema>): boolean {
+  const tables = [progress.quizAttempts, progress.codeRunAttempts, progress.reviewEvents,
+    progress.weeklyReports, progress.evidenceItems];
+  if (tables.some(rows => rows && new Set(rows.map(row => row.id)).size !== rows.length)) return true;
+  const pending = progress.reviewItems ?? [];
+  return new Set(pending.map(item => `${item.targetType}:${item.targetId}`)).size !== pending.length;
+}
+
+const duplicateHistoryMessage = "The backup contains duplicate history records. Choose a backup with unique record IDs.";
 
 function sanitizeEvidenceForBackup(item: EvidenceItem): EvidenceItem {
   if (!item.proofArtifact) {
@@ -159,6 +172,8 @@ export function sanitizeImportedProgress(progress: UserProgress, now: string): U
     // A restore identity belongs to the device that performed the restore. An
     // imported file must not be able to claim it.
     restoreTransactionId: undefined,
+    reviewEvents: (progress.reviewEvents ?? []).map(event => ({ ...event, importedAt: now })),
+    weeklyReports: (progress.weeklyReports ?? []).map(report => ({ ...report, importedAt: now })),
     codeRunAttempts,
     quizAttempts,
     evidenceItems
@@ -246,6 +261,8 @@ export function parseProgressBackup(raw: string, now = new Date().toISOString())
     return { error: `This backup was created by a newer ProofPath version (${result.data.version}).` };
   }
 
+  if (duplicateHistory(result.data.progress)) return { error: duplicateHistoryMessage };
+
   if (Object.keys(result.data.drafts).length > MAX_DRAFT_COUNT) {
     return { error: "This backup contains too many editor drafts to restore safely." };
   }
@@ -292,10 +309,13 @@ export function restoreProgressBackup(
   backup: ProgressBackup,
   now = new Date().toISOString()
 ): UserProgress {
+  if (duplicateHistory(backup.progress)) throw new Error(duplicateHistoryMessage);
   const importedProgress = sanitizeImportedProgress(backup.progress, now);
   const normalized = ensureProgressProfile(
     importedProgress as unknown as Parameters<typeof ensureProgressProfile>[0],
     now
   );
-  return reconcileDerivedProgress(content, normalized, now);
+  // Startup and mutations derive mission prerequisites within the selected
+  // path. Using every track here could temporarily revoke valid awards.
+  return reconcileDerivedProgress(getContentForRole(content, normalized.profile.roleTargetId), normalized, now);
 }

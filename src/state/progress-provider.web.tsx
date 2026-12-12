@@ -8,8 +8,9 @@ import {
   addEvidenceItem,
   createInitialProgress,
   dismissDashboardTour,
+  ensureProgressProfile,
   generateWeeklyReport,
-  placementSkip,
+  markReviewHint,
   recordCodeRunAttempt,
   recordReview,
   reconcileDerivedProgress,
@@ -17,6 +18,7 @@ import {
   submitQuizAttempt,
   validateEvidenceDraft
 } from "@/domain/progress";
+import { applyPlacement } from "@/domain/placement";
 import { coordinatedProgressRestore, recoverPendingProgressRestore } from "@/domain/progress-restore";
 import type { ProgressBackup } from "@/domain/progress-backup";
 import { calculateReadinessScore } from "@/domain/readiness";
@@ -64,6 +66,7 @@ export interface ProgressContextValue {
   isSaving: boolean;
   error: string | null;
   selectRoleTarget: (roleTargetId: string, completeOnboarding?: boolean) => void;
+  markReviewHint: (targetType: ReviewTargetType, targetId: string) => void;
   recordRecallReview: (targetType: ReviewTargetType, targetId: string, rating: ReviewRating, options?: { assisted?: boolean }) => void;
   recordCodeRun: (attempt: CodeRunAttempt) => void;
   submitQuiz: (quiz: Quiz, selectedChoiceIndexes: number[]) => void;
@@ -73,7 +76,7 @@ export interface ProgressContextValue {
   restoreBackup: (backup: ProgressBackup) => Promise<{ ok: boolean; error?: string }>;
   dismissTour: () => void;
   /** Placement only: never awards lesson, quiz, or Code Lab completion. */
-  placement: (lessonIds: string[], quizIds: string[]) => void;
+  placement: (lessonIds: string[], quizIds: string[], answers: number[]) => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
@@ -83,7 +86,7 @@ const LEGACY_WEB_PROGRESS_KEY = "careerforge.progress.v1";
 function createInitialProgressFromStored(storedProgress: Partial<UserProgress>): UserProgress {
   const initialProgress = createInitialProgress();
 
-  return {
+  return ensureProgressProfile({
     ...initialProgress,
     ...storedProgress,
     profile: {
@@ -106,7 +109,7 @@ function createInitialProgressFromStored(storedProgress: Partial<UserProgress>):
     reviewEvents: storedProgress.reviewEvents ?? [],
     weeklyReports: storedProgress.weeklyReports ?? [],
     updatedAt: storedProgress.updatedAt ?? new Date().toISOString()
-  };
+  });
 }
 
 function createInitialProgressSafe(serializedProgress: string): UserProgress {
@@ -208,7 +211,11 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
     if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return true;
     try {
       const active = window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null;
-      if (!active && readStoredProgress().restoreTransactionId === progressRef.current.restoreTransactionId) return false;
+      // Compare only the identity here. Full migration on every update would
+      // reprocess the entire retained run and evidence history on each write.
+      const stored = window.localStorage.getItem(WEB_PROGRESS_KEY);
+      const durableId = stored ? JSON.parse(stored).restoreTransactionId : undefined;
+      if (!active && durableId === progressRef.current.restoreTransactionId) return false;
       dropDraftMirror();
       recoveryGate.block("A backup was opened in another tab. Finish the restore there, then reload saved work here.");
     } catch {
@@ -258,6 +265,9 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
       selectRoleTarget: (roleTargetId, completeOnboarding = true) => {
         updateProgress((currentProgress) => setRoleTarget(currentProgress, roleTargetId, completeOnboarding));
       },
+      markReviewHint: (targetType, targetId) => {
+        updateProgress((currentProgress) => markReviewHint(currentProgress, targetType, targetId));
+      },
       recordRecallReview: (targetType, targetId, rating, options) => {
         updateProgress((currentProgress) => recordReview(currentProgress, targetType, targetId, rating, undefined, options));
       },
@@ -284,8 +294,8 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
       dismissTour: () => {
         updateProgress((currentProgress) => dismissDashboardTour(currentProgress));
       },
-      placement: (lessonIds, quizIds) => {
-        updateProgress((currentProgress) => placementSkip(currentProgress, lessonIds, quizIds));
+      placement: (lessonIds, quizIds, answers) => {
+        updateProgress((currentProgress) => applyPlacement(currentProgress, contentPack, lessonIds, quizIds, answers));
       },
       resetLocalProgress: async () => {
         if (stale()) return;

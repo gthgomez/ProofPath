@@ -3,7 +3,7 @@ import { createProofArtifactFromAttempt, formatProofArtifactVerifierOutput, norm
 import { classifyEvidenceTrust, isCommitHashLike, isUrlLike, normalizeTrustClassification } from "@/domain/evidence-trust";
 import { advanceReviewItem, createReviewItem, recordReviewEvent, removeReviewItem, reviewKey, upsertReviewItem } from "@/domain/review";
 import { createWeeklyReportSnapshot, upsertWeeklyReport } from "@/domain/weekly-report";
-import type { CodeRunAttempt, ContentPack, EvidenceItem, EvidenceTestStatus, EvidenceTrustClassification, EvidenceType, Lesson, ProjectMission, ProofArtifact, Quiz, QuizAttempt, ReadmeStatus, ReviewRating, ReviewTargetType, UserProfile, UserProgress, WeeklyPlanTask } from "./types";
+import type { CodeRunAttempt, ContentPack, EvidenceItem, EvidenceTestStatus, EvidenceType, Lesson, ProjectMission, ProofArtifact, Quiz, QuizAttempt, ReadmeStatus, ReviewRating, ReviewTargetType, UserProfile, UserProgress, WeeklyPlanTask } from "./types";
 
 export type MissionProofCategory = "verification" | "artifact" | "documentation";
 
@@ -36,8 +36,6 @@ interface EvidenceDraft {
   deploymentUrl?: string;
   verifierOutput?: string;
   reflection?: string;
-  proofArtifact?: ProofArtifact;
-  trust?: EvidenceTrustClassification;
 }
 
 function uniqueValues(values: string[]): string[] {
@@ -114,13 +112,13 @@ function withTimestamp(progress: Omit<UserProgress, "updatedAt">, now: string): 
 type StoredEvidenceItem = Omit<EvidenceItem, "linkedSkillIds" | "testStatus" | "readmeStatus">
   & Partial<Pick<EvidenceItem, "linkedSkillIds" | "testStatus" | "readmeStatus" | "trust">>;
 
-function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
+export function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
   // Prefer the persisted classification, but remap legacy values through the
   // shared provenance map so a historical record is never promoted to a
   // stronger claim than it originally made.
   const importedAt = item.importedAt ?? item.proofArtifact?.importedAt;
-  const persistedTrust = importedAt && item.proofArtifact
-    ? "manual_verifier_output"
+  const persistedTrust = importedAt
+    ? item.proofArtifact ? "manual_verifier_output" : undefined
     : normalizeTrustClassification(item.trust);
   const inferredTrust = persistedTrust ?? classifyEvidenceTrust({
     proofArtifact: item.proofArtifact,
@@ -131,7 +129,7 @@ function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
 
   return {
     ...item,
-    linkedSkillIds: item.linkedSkillIds ?? [],
+    linkedSkillIds: uniqueValues(item.linkedSkillIds ?? []),
     testStatus: item.testStatus ?? "unknown",
     readmeStatus: item.readmeStatus ?? "missing",
     trust: inferredTrust,
@@ -698,9 +696,19 @@ export function isWeeklyTaskComplete(task: WeeklyPlanTask, progress: UserProgres
 
 /** Historical passes observed here. A draft still needs an exact snapshot match. */
 export function getLocallyCheckedLessonIds(progress: UserProgress): string[] {
-  return uniqueValues(progress.codeRunAttempts
+  const recent = progress.codeRunAttempts
     .filter((attempt) => !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
-    .map((attempt) => attempt.lessonId));
+    .map((attempt) => attempt.lessonId);
+  // A retained proof can outlive the bounded attempt list. Only corroborate an
+  // existing award here. Evidence alone cannot generate lesson completion.
+  const existing = new Set(getDurableLessonMiniProjectIds(progress));
+  const retained = progress.evidenceItems.flatMap(item => {
+    const proof = item.proofArtifact;
+    return proof && !item.importedAt && !proof.importedAt && proof.passed && proof.runMode === "run_checks"
+      && item.trust === "auto_verified_code_lab" && proof.lessonId === item.linkedLessonId && existing.has(proof.lessonId)
+      ? [proof.lessonId] : [];
+  });
+  return uniqueValues([...recent, ...retained]);
 }
 
 function deriveCompletedLessonMiniProjectIds(progress: UserProgress): string[] {
@@ -842,6 +850,15 @@ export function setWeeklyPlanTaskCompletion(progress: UserProgress, taskId: stri
   }, now);
 }
 
+function availableHistoryId(prefix: string, rows: { id: string }[]): string {
+  // Length stops increasing when the retained history reaches its cap. Two
+  // callbacks can also share a millisecond on a low-resolution device clock.
+  const used = new Set(rows.map(row => row.id));
+  let suffix = rows.length + 1;
+  while (used.has(`${prefix}-${suffix}`)) suffix++;
+  return `${prefix}-${suffix}`;
+}
+
 export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, now = new Date().toISOString()): UserProgress {
   const validationError = validateEvidenceDraft(draft);
 
@@ -850,7 +867,7 @@ export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, no
   }
 
   const evidenceItem: EvidenceItem = {
-    id: `evidence-${now.replace(/[^0-9]/g, "")}-${progress.evidenceItems.length + 1}`,
+    id: availableHistoryId(`evidence-${now.replace(/[^0-9]/g, "")}`, progress.evidenceItems),
     type: draft.type,
     title: draft.title.trim(),
     body: draft.body.trim(),
@@ -866,9 +883,9 @@ export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, no
     deploymentUrl: optionalTrimmed(draft.deploymentUrl),
     verifierOutput: optionalTrimmed(draft.verifierOutput),
     reflection: optionalTrimmed(draft.reflection),
-    proofArtifact: draft.proofArtifact,
-    trust: draft.trust ?? classifyEvidenceTrust({
-      proofArtifact: draft.proofArtifact,
+    // Manual submissions cannot select their own provenance. Only a passing
+    // local execution may create a proof artifact.
+    trust: classifyEvidenceTrust({
       repoUrl: optionalTrimmed(draft.repoUrl),
       commitHash: optionalTrimmed(draft.commitHash),
       verifierOutput: optionalTrimmed(draft.verifierOutput)
@@ -899,7 +916,7 @@ export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedCh
   if (!valid) return progress;
   const passed = score >= quiz.passingScore;
   const attempt: QuizAttempt = {
-    id: `quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}-${progress.quizAttempts.length + 1}`,
+    id: availableHistoryId(`quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}`, progress.quizAttempts),
     quizId: quiz.id,
     selectedChoiceIndexes: [...selectedChoiceIndexes],
     questionIds: quiz.questions.map(question => question.id),
@@ -915,9 +932,20 @@ export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedCh
       ? withDurableAchievement(quiz.id, progress.durableQuizIds)
       : progress.durableQuizIds,
     quizAttempts: [attempt, ...progress.quizAttempts].slice(0, 250),
-    reviewItems: passed
+    reviewItems: passed || getDurableQuizIds(progress).includes(quiz.id)
       ? upsertReviewItem(progress.reviewItems, "quiz", quiz.id, now)
       : removeReviewItem(progress.reviewItems, "quiz", quiz.id)
+  }, now);
+}
+
+/** Hint disclosure belongs to this pending review, even after a restart. */
+export function markReviewHint(progress: UserProgress, targetType: ReviewTargetType, targetId: string, now = new Date().toISOString()): UserProgress {
+  const key = reviewKey(targetType, targetId);
+  const pending = progress.reviewItems.find(item => reviewKey(item.targetType, item.targetId) === key);
+  if (!pending || pending.hintRevealed) return progress;
+  return withTimestamp({
+    ...progress,
+    reviewItems: progress.reviewItems.map(item => item === pending ? { ...item, hintRevealed: true } : item)
   }, now);
 }
 
@@ -925,8 +953,11 @@ export function recordReview(progress: UserProgress, targetType: ReviewTargetTyp
   const key = reviewKey(targetType, targetId);
   const existingItem = progress.reviewItems.find((item) => reviewKey(item.targetType, item.targetId) === key)
     ?? createReviewItem(targetType, targetId, now);
-  const advancedItem = advanceReviewItem(existingItem, rating, now);
-  const reviewEvent = recordReviewEvent(advancedItem, rating, now, options.assisted ?? false);
+  const assisted = existingItem.hintRevealed || options.assisted === true;
+  const advancedItem = advanceReviewItem(existingItem, rating, now, assisted);
+  delete advancedItem.hintRevealed;
+  const reviewEvent = recordReviewEvent(advancedItem, rating, now, assisted);
+  if (progress.reviewEvents.some(event => event.id === reviewEvent.id)) return progress;
 
   return withTimestamp({
     ...progress,

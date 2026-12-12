@@ -2,6 +2,17 @@
 
 ---
 
+## Rehearse the local Android debug build
+
+Run `npm ci` with the project Node version and provision a licensed Android SDK on the build machine. Set `ANDROID_HOME` or use an untracked `android/local.properties`. With the current Gradle 9 wrapper, the included React Native build requests an older Foojay resolver that references the removed IBM_SEMERU constant. Scope the compatible resolver to this invocation.
+
+```sh
+cd android
+bash gradlew --init-script ../scripts/android-toolchain.gradle :app:assembleDebug
+```
+
+On Windows use `gradlew.bat` with the same arguments. Record the build revision and APK digest. On a disposable profile test both clean install and upgrade, offline start, keyboard input, rotation, TalkBack, WebView and native runner selection, Python and SQL error recovery, draft edits, import, interruption and two cold restarts. Preserve the old backup until progress, evidence origin and drafts agree. A JS bundle export alone leaves these checks open.
+
 ## 1. Content Integrity
 
 - [ ] npm run validate:content passes

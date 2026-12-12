@@ -1,18 +1,26 @@
 import { Link, Redirect } from "expo-router";
 import type { ReactElement } from "react";
-import { View, Text } from "react-native";
+import { recommendedMission } from "@/ui/mission-priority";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, radius, sizing, spacing } from "@/ui/theme";
+import { Columns, Feature } from "@/ui/feature";
 import { contentPack } from "@/content/seed";
-import { getMissionsForRole } from "@/domain/role-routing";
-import { getMissionSupportedLessonIds, getMissionProofChecklist } from "@/domain/progress";
-import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
+import { getContentForRole } from "@/domain/role-routing";
+import { getMissionSupportedLessonIds, getMissionProofChecklist, isLessonSatisfied } from "@/domain/progress";
+import { BodyText, ButtonShell, MutedText, Panel, Screen, SectionTitle } from "@/ui/primitives";
 import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
-import { colors, spacing } from "@/ui/theme";
+
 
 export default function ProjectMissionsScreen(): ReactElement {
   const { progress, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
-  const missions = getMissionsForRole(contentPack, roleTarget.id);
+  const role = getContentForRole(contentPack, roleTarget.id);
+  const next = recommendedMission(role, progress);
+
+  const preparation = next && getMissionSupportedLessonIds(next, role.lessons, role);
+  const requirement = role.lessons.find(lesson => preparation?.includes(lesson.id) && !isLessonSatisfied(progress, lesson.id));
+  const missing = next && getMissionProofChecklist(progress, next).find(item => !item.complete);
 
   if (isCheckingOnboarding) {
     return (
@@ -30,116 +38,69 @@ export default function ProjectMissionsScreen(): ReactElement {
   }
 
   return (
-    <Screen eyebrow={roleTarget.title} title="Build">
-      <Panel>
-        <SectionTitle>Build missions</SectionTitle>
-        <BodyText>{roleTarget.summary}</BodyText>
-      </Panel>
-
-      <Panel>
-        <SectionTitle>Local workspaces</SectionTitle>
-        <BodyText>
-          Export a runnable project, run its real verifier on your own machine, and bring honest, self-reported evidence
-          back into ProofPath.
-        </BodyText>
-        <Link href="/workspace" asChild>
-          <ButtonShell accessibilityHint="Opens the local workspace projects." tone="teal" variant="secondary">
-            Open local workspaces
-          </ButtonShell>
-        </Link>
-      </Panel>
-
-      {missions.length === 0 ? (
-        <Panel>
-          <SectionTitle>No missions for this path</SectionTitle>
-          <MutedText>Choose another career path or add a mission to this track before collecting project evidence.</MutedText>
-        </Panel>
-      ) : null}
-
-      {missions.map((mission) => {
-        const missionDone = progress.completedProjectMissionIds.includes(mission.id);
-        const linkedEvidenceCount = progress.evidenceItems.filter(
-          (item) => item.linkedProjectMissionId === mission.id
-        ).length;
-
-        // Derive status
-        let status: "complete" | "in-progress" | "needs-evidence" | "ready" = "ready";
-        if (missionDone) {
-          status = "complete";
-        } else if (linkedEvidenceCount > 0) {
-          status = "in-progress";
-        } else {
-          const supportedLessonIds = getMissionSupportedLessonIds(mission, contentPack.lessons, contentPack);
-          const preparationComplete = supportedLessonIds.length === 0
-            || supportedLessonIds.every((lessonId) => progress.completedLessonIds.includes(lessonId));
-          if (preparationComplete) {
-            status = "needs-evidence";
-          } else {
-            status = "ready";
-          }
+    <Screen eyebrow={roleTarget.title} title="Build" wide>
+      <Columns
+        main={
+          <>
+            {next ? (
+              <Feature kicker={requirement ? "Prepare for a project" : "Ready to build"} title={next.title} summary={next.starterPrompt}>
+                <Link href={{ pathname: "/mission/[missionId]", params: { missionId: next.id } }} asChild>
+                  <ButtonShell tone="teal" variant="secondary">Open mission</ButtonShell>
+                </Link>
+              </Feature>
+            ) : (
+              <Panel>
+                <SectionTitle>{role.projectMissions.length ? "All missions awarded" : "No missions for this path"}</SectionTitle>
+                <Link href="/evidence" asChild><ButtonShell>Review your portfolio</ButtonShell></Link>
+              </Panel>
+            )}
+            {requirement ? (
+              <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: requirement.id } }} asChild>
+                <ButtonShell variant="secondary">Prepare · {requirement.title}</ButtonShell>
+              </Link>
+            ) : missing ? <BodyText>Still needed · {missing.label}</BodyText> : null}
+            <Panel>
+              <SectionTitle>Local workspaces</SectionTitle>
+              <BodyText>Take a runnable project to your computer. Bring the result back as self-reported evidence.</BodyText>
+              <Link href="/workspace" asChild>
+                <ButtonShell tone="teal" variant="secondary">Open local workspaces</ButtonShell>
+              </Link>
+            </Panel>
+          </>
         }
-
-        const checklist = getMissionProofChecklist(progress, mission);
-
-        let actionLabel = "Start mission";
-        let buttonTone: "blue" | "amber" | "green" | "teal" = "blue";
-        let statusBadgeTone: "blue" | "amber" | "green" | "teal" = "blue";
-
-        if (status === "complete") {
-          actionLabel = "Review";
-          buttonTone = "green";
-          statusBadgeTone = "green";
-        } else if (status === "in-progress") {
-          actionLabel = "Add evidence";
-          buttonTone = "teal";
-          statusBadgeTone = "teal";
-        } else if (status === "needs-evidence") {
-          actionLabel = "Save proof";
-          buttonTone = "amber";
-          statusBadgeTone = "amber";
-        }
-
-        return (
-          <Panel key={mission.id}>
-            <Row>
-              <Badge tone={mission.difficulty === "foundation" ? "blue" : "amber"}>{mission.difficulty}</Badge>
-              <Badge tone="green">{mission.deliverables.length} deliverables</Badge>
-              <Badge tone="teal">{mission.phases.length} phases</Badge>
-              <Badge tone={statusBadgeTone}>{status.replace("-", " ")}</Badge>
-            </Row>
-            <SectionTitle>{mission.title}</SectionTitle>
-            <BodyText>{mission.brief}</BodyText>
-            <MutedText style={{ marginBottom: spacing.xs }}>{mission.acceptanceCriteria[0]}</MutedText>
-            <MutedText style={{ marginBottom: spacing.xs }}>{mission.verificationCommands[0]}</MutedText>
-
-            {checklist.length > 0 ? (
-              <View style={{ marginVertical: spacing.xs }}>
-                <MutedText style={{ fontSize: 13, fontWeight: "600", marginBottom: spacing.xs }}>
-                  Evidence Checklist:
-                </MutedText>
-                <Row style={{ flexWrap: "wrap", gap: spacing.xs }}>
-                  {checklist.map((item) => (
-                    <Row key={item.id} style={{ alignItems: "center", marginRight: spacing.sm, marginBottom: 2 }}>
-                      <Text style={{ fontSize: 13, color: item.complete ? colors.green : colors.rose, marginRight: 4 }}>
-                        {item.complete ? "✓" : "✗"}
-                      </Text>
-                      <Text style={{ fontSize: 12, color: colors.muted }}>
-                        {item.label}
-                      </Text>
-                    </Row>
-                  ))}
-                </Row>
-              </View>
-            ) : null}
-
-            <Link href={{ pathname: "/evidence", params: { missionId: mission.id } }} asChild>
-              <ButtonShell accessibilityHint={`Opens evidence form for ${mission.title}.`} tone={buttonTone}>
-                {actionLabel}
-              </ButtonShell>
-            </Link>
+        side={
+          <Panel>
+            <SectionTitle>Build missions</SectionTitle>
+            <MutedText>Lesson preparation includes placement. Each mission also needs a complete evidence submission.</MutedText>
+            {role.projectMissions.map(mission => {
+              const ids = getMissionSupportedLessonIds(mission, role.lessons, role);
+              const covered = ids.filter(id => isLessonSatisfied(progress, id)).length;
+              const awarded = progress.completedProjectMissionIds.includes(mission.id);
+              const count = progress.evidenceItems.filter(item => item.linkedProjectMissionId === mission.id).length;
+              return (
+                <Link key={mission.id} href={{ pathname: "/mission/[missionId]", params: { missionId: mission.id } }} asChild>
+                  <Pressable style={styles.mission} accessibilityRole="link">
+                    <View style={{ flex: 1, gap: spacing.xs }}>
+                      <Text style={styles.name}>{mission.title}</Text>
+                      <MutedText>{awarded ? "Awarded" : `${covered}/${ids.length} lessons · ${count} saved`}</MutedText>
+                    </View>
+                    <Text aria-hidden style={styles.arrow}>›</Text>
+                  </Pressable>
+                </Link>
+              );
+            })}
           </Panel>
-        );
-      })}
+        }
+      />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  mission: {
+    minHeight: sizing.minTapTarget, flexDirection: "row", alignItems: "center",
+    gap: spacing.sm, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: spacing.md
+  },
+  name: { fontWeight: "700", fontSize: 16, lineHeight: 23, color: colors.ink },
+  arrow: { color: colors.teal, fontWeight: "700", fontSize: 24 }
+});
