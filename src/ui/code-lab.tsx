@@ -288,9 +288,10 @@ export function CodeLab({ practiceLabel, footerAction, onBusyChange, attemptHist
           {isRunning && activeRunMode === "run_checks" ? "Running checks" : proofCaptured ? "Run checks again" : "Run checks"}
         </ButtonShell> : null}
         <ButtonShell
-          accessibilityHint="Restores the lesson starter code."
-          disabled={isSaving || isRunning}
+          accessibilityHint="Restores the lesson starter code and discards any pending result."
+          disabled={isSaving}
           onPress={() => {
+            invalidateRun();
             setCode(runnerSpec.starterCode);
             editedRef.current = true;
             // Persist a reset tombstone so a remount does not resurrect the old

@@ -57,7 +57,9 @@ export function SyntaxHighlightedEditor({
   const [editing, setEditing] = useState(false);
   // Use the browser's native text layout while editing. Wrapped lines, the
   // insertion caret and IME selections must stay in exactly the same place.
-  const usesOverlayHighlight = Platform.OS === "web" && !editing && value.length < 10_000;
+  // Keep the sizing layer in flow during editing. Inserting it on blur
+  // would move the controls between pointerdown and click on tall programs.
+  const usesOverlayHighlight = Platform.OS === "web" && value.length < 10_000;
   const [selection, setSelection] = useState({ start: value.length, end: value.length });
   const [dismissed, setDismissed] = useState(false);
   const selectionStart = selection.start;
@@ -108,7 +110,8 @@ export function SyntaxHighlightedEditor({
           <Text
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={styles.highlightLayer}
+            aria-hidden
+            style={[styles.highlightLayer, editing && { opacity: 0 }]}
           >
             {highlightCode(code, language).map((line, lineIndex) => (
               <Text key={`line-${lineIndex}`}>
@@ -154,7 +157,8 @@ export function SyntaxHighlightedEditor({
           spellCheck={false}
           style={[
             styles.editorInput,
-            usesOverlayHighlight ? styles.editorInputOverlay : styles.editorInputPlain
+            usesOverlayHighlight && styles.editorInputOverlay,
+            editing || !usesOverlayHighlight ? styles.editorInputPlain : null
           ]}
           textAlignVertical="top"
           value={value}

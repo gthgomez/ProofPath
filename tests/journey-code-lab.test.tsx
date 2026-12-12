@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { __lastSandboxCall, __setSandboxOutcome } from "./mocks/sandbox-runner";
 import {
   clearStoredProgress,
@@ -67,6 +67,18 @@ describe("Code Lab journey", () => {
       && attempt.passed
     ))).toBe(true);
     expect(stored?.completedLessonMiniProjectIds).toContain(LESSON_ID);
+  });
+
+  it("discards a pending pass after resetting the starter", async () => {
+    await goToCodeLab();
+    fireEvent.click(screen.getByRole("button", { name: "Run checks" }));
+    expect(screen.getByText("Running checks")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset starter" }));
+    expect(screen.queryByText("Running checks")).toBeNull();
+    __setSandboxOutcome("fail");
+    await clickRunChecks();
+    expect(readStoredProgress()?.codeRunAttempts.map(run => run.passed)).toEqual([false]);
+    expect(screen.getByRole("button", { name: "Checkpoint step" })).toBeDisabled();
   });
 
   it("shows a failing check without completing the mini project", async () => {
