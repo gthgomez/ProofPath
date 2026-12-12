@@ -56,6 +56,7 @@ export function SyntaxHighlightedEditor({
 }: SyntaxHighlightedEditorProps): ReactElement {
   const usesOverlayHighlight = Platform.OS === "web";
   const [selection, setSelection] = useState({ start: value.length, end: value.length });
+  const [dismissed, setDismissed] = useState(false);
   const selectionStart = selection.start;
   const code = value.length > 0 ? value : " ";
   const currentWord = getCurrentWord(value, selectionStart);
@@ -80,19 +81,14 @@ export function SyntaxHighlightedEditor({
   const insertSuggestion = (suggestion: CompletionSuggestion): void => {
     const word = getCurrentWord(value, selectionStart);
     const start = Math.max(0, selectionStart - word.length);
-    const nextValue = `${value.slice(0, start)}${suggestion.insertText}${value.slice(selectionStart)}`;
+    const nextValue = `${value.slice(0, start)}${suggestion.insertText}${value.slice(selection.end)}`;
     onChangeText(nextValue);
     setSelection({ start: start + suggestion.insertText.length, end: start + suggestion.insertText.length });
   };
 
   const handleKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>): void => {
-    if (event.nativeEvent.key !== "Tab" || suggestions.length === 0) {
-      return;
-    }
-
-    const maybePreventableEvent = event as unknown as { preventDefault?: () => void };
-    maybePreventableEvent.preventDefault?.();
-    insertSuggestion(suggestions[0]);
+    // Navigation and composition always belong to the text input.
+    if (event.nativeEvent.key === "Escape") setDismissed(true);
   };
 
   return (
@@ -143,12 +139,12 @@ export function SyntaxHighlightedEditor({
           </Text>
         ) : null}
         <TextInput
-          accessibilityHint="Type code here. Syntax colors behind the editor separate keywords, strings, numbers, and comments."
+          accessibilityHint="Type code here. Choose a suggestion to insert it."
           accessibilityLabel={accessibilityLabel}
           autoCapitalize="none"
           autoCorrect={false}
           multiline
-          onChangeText={onChangeText}
+          onChangeText={(text) => { setDismissed(false); onChangeText(text); }}
           onKeyPress={handleKeyPress}
           onSelectionChange={(event) => {
             setSelection(event.nativeEvent.selection);
@@ -165,14 +161,15 @@ export function SyntaxHighlightedEditor({
           value={value}
         />
       </View>
-      <View style={styles.completionBar}>
+      {!dismissed && currentWord && suggestions.length ? <View style={styles.completionBar}>
         <View style={styles.completionHeader}>
           <Text style={styles.completionTitle}>Suggestions</Text>
-          <Text style={styles.completionHint}>Press Tab or tap to complete</Text>
+          <Text style={styles.completionHint}>Choose to insert</Text>
         </View>
         <View style={styles.completionList}>
-          {suggestions.length > 0 ? suggestions.map((suggestion) => (
+          {suggestions.map((suggestion) => (
             <Pressable
+              accessibilityRole="button"
               accessibilityHint={`Inserts ${suggestion.label} into the editor.`}
               accessibilityLabel={`Autocomplete ${suggestion.label}`}
               key={`${suggestion.label}-${suggestion.insertText}`}
@@ -182,11 +179,9 @@ export function SyntaxHighlightedEditor({
               <Text style={styles.completionLabel}>{suggestion.label}</Text>
               <Text style={styles.completionDetail}>{suggestion.detail}</Text>
             </Pressable>
-          )) : (
-            <Text style={styles.noCompletionText}>Type a keyword prefix such as pri, for, if, sel, const, or func.</Text>
-          )}
+          ))}
         </View>
-      </View>
+      </View> : null}
     </View>
   );
 }

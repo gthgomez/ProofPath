@@ -218,6 +218,10 @@ export function serializeProgressBackup(backup: ProgressBackup): string {
   if (json.length > MAX_PROGRESS_BACKUP_CHARS) {
     throw new ProgressBackupTooLargeError(json.length);
   }
+  const checked = parseProgressBackup(json, backup.createdAt);
+  if (checked.error) {
+    throw new Error(checked.error);
+  }
   return json;
 }
 
@@ -248,7 +252,7 @@ export function parseProgressBackup(raw: string, now = new Date().toISOString())
 
   for (const [lessonId, draft] of Object.entries(result.data.drafts)) {
     if (!lessonId || (draft.status === "draft" && draft.code.length > MAX_DRAFT_CODE_CHARS)) {
-      return { error: "This backup contains an invalid or oversized editor draft." };
+      return { error: `This backup contains an invalid or oversized editor draft (${lessonId || "missing lesson ID"}). Limit each draft to ${MAX_DRAFT_CODE_CHARS.toLocaleString()} characters.` };
     }
   }
 

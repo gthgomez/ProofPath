@@ -118,7 +118,10 @@ function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
   // Prefer the persisted classification, but remap legacy values through the
   // shared provenance map so a historical record is never promoted to a
   // stronger claim than it originally made.
-  const persistedTrust = normalizeTrustClassification(item.trust);
+  const importedAt = item.importedAt ?? item.proofArtifact?.importedAt;
+  const persistedTrust = importedAt && item.proofArtifact
+    ? "manual_verifier_output"
+    : normalizeTrustClassification(item.trust);
   const inferredTrust = persistedTrust ?? classifyEvidenceTrust({
     proofArtifact: item.proofArtifact,
     repoUrl: item.repoUrl,
@@ -132,6 +135,7 @@ function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
     testStatus: item.testStatus ?? "unknown",
     readmeStatus: item.readmeStatus ?? "missing",
     trust: inferredTrust,
+    ...(importedAt ? { importedAt } : {}),
     ...(item.proofArtifact ? { proofArtifact: sanitizeProofArtifactForDisclosure(item.proofArtifact) } : {})
   };
 }
@@ -327,10 +331,22 @@ export function ensureProgressProfile(progress: StoredProgress, now = new Date()
   // recorded completion, into the durable achievement sets. This recovers
   // achievements that history compaction could otherwise erase; it never
   // fabricates an achievement that has no pass or recorded completion.
+  // Even if a v11 read lost the row metadata, its embedded proof may
+  // retain the import source. Recover that link before deriving credit.
+  const importedRuns = new Map<string, string>();
+  for (const item of progress.evidenceItems ?? []) {
+    if (item.proofArtifact?.importedAt) {
+      importedRuns.set(item.proofArtifact.sourceRunAttemptId, item.proofArtifact.importedAt);
+    }
+  }
+  const runs = (progress.codeRunAttempts ?? []).map((attempt) => {
+    const importedAt = attempt.importedAt ?? importedRuns.get(attempt.id);
+    return importedAt ? { ...attempt, importedAt } : attempt;
+  });
   const durableLessonMiniProjectIds = uniqueValues([
     ...(progress.durableLessonMiniProjectIds ?? []),
     ...(progress.completedLessonMiniProjectIds ?? []),
-    ...(progress.codeRunAttempts ?? [])
+    ...runs
       // Imported attempts are assertions from another file. They may keep their
       // recorded grade and code, but they must not create a durable achievement
       // this device never executed.
@@ -359,7 +375,7 @@ export function ensureProgressProfile(progress: StoredProgress, now = new Date()
     },
     evidenceItems: (progress.evidenceItems ?? []).map(normalizeEvidenceItem),
     quizAttempts: progress.quizAttempts ?? [],
-    codeRunAttempts: (progress.codeRunAttempts ?? []).map(normalizeCodeRunAttempt),
+    codeRunAttempts: runs.map(normalizeCodeRunAttempt),
     completedLessonMiniProjectIds: progress.completedLessonMiniProjectIds ?? [],
     placedOutLessonIds,
     placedOutQuizIds,
@@ -427,7 +443,19 @@ export function setLessonMiniProjectCompletion(progress: UserProgress, lessonId:
 }
 
 export function recordCodeRunAttempt(progress: UserProgress, attempt: CodeRunAttempt, now = new Date().toISOString()): UserProgress {
+  // A retry has its own execution ID. Replaying a completed callback must
+  // neither displace history nor create duplicate SQLite primary keys.
+  if (progress.codeRunAttempts.some((entry) => entry.id === attempt.id)
+    || progress.evidenceItems.some((entry) => entry.id === `evidence-proof-${attempt.id}`)) {
+    return progress;
+  }
   const normalizedAttempt = normalizeCodeRunAttempt(attempt);
+  if (normalizedAttempt.importedAt) {
+    return withTimestamp({
+      ...progress,
+      codeRunAttempts: [normalizedAttempt, ...progress.codeRunAttempts].slice(0, 250)
+    }, now);
+  }
   const proofArtifact = createProofArtifactFromAttempt(normalizedAttempt);
   const proofEvidence = proofArtifact ? createEvidenceItemFromProof(proofArtifact, now) : null;
 
@@ -668,16 +696,20 @@ export function isWeeklyTaskComplete(task: WeeklyPlanTask, progress: UserProgres
   return progress.weeklyReports.length > 0;
 }
 
+/** Historical passes observed here. A draft still needs an exact snapshot match. */
+export function getLocallyCheckedLessonIds(progress: UserProgress): string[] {
+  return uniqueValues(progress.codeRunAttempts
+    .filter((attempt) => !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
+    .map((attempt) => attempt.lessonId));
+}
+
 function deriveCompletedLessonMiniProjectIds(progress: UserProgress): string[] {
-  const fromHistory = progress.codeRunAttempts
-    .filter((attempt) => (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
-    .map((attempt) => attempt.lessonId);
-  return uniqueValues([...getDurableLessonMiniProjectIds(progress), ...fromHistory]);
+  return uniqueValues([...getDurableLessonMiniProjectIds(progress), ...getLocallyCheckedLessonIds(progress)]);
 }
 
 function deriveCompletedQuizIds(progress: UserProgress): string[] {
   const fromHistory = progress.quizAttempts
-    .filter((attempt) => attempt.passed)
+    .filter((attempt) => !attempt.importedAt && attempt.passed)
     .map((attempt) => attempt.quizId);
   return uniqueValues([...getDurableQuizIds(progress), ...fromHistory]);
 }

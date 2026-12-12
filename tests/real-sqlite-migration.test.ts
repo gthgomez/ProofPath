@@ -123,3 +123,73 @@ describe("real SQLite v10 → v11 additive migration", () => {
     }
   });
 });
+
+it("persists restore identity and import history across real SQL close/reopen and v11 upgrades", async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { migrateProgressDb, loadProgress, saveProgress } = await import("@/storage/progress-store");
+  const { createInitialProgress, recordCodeRunAttempt, submitQuizAttempt } = await import("@/domain/progress");
+  const { createProgressBackup, restoreProgressBackup } = await import("@/domain/progress-backup");
+  const { contentPack } = await import("@/content/seed");
+  const dir = mkdtempSync(join(tmpdir(), "proofpath-sql-"));
+  const file = join(dir, "progress.db");
+  const now = "2026-12-11T10:00:00.000Z";
+  const quiz = contentPack.quizzes[0]!;
+  const source = recordCodeRunAttempt(
+    submitQuizAttempt(createInitialProgress(now), quiz, quiz.questions.map(q => q.correctChoiceIndex), now),
+    {
+      id: "run", lessonId: quiz.lessonId, language: "python", runMode: "run_checks",
+      command: "proofpath checks", codeSnapshot: "print(1)", stdout: "1", stderr: "",
+      passed: true, score: 100, runtimeMs: 1, testResults: [], diagnostics: [],
+      hiddenCheckSummary: { total: 0, passed: 0, failed: 0 }, terminalTranscript: [], createdAt: now
+    }, now
+  );
+  const restored = restoreProgressBackup(contentPack, createProgressBackup(source, {}, now), now);
+  restored.restoreTransactionId = "restore-one";
+  try {
+    for (let pass = 0; pass < 4; pass++) {
+      const db = new sqlite.DatabaseSync(file);
+      type Db = Parameters<typeof migrateProgressDb>[0];
+      const adapter = {
+        execAsync: async (sql: string) => db.exec(sql),
+        runAsync: async (sql: string, ...args: unknown[]) => db.prepare(sql).run(...args),
+        getFirstAsync: async (sql: string, ...args: unknown[]) => db.prepare(sql).get(...args) ?? null,
+        getAllAsync: async (sql: string, ...args: unknown[]) => db.prepare(sql).all(...args),
+        withExclusiveTransactionAsync: async (work: (tx: Db) => Promise<void>) => {
+          db.exec("BEGIN EXCLUSIVE");
+          try { await work(adapter); db.exec("COMMIT"); }
+          catch (error) { db.exec("ROLLBACK"); throw error; }
+        }
+      } as unknown as Db;
+      try {
+        await migrateProgressDb(adapter);
+        if (pass === 0) {
+          await saveProgress(adapter, restored);
+          // Recreate v11's missing columns with the original atomic JSON mirror intact.
+          db.exec("ALTER TABLE progress_metadata DROP COLUMN restore_transaction_id");
+          for (const table of ["quiz_attempts", "code_run_attempts", "evidence_items"]) {
+            db.exec(`ALTER TABLE ${table} DROP COLUMN imported_at`);
+          }
+          db.exec("PRAGMA user_version = 11");
+        } else {
+          const progress = await loadProgress(adapter);
+          expect(progress.restoreTransactionId).toBe("restore-one");
+          expect(progress.quizAttempts[0]?.importedAt).toBe(now);
+          expect(progress.codeRunAttempts[0]?.importedAt).toBe(now);
+          expect(progress.evidenceItems[0]?.importedAt).toBe(now);
+          expect(progress.evidenceItems[0]?.proofArtifact?.importedAt).toBe(now);
+          if (pass === 1) {
+            const replay = recordCodeRunAttempt(progress, progress.codeRunAttempts[0]!, now);
+            expect(replay.codeRunAttempts).toHaveLength(1);
+            await saveProgress(adapter, replay);
+          }
+        }
+      } finally {
+        db.close();
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -139,7 +139,7 @@ class FakeSQLiteDatabase {
       return this.profile ? { id: "default" } as T : null;
     }
 
-    if (normalizedSql.startsWith("SELECT updated_at FROM progress_metadata")) {
+    if (normalizedSql.startsWith("SELECT updated_at, restore_transaction_id FROM progress_metadata")) {
       return this.metadata as T | null;
     }
 
@@ -714,7 +714,7 @@ describe("progress-store", () => {
     await migrateProgressDb(fakeDb as unknown as SQLiteDatabase);
 
     const schemaSql = fakeDb.executedSql.join("\n");
-    expect(fakeDb.version).toBe(11);
+    expect(fakeDb.version).toBe(12);
     expect(schemaSql).toContain("CREATE TABLE IF NOT EXISTS user_profile");
     expect(schemaSql).toContain("CREATE TABLE IF NOT EXISTS evidence_items");
     expect(schemaSql).toContain("CREATE TABLE IF NOT EXISTS review_items");
@@ -743,7 +743,7 @@ describe("progress-store", () => {
     await migrateProgressDb(fakeDb as unknown as SQLiteDatabase);
     const loadedProgress = await loadProgress(fakeDb as unknown as SQLiteDatabase);
 
-    expect(fakeDb.version).toBe(11);
+    expect(fakeDb.version).toBe(12);
     expect(fakeDb.completedLessons.map((row) => row.entity_id)).toEqual(["lesson-python-functions"]);
     expect(fakeDb.completedLessonMiniProjects.map((row) => row.entity_id)).toEqual(["lesson-python-functions"]);
     expect(fakeDb.completedQuizzes.map((row) => row.entity_id)).toEqual(["quiz-python-functions"]);

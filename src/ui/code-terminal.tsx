@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     flexDirection: "row",
     gap: spacing.sm,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs
   },

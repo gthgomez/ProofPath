@@ -10,7 +10,7 @@ import {
   serializeProgressBackup,
   type ProgressBackup
 } from "@/domain/progress-backup";
-import { createInitialProgress } from "@/domain/progress";
+import { createInitialProgress, ensureProgressProfile, getLocallyCheckedLessonIds, reconcileDerivedProgress, recordCodeRunAttempt } from "@/domain/progress";
 import type { CodeRunAttempt, EvidenceItem, UserProgress } from "@/domain/types";
 
 const NOW = "2026-11-07T12:00:00.000Z";
@@ -270,4 +270,30 @@ describe("imported backup trust boundary", () => {
     expect(restored.evidenceItems[0]?.trust).toBe("manual_verifier_output");
     expect(restored.evidenceItems[0]?.importedAt).toBe(NOW);
   });
+});
+
+it("cannot promote imported attempts on repeated reconciliation, playback or re-export", () => {
+  const source = {
+    ...baseProgress(),
+    codeRunAttempts: [forgedAttempt()],
+    quizAttempts: [{
+      id: "from-file", quizId: "quiz-python-values", selectedChoiceIndexes: [0], score: 100, passed: true, attemptedAt: NOW
+    }]
+  };
+  let state = restoreProgressBackup(contentPack, createProgressBackup(source, {}, NOW), NOW);
+  for (let cycle = 0; cycle < 3; cycle++) {
+    state = ensureProgressProfile(reconcileDerivedProgress(contentPack, state, NOW), NOW);
+    expect(state.durableLessonMiniProjectIds).toEqual([]);
+    expect(state.durableQuizIds).toEqual([]);
+    expect(state.completedLessonIds).toEqual([]);
+    expect(getLocallyCheckedLessonIds(state)).toEqual([]);
+    state = recordCodeRunAttempt(state, state.codeRunAttempts[0]!, NOW);
+    expect(state.evidenceItems).toEqual([]);
+    expect(state.codeRunAttempts).toHaveLength(1);
+    state = restoreProgressBackup(contentPack, createProgressBackup(state, {}, NOW), NOW);
+  }
+  state = recordCodeRunAttempt(state, forgedAttempt({ id: "local", stdout: "ok", stderr: "" }), NOW);
+  expect(getLocallyCheckedLessonIds(state)).toEqual(["lesson-python-values"]);
+  expect(state.evidenceItems).toHaveLength(1);
+  expect(recordCodeRunAttempt(state, state.codeRunAttempts[0]!, NOW)).toBe(state);
 });

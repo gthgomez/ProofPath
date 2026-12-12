@@ -974,12 +974,14 @@ const styles = StyleSheet.create({
   },
   tabRow: {
     justifyContent: "space-between",
+    gap: 4,
     width: "100%"
   },
   tabButton: {
     flex: 1,
-    marginHorizontal: 2,
-    minHeight: 44
+    paddingHorizontal: 0,
+    minWidth: 48,
+    minHeight: 48
   },
   metaPanel: {
     paddingVertical: spacing.sm,
@@ -1056,7 +1058,7 @@ const styles = StyleSheet.create({
   navButton: {
     flex: 1,
     marginHorizontal: spacing.xs,
-    minHeight: 44
+    minHeight: 48
   },
   navButtonPlaceholder: {
     flex: 1,
