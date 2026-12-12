@@ -253,6 +253,26 @@ async function main() {
     );
     results.draft = "restored after reload";
 
+    // Advance the disposable browser clock instead of editing a learner record.
+    // The completed lesson and checkpoint should each create one due card.
+    await page.clock.setFixedTime(new Date(Date.now() + 2 * 86400000));
+    await page.goto(`${BASE}/review`);
+    await page.getByLabel("Recall scratchpad").fill("A closing quote ends the message.");
+    await choose("Reveal answer hint");
+    await waitForText(page, "Assisted recall");
+    await choose("Rate recall Easy");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents.length === 1);
+    await page.reload();
+    await page.getByLabel("Recall scratchpad").fill("Run the first line before the second.");
+    await choose("Rate recall Easy");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents.length === 2);
+    const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).reviewEvents);
+    if (!reviews.some(event => event.assisted && event.intervalDays === 1)
+      || !reviews.some(event => !event.assisted && event.intervalDays === 3)) {
+      throw new Error("Assisted and unassisted recall did not receive distinct schedules");
+    }
+    results.recall = "One day after a hint, three days without one";
+
     // 7. Backup, reset cancellation, reset, file import, restore.
     await page.goto(`${BASE}/settings`, { waitUntil: "domcontentloaded" });
     await waitForText(page, "Back up or restore progress");
