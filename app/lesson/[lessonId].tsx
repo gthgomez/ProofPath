@@ -34,7 +34,7 @@ const beginnerPythonSupportLessonIds = new Set([
 ]);
 
 export default function LessonDetailScreen(): ReactElement {
-  const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
+  const { lessonId, resume } = useLocalSearchParams<{ lessonId: string; resume?: string }>();
   const lessonIdValue = typeof lessonId === "string" ? lessonId : "";
   const opensBeginnerPythonSupport = beginnerPythonSupportLessonIds.has(lessonIdValue);
   const lesson = findLesson(contentPack, lessonId);
@@ -44,7 +44,7 @@ export default function LessonDetailScreen(): ReactElement {
   const [showConceptNotes, setShowConceptNotes] = useState(opensBeginnerPythonSupport);
   const [showCommonMistakes, setShowCommonMistakes] = useState(false);
   const [showFluencyReps, setShowFluencyReps] = useState(opensBeginnerPythonSupport);
-  const [currentStep, setCurrentStep] = useState<LessonWorkflowStep>("understand");
+  const [currentStep, setCurrentStep] = useState<LessonWorkflowStep>(resume === "lab" ? "apply" : "understand");
   const [visitedSteps, setVisitedSteps] = useState<LessonWorkflowStep[]>(["understand"]);
   const [practiceOutputs, setPracticeOutputs] = useState<Record<string, { output: string; running: boolean }>>({});
   const [practiceCodes, setPracticeCodes] = useState<Record<string, string>>({});
@@ -601,9 +601,9 @@ export default function LessonDetailScreen(): ReactElement {
             <Panel>
               <Row>
                 <Badge tone="blue">Checkpoint</Badge>
-                <Badge tone={quizDone ? "green" : "amber"}>{quizDone ? "passed" : `${quiz.passingScore}% target`}</Badge>
+                <Badge tone="blue">{quizDone && !latestQuizAttempt?.passed ? "Passed previously" : `${quiz.passingScore}% target`}</Badge>
                 {latestQuizAttempt ? <Badge tone={latestQuizAttempt.passed ? "green" : "rose"}>{latestQuizAttempt.score}% last</Badge> : null}
-                <Badge tone="blue">{answeredCount}/{quiz.questions.length} answered</Badge>
+                {!latestQuizAttempt ? <Badge tone="blue">{answeredCount}/{quiz.questions.length} answered</Badge> : null}
               </Row>
               <SectionTitle>After coding: {quiz.title}</SectionTitle>
               {prior && !latestQuizAttempt && !retrying ? (
@@ -617,7 +617,7 @@ export default function LessonDetailScreen(): ReactElement {
                       ? "Your latest attempt passed. You can still retry to strengthen recall before building."
                       : "Review the marked explanations, revisit Step 1, then submit another attempt."}
                   </BodyText>
-                  <ButtonShell onPress={beginRetry} variant="secondary">Start a fresh attempt</ButtonShell>
+                  {quizDone ? <ButtonShell onPress={beginRetry} variant="secondary">Start a fresh attempt</ButtonShell> : null}
                 </View>
               ) : null}
               {quiz.questions.map((question, questionIndex) => (
