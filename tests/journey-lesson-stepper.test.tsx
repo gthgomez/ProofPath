@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { getEditorDraft, saveEditorDraft } from "@/storage/draft-store";
 import { __setSandboxOutcome } from "./mocks/sandbox-runner";
 import {
   answerQuiz,
@@ -10,6 +11,7 @@ import {
   getQuizForLesson,
   getQuizSubmitButton,
   renderLessonScreen,
+  readStoredProgress,
   seedOnboardingComplete
 } from "./journey-helpers";
 
@@ -106,5 +108,47 @@ describe("lesson stepper journey", () => {
 
     expect(await screen.findByText("Fluency reps")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show 2 reps" })).toBeInTheDocument();
+  });
+
+  it("keeps an existing draft during practice and asks before replacing it", async () => {
+    const saved = "print('existing')";
+    const example = "print('practice')";
+    await saveEditorDraft(LESSON_ID, saved);
+    renderLessonScreen(LESSON_ID);
+    await continueForward();
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const input = await screen.findByLabelText("Practice code editor");
+    fireEvent.change(input, { target: { value: example } });
+    click("Run starter code");
+    await screen.findByText("Starter output");
+    expect(readStoredProgress()?.codeRunAttempts ?? []).toEqual([]);
+    click("Open this code in Code Lab");
+    expect(screen.getByRole("alert")).toHaveTextContent(/discard/);
+    click("Keep my draft");
+    expect(screen.getByLabelText("python code editor")).toHaveValue(saved);
+    expect(await getEditorDraft(LESSON_ID)).toEqual({ status: "draft", code: saved });
+    click("Experiment step");
+    click("Open this code in Code Lab");
+    click("Replace draft with practice");
+    expect(screen.getByLabelText("python code editor")).toHaveValue(example);
+    expect(await getEditorDraft(LESSON_ID)).toEqual({ status: "draft", code: example });
+    expect(readStoredProgress()?.codeRunAttempts ?? []).toEqual([]);
+  });
+
+  it("clears stale rep feedback on edits, including edits during a run", async () => {
+    renderLessonScreen(LESSON_ID);
+    await continueForward();
+    fireEvent.click(screen.getByRole("button", { name: "Show 2 reps" }));
+    const editor = screen.getByLabelText("Rep 1 code editor");
+    const run = () => fireEvent.click(screen.getByRole("button", { name: /Run rep 1 code/ }));
+    run();
+    expect(await screen.findByText("Rep output")).toBeInTheDocument();
+    fireEvent.change(editor, { target: { value: "print(1)" } });
+    expect(screen.queryByText("Rep output")).toBeNull();
+    await act(async () => {
+      run();
+      fireEvent.change(editor, { target: { value: "print(2)" } });
+    });
+    expect(screen.queryByText("Rep output")).toBeNull();
   });
 });

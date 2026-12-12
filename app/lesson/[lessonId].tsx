@@ -5,6 +5,7 @@ import { AccessibilityInfo, useWindowDimensions, Platform, StyleSheet, Text, Tex
 import { contentPack } from "@/content/seed";
 import { findLesson } from "@/domain/content";
 import { CodeLab } from "@/ui/code-lab";
+import type { PracticeAction } from "@/ui/code-lab.shared";
 import { ConceptCapsuleList } from "@/ui/concept-capsule";
 import { CodeWalkthrough } from "@/ui/code-walkthrough";
 import { GuidedEditList } from "@/ui/guided-edit-list";
@@ -15,9 +16,6 @@ import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
 import { colors, radius, spacing } from "@/ui/theme";
 import { preloadSandbox, runLessonSandbox } from "@/sandbox/runner";
-import { canRunNativePythonProof, runNativePythonFile } from "@/sandbox/native-python-proof-runner";
-import { validateSandboxSubmission } from "@/sandbox/policy";
-import { formatPolicyViolationFeedback } from "@/sandbox/feedback";
 import { deriveLessonWorkflow, type LessonWorkflowStep, STEPS } from "@/domain/lesson-workflow";
 import { firstScriptRepair, firstScriptTransfer } from "@/content/python/first-script-practice";
 import type { CodeRunAttempt } from "@/domain/types";
@@ -37,7 +35,13 @@ const beginnerPythonSupportLessonIds = new Set([
 export default function LessonDetailScreen(): ReactElement {
   const { lessonId, resume } = useLocalSearchParams<{ lessonId: string; resume?: string }>();
   const lessonIdValue = typeof lessonId === "string" ? lessonId : "";
-  const opensBeginnerPythonSupport = beginnerPythonSupportLessonIds.has(lessonIdValue);
+  const { progress } = useProgress();
+  // Never apply a pending practice copy, answer, or result to another lesson or restore.
+  return <Lesson key={lessonIdValue + ":" + (progress.restoreTransactionId ?? "")} lessonId={lessonIdValue} resume={resume} />;
+}
+
+function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): ReactElement {
+  const opensBeginnerPythonSupport = beginnerPythonSupportLessonIds.has(lessonId);
   const lesson = findLesson(contentPack, lessonId);
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const { isSaving, progress, recordCodeRun, submitQuiz } = useProgress();
@@ -49,9 +53,10 @@ export default function LessonDetailScreen(): ReactElement {
   const [visitedSteps, setVisitedSteps] = useState<LessonWorkflowStep[]>(["understand"]);
   const [practiceOutputs, setPracticeOutputs] = useState<Record<string, { output: string; running: boolean }>>({});
   const [practiceCodes, setPracticeCodes] = useState<Record<string, string>>({});
-  const [practiceHandoff, setPracticeHandoff] = useState<{ code: string; token: number } | null>(null);
+  const practiceAction = useRef<PracticeAction>(null);
+  const [copyState, setCopyState] = useState<"conflict" | "busy" | null>(null);
 
-  const pilot = lessonIdValue === "lesson-python-zero-first-script";
+  const pilot = lessonId === "lesson-python-zero-first-script";
   const [prediction, setPrediction] = useState<number | null>(null);
   const [labBusy, setLabBusy] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
@@ -79,6 +84,27 @@ export default function LessonDetailScreen(): ReactElement {
     return () => cancelAnimationFrame(frame);
   }, [currentStep, retrying]);
 
+  useEffect(() => {
+    if (currentStep !== "experiment") setCopyState(null);
+  }, [currentStep]);
+
+  const editPractice = (key: string, text: string) => {
+    practiceRequests.current[key] = (practiceRequests.current[key] ?? 0) + 1;
+    setPracticeOutputs(previous => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+    if (key === "main") setCopyState(null);
+    setPracticeCodes(previous => ({ ...previous, [key]: text }));
+  };
+
+  const openInLab = (replace: boolean) => {
+    const result = practiceAction.current?.open(practiceCodes.main ?? "", replace) ?? "busy";
+    if (result === "loaded") setCurrentStep("apply");
+    else setCopyState(result);
+  };
+
   const handleRunPractice = async (key: string, code: string) => {
     if (!lesson?.workshop.miniProject.runnerSpec) return;
     const runnerSpec = lesson.workshop.miniProject.runnerSpec;
@@ -93,31 +119,11 @@ export default function LessonDetailScreen(): ReactElement {
     };
     setPracticeOutputs((prev) => ({ ...prev, [key]: { output: "Executing code in sandbox...", running: true } }));
 
-    // Practice must use the platform-appropriate runner. The web runner cannot
-    // execute on Hermes/native (its dynamic imports fail closed), so native uses
-    // the same offline verifier family as the native Code Lab. Languages the
-    // offline runner cannot handle are directed to the Code Lab WebView instead
-    // of surfacing a misleading runtime error.
+    // Keep even WebView-only practice in Experiment. Only an explicit copy
+    // can move text into the graded editor.
     if (Platform.OS !== "web") {
-      const violations = validateSandboxSubmission(runnerSpec, code);
-      if (violations.length > 0) {
-        finish(violations.map((violation) => formatPolicyViolationFeedback(violation, runnerSpec.language)).join("\n\n"));
-        return;
-      }
-
-      if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)) {
-        const attempt = runNativePythonFile(`${lesson.id}-practice-${key}`, code);
-        finish(attempt.stdout + (attempt.stderr ? "\n" + attempt.stderr : ""));
-        return;
-      }
-
-      // Reuse the Code Lab's supported runtime instead of pretending the
-      // restricted offline runner can execute this language. The edited code
-      // is handed to the editor; nothing is graded until the learner runs
-      // checks there.
-      setPracticeHandoff({ code, token: Date.now() });
-      setCurrentStep("apply");
-      finish("This language runs in the Code Lab on this device. Your practice code is loaded there. Practice runs are not graded; use Run checks when you are ready.");
+      if (practiceAction.current?.runFile) practiceAction.current.runFile(code, finish);
+      else finish("The sandbox is starting. Try again in a moment.");
       return;
     }
 
@@ -152,7 +158,7 @@ export default function LessonDetailScreen(): ReactElement {
     if (lesson?.workshop.miniProject.runnerSpec.language) {
       preloadSandbox(lesson.workshop.miniProject.runnerSpec.language);
     }
-  }, [lessonIdValue, opensBeginnerPythonSupport, lesson?.workshop.miniProject.runnerSpec.language]);
+  }, [lessonId, opensBeginnerPythonSupport, lesson?.workshop.miniProject.runnerSpec.language]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -184,7 +190,7 @@ export default function LessonDetailScreen(): ReactElement {
     );
   }
 
-  if (needsOnboarding && lessonIdValue !== "lesson-python-zero-first-script" && lessonIdValue !== "lesson-python-zero-files-folders") {
+  if (needsOnboarding && lessonId !== "lesson-python-zero-first-script" && lessonId !== "lesson-python-zero-files-folders") {
     return <Redirect href="/onboarding" />;
   }
 
@@ -446,28 +452,31 @@ export default function LessonDetailScreen(): ReactElement {
           ) : null}
           <SectionTitle>Try the example</SectionTitle>
           <BodyText>Predict the result, edit one line and compare the output.</BodyText>
+          <MutedText>Ungraded practice. Running a file leaves your Code Lab draft untouched.</MutedText>
           <TextInput
             multiline autoCapitalize="none" autoCorrect={false}
             accessibilityLabel="Practice code editor"
             style={[styles.codeBlock, styles.practiceInput]}
             value={practiceCodes.main ?? ""}
-            onChangeText={(text) => {
-              practiceRequests.current.main = (practiceRequests.current.main ?? 0) + 1;
-              setPracticeOutputs(({ main, ...other }) => other);
-              setPracticeCodes(prev => ({ ...prev, main: text }));
-            }}
+            onChangeText={(text) => editPractice("main", text)}
           />
           <Row>
             <ButtonShell disabled={practiceOutputs.main?.running} onPress={() => handleRunPractice("main", practiceCodes.main ?? lesson.workshop.practice.starterCode)} variant="secondary">
               {practiceOutputs.main?.running ? "Running..." : "Run starter code"}
             </ButtonShell>
-            <ButtonShell variant="tertiary" onPress={() => {
-              setPracticeHandoff({ code: practiceCodes.main ?? lesson.workshop.practice.starterCode, token: Date.now() });
-              setCurrentStep("apply");
-            }}>
+            <ButtonShell variant="tertiary" disabled={labBusy} onPress={() => openInLab(false)}>
               Open this code in Code Lab
             </ButtonShell>
           </Row>
+          {copyState === "conflict" ? (
+            <SubPanel>
+              <BodyText accessibilityRole="alert">Your Code Lab has different code. Replacing the draft will discard those edits.</BodyText>
+              <ButtonShell onPress={() => setCurrentStep("apply")}>Keep my draft</ButtonShell>
+              <ButtonShell variant="secondary" disabled={labBusy} onPress={() => openInLab(true)}>Replace draft with practice</ButtonShell>
+            </SubPanel>
+          ) : copyState === "busy" ? (
+            <MutedText accessibilityRole="alert">Your draft is unavailable. Try again or open Code Lab to check your work.</MutedText>
+          ) : null}
           {practiceOutputs.main?.output ? (
             <View accessibilityLiveRegion="polite">
               <SectionTitle>Starter output</SectionTitle>
@@ -528,7 +537,8 @@ export default function LessonDetailScreen(): ReactElement {
                       autoCorrect={false}
                       style={[styles.codeBlock, styles.practiceInput]}
                       value={practiceCodes[repKey] ?? ""}
-                      onChangeText={(text) => setPracticeCodes((prev) => ({ ...prev, [repKey]: text }))}
+                      accessibilityLabel={`Rep ${repIndex + 1} code editor`}
+                      onChangeText={(text) => editPractice(repKey, text)}
                     />
                     
                     {/* Run example button */}
@@ -544,7 +554,7 @@ export default function LessonDetailScreen(): ReactElement {
                       {practiceOutputs[repKey]?.running ? "Running..." : `▶ Run rep ${repIndex + 1} code`}
                     </ButtonShell>
                     {practiceOutputs[repKey]?.output ? (
-                      <View>
+                      <View accessibilityLiveRegion="polite">
                         <SectionTitle>Rep output</SectionTitle>
                         <Text style={styles.codeBlock}>{practiceOutputs[repKey].output}</Text>
                       </View>
@@ -568,10 +578,9 @@ export default function LessonDetailScreen(): ReactElement {
       <View style={{ display: currentStep === "apply" ? "flex" : "none", flexDirection: split ? "row" : "column", gap: spacing.md }}>
         <Panel style={split ? { flex: 1, minWidth: 0 } : undefined}>
           <CodeLab
-            key={lesson.id + (progress.restoreTransactionId ?? "")}
             afterStatus={!split ? transfer : null}
             attemptHistory={lessonCodeRunHistory}
-            handoff={practiceHandoff}
+            practiceAction={practiceAction}
             footerAction={pendingCheck ? checkAction : undefined}
             onBusyChange={setLabBusy}
             historicalAchievement={(progress.durableLessonMiniProjectIds ?? []).includes(lesson.id)}
@@ -771,7 +780,7 @@ function PracticeLab({ id }: { id: "repair" | "transfer" }): ReactElement {
   return (
     <View style={{ gap: spacing.sm }}>
       <SectionTitle>{id === "repair" ? "Fix a broken message" : "Write your own two-line sign"}</SectionTitle>
-      <MutedText>Practice only · Your draft stays on this device.</MutedText>
+      <MutedText>Ungraded practice · Your draft stays on this device.</MutedText>
       <CodeLab
         lessonId={`lesson-python-zero-first-script-${id}`}
         practiceLabel={id === "repair" ? "Repair code editor" : "Transfer code editor"}

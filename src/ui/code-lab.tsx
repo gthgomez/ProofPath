@@ -36,7 +36,7 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], practiceAction, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   // A fresh run can put the result below the fold on a short screen.
   // Hydration and edits must never force a scroll back to a historical result.
   const statusRef = useRef<View>(null);
@@ -48,7 +48,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     status?.scrollIntoView?.({ block: "nearest" });
   }, [latestRun?.id]);
   const [code, setCode] = useState(runnerSpec.starterCode);
-  const lastHandoffToken = useRef<number | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [activeRunMode, setActiveRunMode] = useState<CodeRunMode>("run_checks");
   const [activePhaseIndex, setActivePhaseIndex] = useState(0);
@@ -66,6 +66,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   useEffect(() => {
     let cancelled = false;
     editedRef.current = false;
+    setHydrated(false);
     setRunError(null);
     setCopyStatus(null);
 
@@ -76,6 +77,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
         if (cancelled || editedRef.current) {
           return;
         }
+        setHydrated(true);
         if (state.status === "draft") {
           setCode(state.code);
         } else if (state.status === "reset") {
@@ -97,19 +99,6 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       runGenerationRef.current += 1;
     };
   }, [runnerSpec.starterCode, lessonId]);
-
-  useEffect(() => {
-    if (!handoff || handoff.token === lastHandoffToken.current) {
-      return;
-    }
-    lastHandoffToken.current = handoff.token;
-    invalidateRun();
-    editedRef.current = true;
-    setCode(handoff.code);
-    setRunError(null);
-    setDraftStatus("Practice code loaded. Practice runs are not graded; use Run checks here when you are ready to verify.");
-    void saveEditorDraft(lessonId, handoff.code);
-  }, [handoff, lessonId]);
 
   const invalidateRun = (): void => {
     runGenerationRef.current += 1;
@@ -167,6 +156,18 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       }
     }
   };
+
+  useImperativeHandle(practiceAction, () => ({
+    open(source, replace) {
+      if (isSaving || isRunning || (!hydrated && !editedRef.current)) return "busy";
+      if (source === code) return "loaded";
+      if (!replace && code !== runnerSpec.starterCode) return "conflict";
+      invalidateRun();
+      setCode(source);
+      persistDraft(source);
+      return "loaded";
+    }
+  }));
 
   useImperativeHandle(footerAction, () => ({
     runChecks() {
@@ -328,7 +329,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
           {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
           {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-          {verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+          {!practiceLabel && verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
         </Row>
         <MutedText>
           {isRunning
@@ -486,15 +487,15 @@ export function CodeRunResult({
           >
             {practiceLabel ? "Copy practice stderr" : "Copy stderr"}
           </ButtonShell>
-          <ButtonShell
+          {!practiceLabel ? <ButtonShell
             accessibilityHint="Copies a short check summary for evidence review."
             onPress={onCopyProofSummary}
             size="compact"
             tone="green"
             variant="secondary"
           >
-            {practiceLabel ? "Copy practice check summary" : "Copy check summary"}
-          </ButtonShell>
+            Copy check summary
+          </ButtonShell> : null}
         </Row>
       ) : null}
       {copyStatus ? <MutedText>{copyStatus}</MutedText> : null}
