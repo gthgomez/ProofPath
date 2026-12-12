@@ -22,7 +22,7 @@ The learning and interface authors used separate worktrees and reviewed each oth
 
 ## Choices and limits
 
-The first lesson alternates an example, prediction, error diagnosis and independent application. The [IES practice guide](https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20072004.pdf) supports spacing and interleaving examples with problem solving. [Dunlosky and colleagues](https://doi.org/10.1177/1529100612453266) rate practice testing and distributed practice highly. Neither source validates this product's exact intervals, score or transfer tasks.
+The sample lesson alternates an example, prediction, error diagnosis and independent application. The [IES practice guide](https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20072004.pdf) supports spacing and interleaving examples with problem solving. [Dunlosky and colleagues](https://doi.org/10.1177/1529100612453266) rate practice testing and distributed practice highly. Neither source validates this product's exact intervals, score or transfer tasks.
 
 Use the first five consenting beginners for formative usability. Seek four unaided completions and no confusion about imported evidence. For learning, compare unseen tasks in a counterbalanced study and repeat after seven days. Predeclare a meaningful effect and size the study accordingly. Record errors, help, corrections, explanations and attrition without collecting private code. No participant outcomes were measured here.
 

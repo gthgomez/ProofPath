@@ -125,6 +125,20 @@ async function checkNavigation(browser) {
     const checks = page.getByRole("button", { name: /^Run checks/ });
     await boxInView(checks, 390, 844);
     if (!(await checks.isEnabled())) throw new Error("Run checks is inaccessible");
+    for (const [width, height] of [[844, 390], [683, 384]]) {
+      await page.setViewportSize({ width, height });
+      // Wait for the responsive layout, without focusing or scrolling the editor.
+      await page.waitForFunction(() => {
+        const field = document.querySelector('textarea[aria-label="python code editor"]');
+        const footer = document.querySelector('[aria-label="Persistent lesson action"]');
+        if (!field || !footer) return false;
+        const { paddingTop, lineHeight } = getComputedStyle(field);
+        const top = field.getBoundingClientRect().top;
+        return top >= 0 && top + parseFloat(paddingTop) + 2 * parseFloat(lineHeight) <= footer.getBoundingClientRect().top;
+      }, undefined, { timeout: 5000 });
+      await boxInView(checks, width, height);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     for (const value of ["pri", "zxyq"]) {
       for (const key of ["Tab", "Shift+Tab", "Escape"]) {
         await editor.fill("");
