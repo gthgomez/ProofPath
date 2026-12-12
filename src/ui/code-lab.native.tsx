@@ -438,10 +438,16 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
         finish(violations.map(v => formatPolicyViolationFeedback(v, runnerSpec.language)).join("\n\n"));
         return;
       }
-      if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)) {
+      // Practice edits can outgrow a beginner lesson's restricted interpreter.
+      // Keep the instant path for supported examples and let full Python
+      // handle unfamiliar expressions and report real interpreter errors.
+      if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)
+        && canRunNativePythonProof({ ...runnerSpec, starterCode: source })) {
         const attempt = runNativePythonFile(`${lessonId}-practice`, source);
-        finish([attempt.stdout, attempt.stderr].filter(Boolean).join("\n"));
-        return;
+        if (attempt.passed) {
+          finish(attempt.stdout);
+          return;
+        }
       }
       if (isSaving || isRunning || activeRequestRef.current || !isBridgeReady || !webViewRef.current) {
         finish("The sandbox is busy or starting. Try again in a moment.");

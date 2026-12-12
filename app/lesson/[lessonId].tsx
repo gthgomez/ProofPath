@@ -54,6 +54,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   const [practiceOutputs, setPracticeOutputs] = useState<Record<string, { output: string; running: boolean }>>({});
   const [practiceCodes, setPracticeCodes] = useState<Record<string, string>>({});
   const practiceAction = useRef<PracticeAction>(null);
+  const copyChoices = useRef<View>(null);
   const [copyState, setCopyState] = useState<"conflict" | "busy" | null>(null);
 
   const pilot = lessonId === "lesson-python-zero-first-script";
@@ -87,6 +88,12 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   useEffect(() => {
     if (currentStep !== "experiment") setCopyState(null);
   }, [currentStep]);
+
+  useEffect(() => {
+    if (copyState !== "conflict" || Platform.OS !== "web") return;
+    const panel = copyChoices.current as unknown as HTMLElement | null;
+    panel?.scrollIntoView?.({ block: "nearest" });
+  }, [copyState]);
 
   const editPractice = (key: string, text: string) => {
     practiceRequests.current[key] = (practiceRequests.current[key] ?? 0) + 1;
@@ -338,7 +345,9 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
       resetKey={`${lesson.id}-${currentStep}-${reviewing}`}
       stickyAction={(
         <StickyActionBar accessibilityLabel="Persistent lesson action">
-          {pendingCheck ? (
+          {currentStep === "experiment" && copyState === "conflict" ? (
+            <ButtonShell variant="secondary" onPress={() => setCopyState(null)}>Return to practice</ButtonShell>
+          ) : pendingCheck ? (
             <ButtonShell disabled={labBusy || isSaving} onPress={() => checkAction.current?.runChecks()}>
               {labBusy ? "Running…" : "Run checks"}
             </ButtonShell>
@@ -460,20 +469,22 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
             value={practiceCodes.main ?? ""}
             onChangeText={(text) => editPractice("main", text)}
           />
-          <Row>
+          {copyState !== "conflict" ? <Row>
             <ButtonShell disabled={practiceOutputs.main?.running} onPress={() => handleRunPractice("main", practiceCodes.main ?? lesson.workshop.practice.starterCode)} variant="secondary">
               {practiceOutputs.main?.running ? "Running..." : "Run starter code"}
             </ButtonShell>
             <ButtonShell variant="tertiary" disabled={labBusy} onPress={() => openInLab(false)}>
               Open this code in Code Lab
             </ButtonShell>
-          </Row>
+          </Row> : null}
           {copyState === "conflict" ? (
-            <SubPanel>
-              <BodyText accessibilityRole="alert">Your Code Lab has different code. Replacing the draft will discard those edits.</BodyText>
-              <ButtonShell onPress={() => setCurrentStep("apply")}>Keep my draft</ButtonShell>
-              <ButtonShell variant="secondary" disabled={labBusy} onPress={() => openInLab(true)}>Replace draft with practice</ButtonShell>
-            </SubPanel>
+            <View ref={copyChoices}>
+              <SubPanel>
+                <BodyText accessibilityRole="alert">Replacing your Code Lab draft will discard existing edits.</BodyText>
+                <ButtonShell onPress={() => setCurrentStep("apply")}>Keep my draft</ButtonShell>
+                <ButtonShell variant="secondary" disabled={labBusy} onPress={() => openInLab(true)}>Replace draft with practice</ButtonShell>
+              </SubPanel>
+            </View>
           ) : copyState === "busy" ? (
             <MutedText accessibilityRole="alert">Your draft is unavailable. Try again or open Code Lab to check your work.</MutedText>
           ) : null}

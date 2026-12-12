@@ -112,3 +112,23 @@ it("round-trips actual graded and ungraded JS through the generated bridge scrip
   expect(await getEditorDraft(lessonId)).toEqual({ status: "draft", code: draft });
   bridge.injectJavaScript.mockReset();
 });
+
+it("uses full Python when an ungraded edit exceeds the beginner interpreter", async () => {
+  const lab = createRef<PracticeAction>();
+  const graded = vi.fn();
+  const finish = vi.fn();
+  render(<CodeLab lessonId="lesson-native-python-probe" isSaving={false} onRunPassed={graded} practiceAction={lab}
+    runnerSpec={{
+      language: "python", instructions: "Print one word.", starterCode: "print('hello')",
+      timeoutMs: 1000, allowNetwork: false, expectedOutput: ["hello"], visibleTests: [], hiddenTests: []
+    }} />);
+  await act(async () => bridge.deliver({ type: "sandbox-ready", assets: {} }));
+  bridge.injectJavaScript.mockClear();
+  act(() => lab.current!.runFile!("print('quick')", finish));
+  expect(finish).toHaveBeenCalledExactlyOnceWith("quick");
+  expect(bridge.injectJavaScript).not.toHaveBeenCalled();
+  act(() => lab.current!.runFile!("for word in ['quick']:\n    print(word)", finish));
+  expect(bridge.injectJavaScript).toHaveBeenCalledWith(expect.stringContaining("ProofPathSandbox.run"));
+  expect(finish).toHaveBeenCalledTimes(1);
+  expect(graded).not.toHaveBeenCalled();
+});
