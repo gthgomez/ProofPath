@@ -36,7 +36,15 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
   const missionIds = new Set(content.projectMissions.map((mission) => mission.id));
   const evidence = relevantEvidence(content, progress);
   const passingEvidence = evidence.filter((item) => item.testStatus === "passing" && Boolean(item.verifierOutput));
-  const reviewEvents = getRelevantReviewEvents(content, progress);
+  const start = Date.parse(weekStartFor(now));
+  const thisWeek = (timestamp: string) => Date.parse(timestamp) >= start && Date.parse(timestamp) <= Date.parse(now);
+  const reviewEvents = getRelevantReviewEvents(content, progress)
+    .filter(event => !event.importedAt && thisWeek(event.reviewedAt));
+  const assisted = reviewEvents.filter(event => event.assisted).length;
+  const weeklyAttempts = progress.quizAttempts.filter(attempt =>
+    quizIds.has(attempt.quizId) && !attempt.importedAt && thisWeek(attempt.attemptedAt)).length;
+  const weeklyChecks = progress.codeRunAttempts.filter(attempt =>
+    lessonIds.has(attempt.lessonId) && !attempt.importedAt && attempt.runMode === "run_checks" && thisWeek(attempt.createdAt)).length;
   const readiness = calculateReadinessScore(content, progress, now);
   const lessonsCompleted = countKnown(progress.completedLessonIds, lessonIds);
   const quizzesCompleted = countKnown(progress.completedQuizIds, quizIds);
@@ -48,7 +56,10 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
   const completedMissionTitles = completedMissions.map((mission) => mission.title);
   const portfolioBullets = completedMissions.slice(0, 4).map((mission) => {
     const missionEvidence = passingEvidence.find((item) => item.linkedProjectMissionId === mission.id);
-    const proof = missionEvidence?.repoUrl ? `repo ${missionEvidence.repoUrl}` : "check-backed evidence";
+    const origin = missionEvidence?.importedAt ? "imported history"
+      : missionEvidence?.trust === "auto_verified_code_lab" ? "local check"
+        : missionEvidence?.trust === "reproduction_package_supplied" ? "supplied reproduction details" : "self-report";
+    const proof = missionEvidence?.repoUrl ? `${origin} at ${missionEvidence.repoUrl}` : origin;
     return `Built ${mission.title}; showed ${mission.skillIds.length} skills with ${proof}.`;
   });
   const projectGaps = content.projectMissions
@@ -56,19 +67,19 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
     .slice(0, 3)
     .map((mission) => `${mission.title}: ${mission.acceptanceCriteria[0]}`);
   const portfolioSummary = completedMissionTitles.length > 0
-    ? `Portfolio evidence this week centers on ${completedMissionTitles.join(", ")}.`
+    ? `Cumulative portfolio evidence covers ${completedMissionTitles.join(", ")}.`
     : "No completed project mission is portfolio-ready yet.";
 
   if (lessonsCompleted > 0) {
-    wins.push(`${lessonsCompleted} lessons completed for this career path.`);
+    wins.push(`${lessonsCompleted} lessons completed so far on this path.`);
   }
 
   if (passingEvidence.length > 0) {
-    wins.push(`${passingEvidence.length} passing evidence items recorded.`);
+    wins.push(`${passingEvidence.length} passing evidence items recorded to date.`);
   }
 
   if (reviewEvents.length > 0) {
-    wins.push(`${reviewEvents.length} recall reviews logged.`);
+    wins.push(`${reviewEvents.length} recall reviews logged this week (UTC).`);
   }
 
   if (missionsCompleted === 0) {
@@ -86,7 +97,7 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
   }
 
   if (reviewEvents.length === 0) {
-    risks.push("No recall review has been logged yet.");
+    risks.push("No local recall review logged this week.");
     const nextLesson = getLessonsForRole(content, progress.profile.roleTargetId)
       .find((lesson) => progress.completedLessonIds.includes(lesson.id));
     nextActions.push(nextLesson ? `Review completed lesson: ${nextLesson.title}.` : "Complete one lesson to unlock recall review.");
@@ -108,7 +119,7 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
     evidenceCount: evidence.length,
     passingEvidenceCount: passingEvidence.length,
     reviewEventsCount: reviewEvents.length,
-    summary: `${readiness.score}% ready with ${passingEvidence.length} passing evidence item${passingEvidence.length === 1 ? "" : "s"}.`,
+    summary: `This week on this device (UTC) · Checks ${weeklyChecks} · Checkpoint attempts ${weeklyAttempts} · Reviews with hints ${assisted} · Without recorded hints ${reviewEvents.length - assisted}. All time · ${readiness.score}% practice score and ${passingEvidence.length} passing evidence item${passingEvidence.length === 1 ? "" : "s"}.`,
     wins: wins.length > 0 ? wins : ["Started the week with a clear career path."],
     risks,
     nextActions: nextActions.slice(0, 3),
@@ -125,7 +136,7 @@ export function createWeeklyReportSnapshot(content: ContentPack, progress: UserP
       `## Summary`,
       snapshot.portfolioSummary ?? snapshot.summary,
       "",
-      "## Verified Project Bullets",
+      "## Project history and evidence sources",
       ...(portfolioBullets.length > 0 ? portfolioBullets.map((bullet) => `- ${bullet}`) : ["- No portfolio-ready project bullets yet."]),
       "",
       "## Current Gaps",

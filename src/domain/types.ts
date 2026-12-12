@@ -417,6 +417,7 @@ export interface ReviewItem {
 }
 
 export interface ReviewEvent {
+  importedAt?: string;
   id: string;
   targetType: ReviewTargetType;
   targetId: string;
@@ -429,6 +430,7 @@ export interface ReviewEvent {
 }
 
 export interface WeeklyReportSnapshot {
+  importedAt?: string;
   id: string;
   weekStart: string;
   generatedAt: string;

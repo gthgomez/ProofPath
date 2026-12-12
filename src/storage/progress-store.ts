@@ -128,6 +128,7 @@ interface ReviewItemRow {
 }
 
 interface ReviewEventRow {
+  imported_at: string | null;
   id: string;
   target_type: ReviewTargetType;
   target_id: string;
@@ -140,6 +141,7 @@ interface ReviewEventRow {
 }
 
 interface WeeklyReportRow {
+  imported_at: string | null;
   id: string;
   week_start: string;
   generated_at: string;
@@ -1137,8 +1139,8 @@ async function saveReviewEvents(db: SQLiteDatabase, reviewEvents: ReviewEvent[])
   for (const [index, event] of reviewEvents.entries()) {
     await db.runAsync(
       `INSERT INTO review_events (
-        id, target_type, target_id, rating, reviewed_at, next_due_at, interval_days, assisted, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, target_type, target_id, rating, reviewed_at, next_due_at, interval_days, assisted, sort_order, imported_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       event.id,
       event.targetType,
       event.targetId,
@@ -1147,7 +1149,8 @@ async function saveReviewEvents(db: SQLiteDatabase, reviewEvents: ReviewEvent[])
       event.nextDueAt,
       event.intervalDays,
       event.assisted ? 1 : null,
-      index
+      index,
+      event.importedAt ?? null
     );
   }
 }
@@ -1157,8 +1160,8 @@ async function saveWeeklyReports(db: SQLiteDatabase, weeklyReports: WeeklyReport
     await db.runAsync(
       `INSERT INTO weekly_reports (
         id, week_start, generated_at, role_target_id, readiness_score, lessons_completed, quizzes_completed,
-        missions_completed, evidence_count, passing_evidence_count, review_events_count, portfolio_summary, portfolio_markdown, summary, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        missions_completed, evidence_count, passing_evidence_count, review_events_count, portfolio_summary, portfolio_markdown, summary, sort_order, imported_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       report.id,
       report.weekStart,
       report.generatedAt,
@@ -1173,7 +1176,8 @@ async function saveWeeklyReports(db: SQLiteDatabase, weeklyReports: WeeklyReport
       report.portfolioSummary ?? null,
       report.portfolioMarkdown ?? null,
       report.summary,
-      index
+      index,
+      report.importedAt ?? null
     );
 
     await saveWeeklyReportList(db, "weekly_report_wins", report.id, report.wins);
@@ -1321,12 +1325,12 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
      FROM review_items ORDER BY sort_order ASC`
   );
   const reviewEventRows = await db.getAllAsync<ReviewEventRow>(
-    `SELECT id, target_type, target_id, rating, reviewed_at, next_due_at, interval_days, assisted
+    `SELECT id, target_type, target_id, rating, reviewed_at, next_due_at, interval_days, assisted, imported_at
      FROM review_events ORDER BY sort_order ASC`
   );
   const weeklyReportRows = await db.getAllAsync<WeeklyReportRow>(
     `SELECT id, week_start, generated_at, role_target_id, readiness_score, lessons_completed, quizzes_completed,
-      missions_completed, evidence_count, passing_evidence_count, review_events_count, portfolio_summary, portfolio_markdown, summary
+      missions_completed, evidence_count, passing_evidence_count, review_events_count, portfolio_summary, portfolio_markdown, summary, imported_at
      FROM weekly_reports ORDER BY sort_order ASC`
   );
   const winRows = groupValuesByReport(await db.getAllAsync<WeeklyReportListRow>(
@@ -1434,6 +1438,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       lapses: row.lapses
     })),
     reviewEvents: reviewEventRows.map((row) => ({
+      ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       targetType: row.target_type,
       targetId: row.target_id,
@@ -1446,6 +1451,7 @@ async function loadNormalizedProgress(db: SQLiteDatabase): Promise<UserProgress 
       ...(row.assisted ? { assisted: true } : {})
     })),
     weeklyReports: weeklyReportRows.map((row) => ({
+      ...(row.imported_at ? { importedAt: row.imported_at } : {}),
       id: row.id,
       weekStart: row.week_start,
       generatedAt: row.generated_at,
@@ -1487,7 +1493,7 @@ export async function prepareProgressDbSchema(db: SQLiteDatabase): Promise<void>
 export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<void> {
   // Add nullable columns after the legacy database copy. Its strict schema
   // comparison must still recognize the old table layouts on a fresh install.
-  for (const table of ["progress_metadata", "quiz_attempts", "code_run_attempts", "evidence_items"]) {
+  for (const table of ["progress_metadata", "quiz_attempts", "code_run_attempts", "evidence_items", "review_events", "weekly_reports"]) {
     const column = table === "progress_metadata" ? "restore_transaction_id" : "imported_at";
     const columns = await db.getAllAsync<TableInfoRow>(`PRAGMA table_info(${table})`);
     if (table === "quiz_attempts" && !columns.some(entry => entry.name === "question_ids_json")) {
@@ -1524,7 +1530,9 @@ export async function finalizeProgressMigration(db: SQLiteDatabase): Promise<voi
           for (const [table, rows] of [
             ["quiz_attempts", mirror.quizAttempts],
             ["code_run_attempts", mirror.codeRunAttempts],
-            ["evidence_items", mirror.evidenceItems]
+            ["evidence_items", mirror.evidenceItems],
+            ["review_events", mirror.reviewEvents],
+            ["weekly_reports", mirror.weeklyReports]
           ] as const) {
             for (const row of rows) {
               if (row.importedAt) {

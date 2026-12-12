@@ -159,6 +159,8 @@ export function sanitizeImportedProgress(progress: UserProgress, now: string): U
     // A restore identity belongs to the device that performed the restore. An
     // imported file must not be able to claim it.
     restoreTransactionId: undefined,
+    reviewEvents: (progress.reviewEvents ?? []).map(event => ({ ...event, importedAt: now })),
+    weeklyReports: (progress.weeklyReports ?? []).map(report => ({ ...report, importedAt: now })),
     codeRunAttempts,
     quizAttempts,
     evidenceItems

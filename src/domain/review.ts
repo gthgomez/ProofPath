@@ -68,7 +68,13 @@ function intervalForReview(rating: ReviewRating, repetitions: number): number {
   return baseInterval;
 }
 
-export function advanceReviewItem(item: ReviewItem, rating: ReviewRating, now = new Date().toISOString()): ReviewItem {
+export function advanceReviewItem(item: ReviewItem, rating: ReviewRating, now = new Date().toISOString(), assisted = false): ReviewItem {
+  // Preserve the rating as activity, but a successful assisted response isn't
+  // another independent repetition. Retry tomorrow instead of expanding spacing.
+  if (assisted && rating !== "again") {
+    return { ...item, dueAt: addDaysIso(now, 1), lastReviewedAt: now, intervalDays: 1 };
+  }
+
   const quality = qualityForRating(rating);
   const nextEaseFactor = Math.max(
     1.3,

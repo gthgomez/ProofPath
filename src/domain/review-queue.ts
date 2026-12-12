@@ -65,15 +65,38 @@ function lessonRecallForItem(content: ContentPack, item: ReviewItem): Pick<Revie
   };
 }
 
-function recallPromptForItem(content: ContentPack, item: ReviewItem): Pick<ReviewCard, "recallPrompt" | "answerHint"> {
+function recallPromptForItem(content: ContentPack, item: ReviewItem, reviews: number): Pick<ReviewCard, "recallPrompt" | "answerHint"> {
   if (item.targetType === "mission") {
-    return { recallPrompt: "Name the mission output, check command, and remaining gap without opening the mission first." };
+    const mission = findMission(content, item.targetId);
+    const challenge = mission?.phases.find(phase => phase.id.endsWith("-verify"))?.tasks[0];
+    return {
+      recallPrompt: challenge
+        ? `Explain how you would check this repair without opening the project. ${challenge}`
+        : "Name the mission output, check command, and remaining gap without opening the mission first.",
+      answerHint: mission?.verificationCommands.join(" · ")
+    };
   }
 
   if (item.targetType === "quiz") {
-    return { recallPrompt: "Explain why the correct answer is correct before checking the prompt again." };
+    const quiz = content.quizzes.find(candidate => candidate.id === item.targetId);
+    if (quiz?.questions.length) {
+      const question = quiz.questions[(reviews + 1) % quiz.questions.length];
+      return {
+        recallPrompt: `${question.prompt.replace(/`{3}\w*\n?/g, "").trim()}\n${question.choices.join("  /  ")}\nExplain why one alternative fails.`,
+        answerHint: `${question.choices[question.correctChoiceIndex]} · ${question.explanation}`
+      };
+    }
   }
 
+  if (item.targetId === "lesson-python-zero-first-script" && item.lapses === 0) {
+    const variants = [
+      ["Write a line that prints Wait! without the quotes. Which characters are part of the message?", 'print("Wait!") keeps the exclamation mark inside the quotes.'],
+      ["Print two lines, east and west. Which instruction runs first?", 'print("east") followed by print("west") on the next line.'],
+      ['Repair print("dock) and predict the exact output.', 'Close the quote before the parenthesis. The output is dock.']
+    ];
+    const [recallPrompt, answerHint] = variants[Math.max(item.repetitions, reviews) % variants.length];
+    return { recallPrompt, answerHint };
+  }
   return lessonRecallForItem(content, item);
 }
 
@@ -117,12 +140,22 @@ export function getReviewCards(content: ContentPack, progress: UserProgress, now
     .filter((item) => contentTargets.has(`${item.targetType}:${item.targetId}`))
     .filter((item) => isReviewTargetCompleted(progress, item))
     .map((item) => {
-      const recall = recallPromptForItem(content, item);
+      const reviews = progress.reviewEvents.filter(event =>
+        event.targetId === item.targetId && event.targetType === item.targetType);
+      // A lapse is permanent history. Once the repair is recalled unaided,
+      // resume varying the prompt without discarding the learner's history.
+      const recovered = item.repetitions > 0 && reviews[0] && !reviews[0].assisted && reviews[0].rating !== "again";
+      const promptItem = recovered && item.lapses
+        ? { ...item, lapses: 0, repetitions: item.repetitions + 1 }
+        : item;
+      const recall = recallPromptForItem(content, promptItem, reviews.length);
 
       return {
         item,
         title: titleForItem(content, item),
-        subtitle: subtitleForItem(item),
+        subtitle: reviews[0]?.assisted
+          ? `${subtitleForItem(item)} · Hint used last time. Try unaided.`
+          : subtitleForItem(item),
         recallPrompt: recall.recallPrompt,
         answerHint: recall.answerHint,
         repairPrompt: repairPromptForItem(content, item),

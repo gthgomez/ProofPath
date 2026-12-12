@@ -925,8 +925,10 @@ export function recordReview(progress: UserProgress, targetType: ReviewTargetTyp
   const key = reviewKey(targetType, targetId);
   const existingItem = progress.reviewItems.find((item) => reviewKey(item.targetType, item.targetId) === key)
     ?? createReviewItem(targetType, targetId, now);
-  const advancedItem = advanceReviewItem(existingItem, rating, now);
+  const advancedItem = advanceReviewItem(existingItem, rating, now, options.assisted);
+
   const reviewEvent = recordReviewEvent(advancedItem, rating, now, options.assisted ?? false);
+  if (progress.reviewEvents.some(event => event.id === reviewEvent.id)) return progress;
 
   return withTimestamp({
     ...progress,
