@@ -94,11 +94,11 @@ export default function EvidenceLogScreen(): ReactElement {
       const lessonObj = findLesson(contentPack, lessonId);
       if (lessonObj) {
         const attempt = progress.codeRunAttempts.find(
-          (att) => att.lessonId === lessonId && att.runMode === "run_checks" && att.passed
+          (att) => !att.importedAt && att.lessonId === lessonId && att.runMode === "run_checks" && att.passed
         );
         if (attempt) {
           setTitle(`${lessonObj.title} proof`);
-          setBody(`Automatically verified Code Lab proof for ${lessonObj.title}.`);
+          setBody(`Automatically verified run on this device for ${lessonObj.title}. My explanation of the fix follows.`);
           setVerifierOutput(attempt.stdout + (attempt.stderr ? "\n" + attempt.stderr : ""));
           setTestStatus("passing");
           setLinkedLessonId(lessonId);
@@ -522,6 +522,7 @@ export default function EvidenceLogScreen(): ReactElement {
         <Panel key={item.id}>
           <Row>
             <Badge tone="green">{item.type}</Badge>
+            {item.importedAt ? <Badge tone="amber">Imported history</Badge> : null}
             <Badge tone={trustTone(item.trust ?? "manual_note")}>
               {evidenceTrustLabel(item.trust ?? "manual_note")}
             </Badge>

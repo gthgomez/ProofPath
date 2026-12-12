@@ -174,6 +174,7 @@ export default function LessonDetailScreen(): ReactElement {
   const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id);
   const latestPassingCheckRun = progress.codeRunAttempts.find((attempt) => (
     attempt.lessonId === lesson.id
+    && !attempt.importedAt
     && attempt.runMode === "run_checks"
     && attempt.passed
   ));
@@ -183,7 +184,7 @@ export default function LessonDetailScreen(): ReactElement {
     item.linkedLessonId === lesson.id && !item.id.startsWith("evidence-proof-")
   ));
   const autoProofRecorded = progress.evidenceItems.some((item) => (
-    item.linkedLessonId === lesson.id && item.id.startsWith("evidence-proof-")
+    !item.importedAt && item.linkedLessonId === lesson.id && item.id.startsWith("evidence-proof-")
   ));
   const allQuestionsAnswered = quiz ? quiz.questions.every((_, index) => selectedChoiceIndexes[index] !== undefined) : false;
   const answeredCount = quiz ? quiz.questions.filter((_, index) => selectedChoiceIndexes[index] !== undefined).length : 0;
@@ -634,7 +635,7 @@ export default function LessonDetailScreen(): ReactElement {
         <Panel>
           <Row>
             <Badge tone="blue">Step 3</Badge>
-            <Badge tone={miniProjectDone ? "green" : "amber"}>{miniProjectDone ? "check passed" : "code lab"}</Badge>
+            <Badge tone="blue">code lab</Badge>
             <Badge tone="teal">offline check</Badge>
           </Row>
           {lesson.depth ? (
@@ -662,6 +663,7 @@ export default function LessonDetailScreen(): ReactElement {
             </>
           )}
           <CodeLab
+            key={lesson.id + (progress.restoreTransactionId ?? "")}
             attemptHistory={lessonCodeRunHistory}
             handoff={practiceHandoff}
             historicalAchievement={(progress.durableLessonMiniProjectIds ?? []).includes(lesson.id)}
