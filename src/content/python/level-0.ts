@@ -190,7 +190,12 @@ export const level0Lessons: Lesson[] = [
     tools: ["Python CLI", "Script"],
     synopsis: "You are running your first script file.",
     prerequisites: ["Terminal literacy from previous lesson.", "Be familiar with file editing tools."],
-    testingFocus: "You will test that the output contains 'first run'.",
+    testingFocus: "Check for one line containing exactly 'first run'.",
+    commonMistakes: ["Leaving the string open", "Printing the quote marks too"],
+    customRepairs: {
+      "Leaving the string open": "Close the text with the same quote before the right parenthesis.",
+      "Printing the quote marks too": "Use one pair of delimiters around the message without typing extra quotes inside."
+    },
     objective: "Print one line of text without displaying the surrounding quotes.",
     whyItMatters: "Every python project runs scripts to perform work.",
     coreConcept: "Running python with a script path executes print functions to produce output.",
@@ -198,7 +203,7 @@ export const level0Lessons: Lesson[] = [
     guidedExercise: "Fill in the missing text between the quotes so the print statement outputs 'first run'.",
     missionConnection: "Enables executing files from the command line.",
     reflectionPrompt: "What does the print function output to?",
-    practiceStarter: 'print("lake")',
+    practiceStarter: '# Predict the exact letters that appear.\nprint("lake")',
     practiceExpected: "lake",
     practiceCheck: "The terminal should show lake. The quote marks surround the text in the program only.",
     miniTitle: "Run first script",
