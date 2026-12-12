@@ -247,7 +247,7 @@ const nameErrorLesson = proofLesson({
   requiredCodeIncludes: ["study_topic"],
   requiredOutputIncludes: ["python"],
   runnerLanguage: "python",
-  runnerStarterCode: "# Fix the NameError: move the assignment above the print.\nstudy_topic = \"python\"  # Move this line above the print.\nprint(study_topic)",
+  runnerStarterCode: "# Fix the NameError by moving the assignment.\nprint(study_topic)\nstudy_topic = \"python\"",
   runnerTestCode: [
     "assert study_topic == 'python', 'study_topic should be python'",
     "print('nameerror passed')"
@@ -574,7 +574,7 @@ const valueErrorLesson = proofLesson({
   requiredCodeIncludes: ["try", "except", "ValueError"],
   requiredOutputIncludes: ["30", "invalid"],
   runnerLanguage: "python",
-  runnerStarterCode: "def safe_parse(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return f\"invalid minutes: {raw}\"\n\nprint(safe_parse(\"30\"))\nprint(safe_parse(\"oops\"))",
+  runnerStarterCode: "def safe_parse(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        # Include the original invalid value in a helpful message.\n        return \"invalid\"\n\nprint(safe_parse(\"30\"))\nprint(safe_parse(\"oops\"))",
   runnerTestCode: [
     "assert safe_parse('30') == 30, 'safe_parse should return 30 for the string 30'",
     "result = safe_parse('oops')",
@@ -757,7 +757,7 @@ const tryExceptLesson = proofLesson({
   requiredCodeIncludes: ["try", "except", "ValueError", "error_message"],
   requiredOutputIncludes: ["30", "invalid minutes"],
   runnerLanguage: "python",
-  runnerStarterCode: "safe_minutes = None\nerror_message = \"\"\n\n# Parse \"30\" safely and report \"oops\" without crashing.\ntry:\n    safe_minutes = int(\"30\")\nexcept ValueError:\n    error_message = \"invalid minutes: oops\"\n\nprint(safe_minutes)\nprint(error_message)",
+  runnerStarterCode: "safe_minutes = None\nerror_message = \"\"\n\n# Parse \"30\" safely and report \"oops\" without crashing.\ntry:\n    # Convert valid text to an integer. Keep the exception handler.\n    safe_minutes = \"30\"\nexcept ValueError:\n    error_message = \"invalid minutes: oops\"\n\nprint(safe_minutes)\nprint(error_message)",
   runnerTestCode: [
     "assert safe_minutes == 30, 'safe_minutes should be 30'",
     "assert error_message == '', 'error_message should be empty because 30 is valid'",
@@ -1000,7 +1000,7 @@ print(f"Count: {count_positive([5, -1, 3])} (expected: 2)")`,
 def calculate_total(values):
     total = 0
     for v in values:
-        total = total + v
+        total = v  # Inspect total after each iteration.
     return total
 
 print(f"Total: {calculate_total([10, 20, 30])} (expected: 60)")
@@ -1287,7 +1287,7 @@ const assertionsLesson = proofLesson({
   requiredCodeIncludes: ["assert", "parse_minutes"],
   requiredOutputIncludes: ["passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "def parse_minutes(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return None\n\nassert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
+  runnerStarterCode: "def parse_minutes(raw):\n    try:\n        return int(raw)\n    except ValueError:\n        return 0  # Read the failing assertion and fix this fallback.\n\nassert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
   runnerTestCode: "assert parse_minutes('30') == 30, 'valid string should return integer 30'\nassert parse_minutes('45') == 45, 'second valid value should return integer 45'\nassert parse_minutes('soon') is None, 'invalid string should return None'\nprint('assertions passed')",
   hiddenTests: [
     {

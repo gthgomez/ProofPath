@@ -153,7 +153,7 @@ export const gitLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const readme = `# Practice Repo\n\n## Verification\nnpm run test\n9 passed\n\n## Known gaps\nNo deployment yet.`;",
+            starterCode: "const readme = `# Practice Repo\n\nAdd a Verification heading, the check command and its result here.\n\n## Known gaps\nNo deployment yet.`;",
             visibleTests: [
               {
                 id: "repo-readme-verifiable",
@@ -221,7 +221,7 @@ export const gitLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const reviewNote = {\n  commit: 'feat: add evidence status filter',\n  scope: 'filter completed evidence cards only',\n  verification: 'npm run test -> 12 passed',\n  risk: 'no storage or API changes'\n};",
+            starterCode: "const reviewNote = {\n  commit: 'feat: add evidence status filter',\n  scope: 'filter completed evidence cards only',\n  verification: '',  // Add the check command and result.\n  risk: 'no storage or API changes'\n};",
             visibleTests: [
               {
                 id: "review-note-has-evidence",

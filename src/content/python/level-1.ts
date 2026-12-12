@@ -243,7 +243,8 @@ const literalsLesson = proofLesson({
   requiredCodeIncludes: ["type"],
   requiredOutputIncludes: ["str", "int", "bool"],
   runnerLanguage: "python",
-  runnerStarterCode: "print(type(\"python\"))\nprint(type(30))\nprint(type(False))",
+  runnerStarterCode: "# Remove quotes where the type should be int or bool.\nprint(type(\"python\"))\nprint(type(\"30\"))\nprint(type(\"False\"))",
+  runnerExpectedExact: "<class 'str'>\n<class 'int'>\n<class 'bool'>\nstr int bool passed",
   runnerTestCode: [
     "assert type('python') is str, 'type check for python failed'",
     "assert type(30) is int, 'type check for 30 failed'",
@@ -576,7 +577,8 @@ const printValuesLesson = proofLesson({
   requiredCodeIncludes: ["print", "topic", "minutes"],
   requiredOutputIncludes: ["python", "30"],
   runnerLanguage: "python",
-  runnerStarterCode: "topic = \"python\"\nminutes = 30\nprint(topic)\nprint(minutes)",
+  runnerStarterCode: "topic = \"python\"\nminutes = 30\n# Display both values, not the names.\nprint(\"topic\")\nprint(\"minutes\")",
+  runnerExpectedExact: "python\n30\npassed",
   runnerTestCode: [
     "assert topic == 'python', 'topic should stay python'",
     "assert minutes == 30, 'minutes should stay 30'",

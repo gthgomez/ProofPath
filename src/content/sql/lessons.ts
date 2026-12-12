@@ -535,7 +535,7 @@ export const sqlLessons: Lesson[] = [
       },
         {
           title: "Find missions with missing proof",
-          goal: "Create sample SQL tables and write a query that reveals which missions have no evidence.",
+          goal: "Use the provided tables to return only the titles of missions that have no evidence.",
           steps: ["Create or sketch missions and evidence rows", "Include one mission with evidence and one without", "Run a LEFT JOIN query that returns only the missing-proof mission"],
           deliverables: ["Sample rows", "SQL query", "Expected result rows"],
           verifierCommand: "Run the query in SQLite or Postgres.",
@@ -552,16 +552,24 @@ export const sqlLessons: Lesson[] = [
           runnerSpec: {
             language: "sql",
             setupCode: "CREATE TABLE missions (id TEXT, title TEXT);\nCREATE TABLE evidence (id TEXT, mission_id TEXT);\nINSERT INTO missions VALUES ('m1', 'has evidence'), ('m2', 'no evidence');\nINSERT INTO evidence VALUES ('e1', 'm1');",
-            starterCode: "SELECT m.title\nFROM missions m\nLEFT JOIN evidence e ON e.mission_id = m.id\nWHERE e.id IS NULL;",
+            starterCode: "-- Keep every mission even when the join finds no evidence.\nSELECT m.title\nFROM missions m\nINNER JOIN evidence e ON e.mission_id = m.id\nWHERE e.id IS NULL;",
             visibleTests: [
               {
                 id: "returns-missing-evidence",
                 name: "Returns only missions with no evidence",
                 code: "EXPECT_ROWS:no evidence",
-                expectedOutputIncludes: ["no evidence"]
+                expectedOutputIncludes: ["no evidence"],
+                expectedOutputExactLines: ["no evidence"],
+                expectedOutputExactSet: true
               }
             ],
-            hiddenTests: [],
+            hiddenTests: [{
+              id: "joins-varied-data",
+              name: "Check a different data set",
+              code: "INSERT INTO missions VALUES ('m3','Portfolio Notes'); INSERT INTO evidence VALUES ('e2','m2');",
+              expectedOutputExactLines: ["Portfolio Notes"],
+              expectedOutputExactSet: true
+            }],
             expectedOutput: ["no evidence"]
           }
         }
@@ -618,7 +626,7 @@ export const sqlLessons: Lesson[] = [
       },
         {
           title: "Constrain an evidence table",
-          goal: "Create a small evidence schema that accepts valid rows and rejects invalid status values.",
+          goal: "Join evidence to missions using its foreign key. Check constraint rejection separately in the desktop exercise.",
           steps: ["Define mission and evidence tables", "Insert one valid mission and evidence row", "Attempt one invalid status and record the rejection"],
           deliverables: ["Schema SQL", "Valid join output", "Rejected-row evidence"],
           verifierCommand: "Run the schema and insert checks in SQLite or Postgres.",
@@ -635,16 +643,24 @@ export const sqlLessons: Lesson[] = [
           runnerSpec: {
             language: "sql",
             setupCode: "CREATE TABLE missions (id TEXT PRIMARY KEY, title TEXT NOT NULL);\nCREATE TABLE evidence (id TEXT PRIMARY KEY, mission_id TEXT NOT NULL REFERENCES missions(id), status TEXT NOT NULL CHECK (status IN ('draft', 'verified', 'stale')));\nINSERT INTO missions VALUES ('m1', 'Typed Progress Board');\nINSERT INTO evidence VALUES ('e1', 'm1', 'verified');",
-            starterCode: "SELECT m.title, e.status\nFROM missions m\nJOIN evidence e ON e.mission_id = m.id;",
+            starterCode: "-- Return each matching mission title and its evidence status.\nSELECT m.title, e.status\nFROM missions m\nJOIN evidence e ON e.id = m.id;",
             visibleTests: [
               {
                 id: "valid-evidence-joins",
                 name: "Valid evidence joins to mission",
                 code: "EXPECT_ROWS:Typed Progress Board|verified",
-                expectedOutputIncludes: ["Typed Progress Board", "verified"]
+                expectedOutputIncludes: ["Typed Progress Board", "verified"],
+                expectedOutputExactLines: ["Typed Progress Board | verified"],
+                expectedOutputExactSet: true
               }
             ],
-            hiddenTests: [],
+            hiddenTests: [{
+              id: "constraints-varied-data",
+              name: "Check a different data set",
+              code: "INSERT INTO missions VALUES ('m7','Session Log'); INSERT INTO evidence VALUES ('e3','m7','draft');",
+              expectedOutputExactLines: ["Typed Progress Board | verified", "Session Log | draft"],
+              expectedOutputExactSet: true
+            }],
             expectedOutput: ["Typed Progress Board", "verified"]
           }
         }

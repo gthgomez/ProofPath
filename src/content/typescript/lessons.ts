@@ -119,7 +119,7 @@ export const typescriptLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "typescript",
-            starterCode: "type MissionCard = {\n  title: string;\n  proofCount: number;\n  nextAction: string;\n};\n\nconst card: MissionCard = {\n  title: \"CLI Study Tracker\",\n  proofCount: 2,\n  nextAction: \"Add check output\"\n};",
+            starterCode: "type MissionCard = {\n  title: string;\n  proofCount: number;\n  nextAction: string;\n};\n\nconst card: MissionCard = {\n  title: \"CLI Study Tracker\",\n  proofCount: \"2\", // Repair this field without changing the contract.\n  nextAction: \"Add check output\"\n};",
             visibleTests: [
               {
                 id: "card-has-required-data",

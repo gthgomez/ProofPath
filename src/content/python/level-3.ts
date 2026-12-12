@@ -313,7 +313,7 @@ const whyFunctionsLesson = proofLesson({
   requiredCodeIncludes: ["minutes_a", "minutes_b"],
   requiredOutputIncludes: ["session a", "session b"],
   runnerLanguage: "python",
-  runnerStarterCode: "minutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 10\nprint(f\"session b: {overage_b} minutes\")",
+  runnerStarterCode: "# Apply the same 10 minute allowance to both sessions.\nminutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 1\nprint(f\"session b: {overage_b} minutes\")",
   runnerTestCode: [
     "assert overage_a == 40, 'overage_a should be minutes_a + 10'",
     "assert overage_b == 30, 'overage_b should be minutes_b + 10'",
@@ -428,7 +428,7 @@ const defCallLesson = proofLesson({
   requiredCodeIncludes: ["def greet", "print", "greet()"],
   requiredOutputIncludes: ["hello"],
   runnerLanguage: "python",
-  runnerStarterCode: "def greet():\n    print(\"hello learner greeting\")\n\ngreet()",
+  runnerStarterCode: "def greet():\n    print(\"hello learner greeting\")\n\n# Call the function below so its message appears.\n",
   runnerTestCode: [
     "assert callable(greet), 'greet must be a callable function'",
     "print('def-call passed')"
@@ -583,7 +583,7 @@ const parametersLesson = proofLesson({
   requiredCodeIncludes: ["def describe_session", "topic", "minutes", "print"],
   requiredOutputIncludes: ["python", "30", "git", "15"],
   runnerLanguage: "python",
-  runnerStarterCode: "def describe_session(topic, minutes):\n    print(f\"session: {topic} took {minutes} min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
+  runnerStarterCode: "def describe_session(topic, minutes):\n    # Format the arguments instead of repeating the same session.\n    print(\"session: python took 30 min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
   runnerTestCode: [
     "assert callable(describe_session), 'describe_session must be a callable function'",
     "print('parameters passed')"
@@ -592,7 +592,8 @@ const parametersLesson = proofLesson({
     {
       id: "parameters-different-inputs",
       name: "Function is callable and takes arguments",
-      code: "assert callable(describe_session), 'describe_session must be a callable function'"
+      code: "assert callable(describe_session), 'describe_session must be a callable function'\ndescribe_session('reading', 23)",
+      expectedOutputIncludes: ["reading", "23"]
     }
   ],
   curriculum: {
@@ -875,7 +876,7 @@ const printVsReturnLesson = proofLesson({
   requiredCodeIncludes: ["def bad_total", "def good_total", "return"],
   requiredOutputIncludes: ["None", "50"],
   runnerLanguage: "python",
-  runnerStarterCode: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    return a + b\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
+  runnerStarterCode: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    # Return a number the caller can use.\n    print(a + b)\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
   runnerTestCode: [
     "assert bad_total(30, 20) is None, 'bad_total returns None because it only prints'",
     "assert good_total(30, 20) == 50, 'good_total should return 50'",

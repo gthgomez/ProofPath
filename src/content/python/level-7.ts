@@ -198,7 +198,7 @@ const typeHintsLesson = proofLesson({
   requiredCodeIncludes: ["Optional", "str", "int", "format_session"],
   requiredOutputIncludes: ["typing", "hints", "optional", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "from __future__ import annotations\n\ndef format_session(topic: str, minutes: int, notes: str | None = None) -> str:\n    if notes:\n        return f'{topic}: {minutes} min ({notes})'\n    return f'{topic}: {minutes} min'\n\nprint(format_session('python', 30))\nprint(format_session('sql', 20, 'practice joins'))",
+  runnerStarterCode: "from __future__ import annotations\n\ndef format_session(topic: str, minutes: int, notes: str | None = None) -> str:\n    if not notes:  # Repair the branch so only supplied notes are displayed.\n        return f'{topic}: {minutes} min ({notes})'\n    return f'{topic}: {minutes} min'\n\nprint(format_session('python', 30))\nprint(format_session('sql', 20, 'practice joins'))",
   runnerTestCode: "assert format_session('python', 30) == 'python: 30 min'\nassert format_session('sql', 20, 'practice joins') == 'sql: 20 min (practice joins)'\nresult = format_session('test', 10)\nassert 'None' not in result\nassert isinstance(result, str)\nprint('typing hints optional passed')",
   hiddenTests: [
     {

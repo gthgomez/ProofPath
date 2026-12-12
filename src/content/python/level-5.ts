@@ -649,7 +649,7 @@ const cliArgumentsLesson = proofLesson({
   requiredCodeIncludes: ["argparse", "add_argument", "--topic", "--minutes", "type=int"],
   requiredOutputIncludes: ["python", "30", "minutes"],
   runnerLanguage: "python",
-  runnerStarterCode: "import argparse\n\nargs = [\"--topic\", \"python\", \"--minutes\", \"30\"]\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"study_tracker\")\n    # TODO: add --topic here (a plain string flag).\n    # TODO: add --minutes here with type=int so argparse converts the text.\n    return parser\n\ndef parse_cli(args):\n    namespace = build_parser().parse_args(args)\n    return {'topic': namespace.topic, 'minutes': namespace.minutes}\n\nparsed = parse_cli(args)\nsummary = f\"{parsed['topic']}: {parsed['minutes']} minutes\"\nprint(parsed)\nprint(summary)",
+  runnerStarterCode: "import argparse\n\nargs = [\"--topic\", \"python\", \"--minutes\", \"30\"]\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"study_tracker\")\n    parser.add_argument('--topic')\n    # TODO: convert minutes to an integer in the parser.\n    parser.add_argument('--minutes')\n    return parser\n\ndef parse_cli(args):\n    namespace = build_parser().parse_args(args)\n    return {'topic': namespace.topic, 'minutes': namespace.minutes}\n\nparsed = parse_cli(args)\nsummary = f\"{parsed['topic']}: {parsed['minutes']} minutes\"\nprint(parsed)\nprint(summary)",
   runnerTestCode: "assert parsed == {'topic': 'python', 'minutes': 30}\nassert summary == 'python: 30 minutes'\nprint('python cli 30 minutes passed')",
   hiddenTests: [
     {
@@ -1635,7 +1635,7 @@ const coreReviewLesson = proofLesson({
   requiredCodeIncludes: ["architecture", "commands", "failure_inspection", "improvement"],
   requiredOutputIncludes: ["architecture", "commands", "failure", "improvement", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "review = {\n    'architecture': 'CLI coordinates, parser splits rows, report prints stats.',\n    'commands': ['python study_tracker.py --help', 'python study_tracker.py --input sessions.csv'],\n    'failure_inspection': 'Invalid minutes are rejected with an error key.',\n    'improvement': 'Add parser unit tests for missing columns.',\n}\nprint(review)",
+  runnerStarterCode: "review = {\n    'architecture': 'CLI coordinates, parser splits rows, report prints stats.',\n    'commands': ['python study_tracker.py --help', 'python study_tracker.py --input sessions.csv'],\n    'failure_inspection': 'Invalid minutes are rejected with an error key.',\n    'improvement': '',  # Describe a concrete parser or test improvement in 20+ characters\n}\nprint(review)",
   runnerTestCode: "assert 'CLI' in review['architecture'] or 'parser' in review['architecture']\nassert any('--help' in command for command in review['commands'])\nassert any('--input' in command for command in review['commands'])\nassert len(review['failure_inspection']) >= 20\nassert len(review['improvement']) >= 20\nprint('architecture commands failure improvement passed')",
   hiddenTests: [
     {
