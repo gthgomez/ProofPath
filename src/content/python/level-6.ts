@@ -1972,7 +1972,7 @@ export const level6Quizzes: Quiz[] = [
       },
       {
         id: "question-python-project-structure-3",
-        prompt: "When adding a new --topic filter flag to the CLI, which module should change?",
+        prompt: "Which module should declare the new --topic option for the CLI?",
         choices: ["parser.py owns the text stored in each input row", "reports.py chooses how to display a filtered result", "cli.py declares flags"],
         correctChoiceIndex: 2,
         conceptIds: ["py.structure.boundaries"],
@@ -2092,7 +2092,7 @@ export const level6Quizzes: Quiz[] = [
       },
       {
         id: "question-python-pytest-ci-2",
-        prompt: "Your verification commands list includes unit tests but no CLI smoke command. What failure mode is not covered?",
+        prompt: "What failure could a CLI smoke check catch that parser unit tests miss?",
         choices: ["A malformed row may still pass the parser unit tests", "A fixture may contain a duplicate valid row", "The installed command may not launch"],
         correctChoiceIndex: 2,
         conceptIds: ["py.pytest.smoke"],

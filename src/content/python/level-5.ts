@@ -1943,10 +1943,10 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-rejected-row-report-1",
         prompt: "What does this code output?\n```python\nrejected = [{\"row_number\": 2, \"reason\": \"expected 3 columns\"}]\nprint(f\"row {rejected[0]['row_number']}: {rejected[0]['reason']}\")\n```",
-        choices: ["row 2: expected 3 columns", "row 1: expected 3 columns", "row 2: bad input"],
+        choices: ["row 2: expected 3 columns", "row [0]: expected 3 columns", "row 2: bad input"],
         correctChoiceIndex: 0,
         conceptIds: ["py.report.row_numbers"],
-        explanation: "The f-string formats the row_number and reason into a human-readable rejection line."
+        explanation: "Index 0 selects the first rejection. Its stored row number is 2, and the f-string copies its reason exactly."
       },
       {
         id: "question-python-rejected-row-report-2",
@@ -1958,7 +1958,7 @@ export const level5Quizzes: Quiz[] = [
       },
       {
         id: "question-python-rejected-row-report-3",
-        prompt: "For nonsensitive example data, what can a reviewer learn from the rejected row alongside its line number?",
+        prompt: "For nonsensitive example data, why show the rejected row alongside its line number?",
         choices: ["To infer the correct replacement automatically", "To avoid explaining the reason", "To identify the offending input even if the original file is unavailable"],
         correctChoiceIndex: 2,
         conceptIds: ["py.report.rejections"],
@@ -1975,7 +1975,7 @@ export const level5Quizzes: Quiz[] = [
       {
         id: "question-python-proof-1",
         prompt: "What README section does this code define?\n```markdown\n## Verify\n\npython -m pytest\n\nExpected:\n2 passed\n```",
-        choices: ["How maintainers publish releases", "How reviewers can run the checks", "How contributors should install and configure the test dependencies"],
+        choices: ["How to publish a release", "How reviewers can run the checks", "How contributors should install and configure the test dependencies"],
         correctChoiceIndex: 1,
         conceptIds: ["py.proof.readme"],
         explanation: "The Verify section documents the exact command and expected output a reviewer should run to confirm the project works."

@@ -778,7 +778,7 @@ export const transferQuestions: Record<string, Scenario[]> = {
     [
       "A line number changes after adding comments. What should a repair test depend on?",
       "The input and expected behavior",
-      "The old error line number alone",
+      "The old line number",
       "The exact number of source lines",
       "Line numbers help locate the code. A behavior check should survive harmless edits."
     ],
