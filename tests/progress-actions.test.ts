@@ -385,5 +385,10 @@ it("keeps historical scores without remapping answer indexes after a revision", 
   expect(getCurrentQuizAttempt(graded, revised)).toBeUndefined();
   expect(graded.quizAttempts[0]?.score).toBe(100);
   expect(getCurrentQuizAttempt({ ...graded, quizAttempts: [{ ...graded.quizAttempts[0]!, questionIds: undefined }] }, quiz)).toBeUndefined();
-  expect(submitQuizAttempt(graded, quiz, answers.slice(0, -1), NOW).quizAttempts[0]?.passed).toBe(false);
+  const { userProgressSchema } = await import("@/domain/schemas");
+  for (const invalid of [answers.slice(0, -1), [-1, ...answers.slice(1)], [NaN, ...answers.slice(1)]]) {
+    const ignored = submitQuizAttempt(graded, quiz, invalid, NOW);
+    expect(ignored).toBe(graded);
+    expect(userProgressSchema.safeParse(ignored).success).toBe(true);
+  }
 });

@@ -896,7 +896,8 @@ export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedCh
   const valid = quiz.questions.length > 0 && selectedChoiceIndexes.length === quiz.questions.length
     && quiz.questions.every((q, index) => Number.isInteger(selectedChoiceIndexes[index])
       && selectedChoiceIndexes[index] >= 0 && selectedChoiceIndexes[index] < q.choices.length);
-  const passed = valid && score >= quiz.passingScore;
+  if (!valid) return progress;
+  const passed = score >= quiz.passingScore;
   const attempt: QuizAttempt = {
     id: `quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}-${progress.quizAttempts.length + 1}`,
     quizId: quiz.id,
