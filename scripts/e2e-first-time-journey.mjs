@@ -95,9 +95,19 @@ async function checkNavigation(browser) {
     };
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
       await page.setViewportSize({ width, height });
+      // The CSS viewport changes before React Native swaps the bottom bar
+      // and rail. Measuring in between can compare two different layouts.
+      await page.waitForFunction(({ width, height }) => {
+        const nav = document.querySelector('[role="navigation"][aria-label="Main navigation"]');
+        if (!nav || innerWidth !== width || innerHeight !== height) return false;
+        const box = nav.getBoundingClientRect();
+        return width >= 960 ? box.right < width / 2 : box.top > height / 2;
+      }, { width, height });
       for (const trigger of [triggers.first(), triggers.last()]) {
         await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
         await trigger.focus();
+        await (await trigger.elementHandle()).waitForElementState("stable");
+        await boxInView(trigger, width, height);
         const before = (await trigger.boundingBox()).y;
         await trigger.press("Enter");
         const title = dialog.getByRole("heading").first();
@@ -113,7 +123,7 @@ async function checkNavigation(browser) {
         await dialog.waitFor({ state: "hidden" });
         await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
         const after = (await trigger.boundingBox()).y;
-        if (Math.abs(before - after) > 1) throw new Error(`Lost placement trigger offset from ${before} to ${after}`);
+        if (Math.abs(before - after) > 1) throw new Error(`Lost placement trigger offset at ${width}x${height} from ${before} to ${after}`);
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
