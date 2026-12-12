@@ -42,3 +42,15 @@ it("excludes competing restores, reset and stale callbacks from the pre-import p
   await act(async () => session.dismissTour());
   expect(session.progress.profile.dashboardTourDismissed).toBe(true);
 });
+
+it("refuses stale saves from a tab opened before another profile was installed", async () => {
+  render(<ProgressProvider><Probe /></ProgressProvider>);
+  const replacement = { ...createInitialProgress(), restoreTransactionId: "external" };
+  window.localStorage.setItem("proofpath.progress.v1", JSON.stringify(replacement));
+  await act(async () => session.dismissTour());
+  expect(screen.getByRole("button", { name: "Retry recovery" })).toBeInTheDocument();
+  expect(JSON.parse(window.localStorage.getItem("proofpath.progress.v1")!)).toEqual(replacement);
+  fireEvent.click(screen.getByRole("button", { name: "Retry recovery" }));
+  expect(await screen.findByText("Workspace ready")).toBeInTheDocument();
+  expect(session.progress.restoreTransactionId).toBe("external");
+});

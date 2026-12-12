@@ -21,7 +21,7 @@ import { coordinatedProgressRestore, recoverPendingProgressRestore } from "@/dom
 import type { ProgressBackup } from "@/domain/progress-backup";
 import { calculateReadinessScore } from "@/domain/readiness";
 import { getContentForRole, getRoleTarget } from "@/domain/role-routing";
-import { editorDraftStore } from "@/storage/draft-store";
+import { editorDraftStore, dropDraftMirror } from "@/storage/draft-store";
 import type {
   CodeRunAttempt,
   EvidenceTestStatus,
@@ -204,8 +204,29 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
     return () => { isMounted = false; };
   }, [initialRecovery, recoveryGate.attempt]);
 
+  const stale = () => {
+    if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return true;
+    try {
+      const active = window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null;
+      if (!active && readStoredProgress().restoreTransactionId === progressRef.current.restoreTransactionId) return false;
+      dropDraftMirror();
+      recoveryGate.block("A backup was opened in another tab. Finish the restore there, then reload saved work here.");
+    } catch {
+      recoveryGate.block("Browser storage could not be read safely.");
+    }
+    return true;
+  };
+
+  useEffect(() => {
+    function changed(event: StorageEvent) {
+      if (event.key === RESTORE_JOURNAL_KEY || event.key === WEB_PROGRESS_KEY) stale();
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [progress.restoreTransactionId]);
+
   const updateProgress = useCallback((createNextProgress: (currentProgress: UserProgress) => UserProgress): void => {
-    if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return;
+    if (stale()) return;
     const rawNextProgress = createNextProgress(progressRef.current);
     const nextProgress = reconcileDerivedProgress(getContentForRole(contentPack, rawNextProgress.profile.roleTargetId), rawNextProgress);
     progressRef.current = nextProgress;
@@ -247,7 +268,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
         updateProgress((currentProgress) => submitQuizAttempt(currentProgress, quiz, selectedChoiceIndexes));
       },
       addEvidence: (input) => {
-        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return false;
+        if (stale()) return false;
         const validationError = validateEvidenceDraft(input);
 
         if (validationError) {
@@ -267,7 +288,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
         updateProgress((currentProgress) => placementSkip(currentProgress, lessonIds, quizIds));
       },
       resetLocalProgress: async () => {
-        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return;
+        if (stale()) return;
         recoveryGate.locked.current = true;
         const initialProgress = createInitialProgress();
         progressRef.current = initialProgress;
@@ -290,7 +311,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
         }
       },
       restoreBackup: async (backup) => {
-        if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) {
+        if (stale()) {
           return { ok: false, error: "Storage is busy. Wait for recovery to finish." };
         }
         recoveryGate.locked.current = true;

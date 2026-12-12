@@ -10,6 +10,11 @@ import {
 
 const memoryDrafts = new Map<string, string>();
 
+/** Another browser context installed a different profile. */
+export function dropDraftMirror(): void {
+  memoryDrafts.clear();
+}
+
 function localStorageOrNull(): Storage | null {
   try {
     return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
@@ -55,12 +60,10 @@ const webDraftPersistence: DraftPersistence = {
     }
   },
   async remove(key) {
-    memoryDrafts.delete(key);
     const storage = localStorageOrNull();
-    if (!storage) {
-      return;
-    }
-    storage.removeItem(key);
+    if (key === RESTORE_JOURNAL_KEY && !storage) throw new Error("Recovery storage unavailable.");
+    storage?.removeItem(key);
+    memoryDrafts.delete(key);
   },
   async clearAll() {
     memoryDrafts.clear();
