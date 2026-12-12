@@ -95,6 +95,12 @@ describe("invalid submissions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export portfolio" }));
     expect(screen.getByRole("button", { name: "Export JSON Packet" })).toBeEnabled();
     expect((screen.getByLabelText("Evidence title") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Preview Markdown Packet" }));
+    expect(screen.getByText(/ProofPath Reviewer-Ready/)).toHaveTextContent("Study Tracker proof");
+    fireEvent.change(screen.getByLabelText("Evidence title"), { target: { value: "A second example" } });
+    fireEvent.change(screen.getByLabelText("Evidence note"), { target: { value: "Added while the preview was open." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save evidence" }));
+    await waitFor(() => expect(screen.getByText(/ProofPath Reviewer-Ready/)).toHaveTextContent("A second example"));
   });
 
   it("prefills the evidence form from a passing Code Lab run", async () => {

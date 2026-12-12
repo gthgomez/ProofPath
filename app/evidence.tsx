@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { contentPack } from "@/content/seed";
 import { findLesson } from "@/domain/content";
@@ -38,13 +38,20 @@ export default function EvidenceLogScreen(): ReactElement {
   const [showProofDetails, setShowProofDetails] = useState(false);
   const [manualDeveloperMode, setManualDeveloperMode] = useState(false);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
-  const [packetPreview, setPacketPreview] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const packetPreview = useMemo(() => {
+    if (!exportOpen || !previewOpen) return null;
+    const packet = generateReviewerPortfolioExport(contentPack, progress).markdownPacket;
+    const limit = 6000;
+    return packet.length > limit
+      ? `${packet.slice(0, limit)}\n\n[Preview truncated. The exported file contains the complete packet.]`
+      : packet;
+  }, [exportOpen, previewOpen, progress]);
   const isGitDone = isGitTrackCompleted(contentPack, progress);
   const developerModeActive = isGitDone || manualDeveloperMode;
   const roleMissions = getMissionsForRole(contentPack, roleTarget.id);
-  const [linkedMissionId, setLinkedMissionId] = useState<string | undefined>(() => (
-    roleMissions.some((mission) => mission.id === missionId) ? missionId : undefined
-  ));
+  // Validate against the current path at render time, after native hydration.
+  const [linkedMissionId, setLinkedMissionId] = useState<string | undefined>(missionId);
   const [linkedLessonId, setLinkedLessonId] = useState<string | undefined>(lessonId);
 
   const packetContents = (format: "markdown" | "json"): { fileName: string; content: string; mimeType: string } => {
@@ -74,18 +81,6 @@ export default function EvidenceLogScreen(): ReactElement {
     } else {
       setCopyStatus("This platform cannot share files directly. Use Copy instead.");
     }
-  };
-
-  const handlePreviewPacket = (): void => {
-    if (packetPreview) {
-      setPacketPreview(null);
-      return;
-    }
-    const packet = generateReviewerPortfolioExport(contentPack, progress).markdownPacket;
-    const limit = 6000;
-    setPacketPreview(packet.length > limit
-      ? `${packet.slice(0, limit)}\n\n[...preview truncated. The exported file contains the complete packet.]`
-      : packet);
   };
 
   const handleCopyPacket = async (format: "markdown" | "json"): Promise<void> => {
@@ -221,7 +216,7 @@ export default function EvidenceLogScreen(): ReactElement {
               <ButtonShell
                 accessibilityHint={packetPreview ? "Hides the reviewer packet preview." : "Shows the reviewer packet before you export it."}
                 accessibilityLabel="Preview Markdown Packet"
-                onPress={handlePreviewPacket}
+                onPress={() => setPreviewOpen(!previewOpen)}
                 size="compact"
                 tone="ink"
                 variant="secondary"
