@@ -241,13 +241,6 @@ export function createNativeWebViewRunnerHtml(): string {
       return JSON.stringify(value);
     }
 
-    function stripTypeScript(code) {
-      return code
-        .replace(/type\\s+\\w+\\s*=\\s*\\{[\\s\\S]*?\\};/g, "")
-        .replace(/interface\\s+\\w+\\s*\\{[\\s\\S]*?\\}/g, "")
-        .replace(/:\\s*[A-Za-z_$][A-Za-z0-9_$<>,\\s[\\]|]*(?=\\s*[=,);])/g, "");
-    }
-
     function includesAll(output, needles) {
       const normalizedOutput = output.toLowerCase();
       return (needles || []).every((needle) => normalizedOutput.includes(String(needle).toLowerCase()));
@@ -422,9 +415,7 @@ export function createNativeWebViewRunnerHtml(): string {
         error: (...values) => appendOutput(stderr, values.map(normalizeOutput).join(" "))
       };
 
-      // TypeScript lessons must fail on type errors, which stripping and running
-      // the code can never detect. stripTypeScript is still used below, but only
-      // to erase annotations before execution.
+      let runtimeCode = request.code;
       if (spec.language === "typescript") {
         // Fail fast before loading the ~9 MB compiler for a pathologically large
         // submission: ts.createProgram is synchronous and cannot be preempted.
@@ -449,9 +440,9 @@ export function createNativeWebViewRunnerHtml(): string {
           }
           return buildAttempt(request, startedAt, stdout, stderr, testResults, null);
         }
+        if (typeof typeCheck.javascript !== "string") throw new Error("Missing compiler output.");
+        runtimeCode = typeCheck.javascript;
       }
-
-      const runtimeCode = spec.language === "typescript" ? stripTypeScript(request.code) : request.code;
 
       if (request.runMode === "run_file") {
         try {
@@ -553,6 +544,7 @@ export function createNativeWebViewRunnerHtml(): string {
         }
 
         pyodideRuntime = await window.loadPyodide({
+          packages: ["sqlite3"],
           indexURL: window.PROOFPATH_SANDBOX_ASSETS.pyodide
         });
         return pyodideRuntime;
@@ -586,7 +578,9 @@ export function createNativeWebViewRunnerHtml(): string {
       if (request.runMode === "run_file") {
         let executionError = null;
         try {
-          await pyodide.runPythonAsync(request.code);
+          await pyodide.runPythonAsync(
+            "exec(" + JSON.stringify(request.code) + ", {'__builtins__': __builtins__, '__name__': __name__})"
+          );
         } catch (error) {
           executionError = error instanceof Error ? error.message : String(error);
           // Bypass the output budget so truncation cannot hide the failure.

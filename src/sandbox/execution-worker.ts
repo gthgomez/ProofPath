@@ -52,6 +52,7 @@ export interface WorkerExecutionResult {
 }
 
 export interface WorkerTypeCheckResult {
+  javascript?: string;
   diagnostics: Array<{ line: number; column: number; code: number; message: string }>;
   stderr: string;
   learnerMessage: string;
@@ -134,7 +135,7 @@ async function ensureBooted(language, assetBase) {
     importScripts(assetUrl(assetBase, "/sandbox-assets/pyodide/pyodide.js"));
     var loadPyodide = self.loadPyodide || (self.window && self.window.loadPyodide);
     if (!loadPyodide) throw new Error("Pyodide loaded without loadPyodide.");
-    pyodide = await loadPyodide({ indexURL: assetUrl(assetBase, "/sandbox-assets/pyodide/") });
+    pyodide = await loadPyodide({ packages: ["sqlite3"], indexURL: assetUrl(assetBase, "/sandbox-assets/pyodide/") });
     pyodide.setStdout({ batched: function (text) { appendOutput(buffers.stdout, text); } });
     pyodide.setStderr({ batched: function (text) { appendOutput(buffers.stderr, text); } });
     return;
@@ -517,6 +518,7 @@ function normalizeTypeCheckResult(raw: unknown): WorkerTypeCheckResult {
     : [];
   return {
     diagnostics,
+    javascript: typeof value.javascript === "string" ? value.javascript : undefined,
     stderr: typeof value.stderr === "string" ? value.stderr : "",
     learnerMessage: typeof value.learnerMessage === "string" ? value.learnerMessage : ""
   };

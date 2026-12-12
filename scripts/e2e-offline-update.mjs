@@ -162,7 +162,10 @@ async function runPythonProof(page, expectText, timeout = 90000) {
   await page.getByRole("button", { name: "Code Lab step" }).waitFor({ state: "visible", timeout: 60000 });
   await openCodeLab(page);
   const editor = page.getByLabel("python code editor");
-  await editor.fill("print(\"first run\")\n");
+  await editor.fill(`import sqlite3
+with sqlite3.connect(":memory:") as db:
+    print(db.execute("SELECT 'first run'").fetchone()[0])
+`);
   await page.waitForTimeout(200);
   await page.getByRole("button", { name: /^Run checks/ }).click();
   await waitForText(page, expectText, timeout);

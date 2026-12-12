@@ -77,7 +77,17 @@ function copySandboxAssets(root) {
 }
 
 if (require.main === module) {
-  copySandboxAssets(path.resolve(__dirname, ".."));
+  const root = path.resolve(__dirname, "..");
+  copySandboxAssets(root);
+  // The npm distribution omits the extension used by the Python capstone.
+  // Verify both vendored wheels against the installed Pyodide release offline.
+  const { file_name, sha256 } = require("../node_modules/pyodide/pyodide-lock.json").packages.sqlite3;
+  for (const folder of ["public", "android/app/src/main/assets"]) {
+    const wheel = path.join(root, folder, "sandbox-assets/pyodide", file_name);
+    if (require("node:crypto").createHash("sha256").update(fs.readFileSync(wheel)).digest("hex") !== sha256) {
+      throw new Error("Incorrect Pyodide sqlite3 asset: " + wheel);
+    }
+  }
 }
 
 module.exports = { ASSET_MODE, ASSET_TARGETS, copySandboxAssets };

@@ -179,7 +179,7 @@ declare global {
   var __proofpathImportRuntimeModuleForTests: ((specifier: string) => Promise<unknown>) | undefined;
 
   interface Window {
-    loadPyodide?: (options?: { indexURL?: string }) => Promise<unknown>;
+    loadPyodide?: (options?: { indexURL?: string; packages?: string[] }) => Promise<unknown>;
     initSqlJs?: (config?: { locateFile?: (file: string) => string }) => Promise<SqlJsModule>;
     ts?: TypeScriptCompiler;
     PROOFPATH_TYPESCRIPT_LIBS?: Record<string, string>;
@@ -337,13 +337,6 @@ export function formatSandboxTimeoutFeedback(language: RunnerLanguage, timeoutMs
     `${runtime} in this browser sandbox runs synchronously, so this build cannot force it to stop.`,
     "If the app stays busy, reload the page. Then remove loops, input(), recursion, or repeated work that never reaches an answer."
   ].join("\n");
-}
-
-function stripTypeScript(code: string): string {
-  return code
-    .replace(/type\s+\w+\s*=\s*\{[\s\S]*?\};/g, "")
-    .replace(/interface\s+\w+\s*\{[\s\S]*?\}/g, "")
-    .replace(/:\s*[A-Za-z_$][A-Za-z0-9_$<>,\s[\]|]*(?=\s*[=,);])/g, "");
 }
 
 // Exported as a test seam: the generated worker string is what actually runs in
@@ -796,9 +789,7 @@ function typeCheckFailureResult(
 }
 
 async function runJavaScriptLike(spec: LessonRunnerSpec, code: string, runMode: CodeRunMode): Promise<RunnerExecution> {
-  // TypeScript lessons must fail on type errors, which stripping and running the
-  // code can never detect. `stripTypeScript` is still used below, but only to
-  // erase annotations before execution: it is no longer the verification step.
+  let runtimeCode = code;
   if (spec.language === "typescript") {
     // Fail fast before loading the ~9 MB compiler for a pathologically large
     // submission. The type check itself runs `ts.createProgram` synchronously on
@@ -809,9 +800,10 @@ async function runJavaScriptLike(spec: LessonRunnerSpec, code: string, runMode: 
     if (typeCheck.diagnostics.length > 0) {
       return typeCheckFailureResult(spec, runMode, typeCheck);
     }
+    if (typeof typeCheck.javascript !== "string") throw new Error("Missing compiler output.");
+    runtimeCode = typeCheck.javascript;
   }
 
-  const runtimeCode = spec.language === "typescript" ? stripTypeScript(code) : code;
   return runJavaScriptInWorker(spec, runtimeCode, runMode);
 }
 
@@ -833,6 +825,7 @@ async function runPreemptible(
 
   const deadline = Date.now() + spec.timeoutMs;
   const remaining = (): number => Math.max(1, deadline - Date.now());
+  let runtimeCode = code;
 
   if (spec.language === "typescript") {
     assertTypeScriptSourceWithinLimit(code);
@@ -844,9 +837,10 @@ async function runPreemptible(
         learnerMessage: typeCheck.learnerMessage
       });
     }
+    if (typeof typeCheck.javascript !== "string") throw new Error("Missing compiler output.");
+    runtimeCode = typeCheck.javascript;
   }
 
-  const runtimeCode = spec.language === "typescript" ? stripTypeScript(code) : code;
 
   if (runMode === "run_file") {
     const result = await runtime.exec({
@@ -942,12 +936,15 @@ async function getPyodide(): Promise<any> {
         throw new Error("Pyodide runtime loaded without loadPyodide.");
       }
 
-      pyodideRuntime = await window.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+      pyodideRuntime = await window.loadPyodide({ packages: ["sqlite3"], indexURL: PYODIDE_INDEX_URL });
       return pyodideRuntime;
     }
 
-    const pyodide = await importRuntimeModule("pyodide") as { loadPyodide: () => Promise<unknown> };
-    pyodideRuntime = await pyodide.loadPyodide();
+    const pyodide = await importRuntimeModule("pyodide") as { loadPyodide: (options: { packages: string[]; packageCacheDir: string }) => Promise<unknown> };
+    pyodideRuntime = await pyodide.loadPyodide({
+      packages: ["sqlite3"],
+      packageCacheDir: process.cwd() + "/public/sandbox-assets/pyodide/"
+    });
     return pyodideRuntime;
   })().catch((error) => {
     // Clear the rejected promise so a transient boot failure can be retried.
@@ -1029,7 +1026,9 @@ async function runPythonFile(code: string): Promise<RunnerExecution> {
     // Direct execution is the "run the file" scenario: `__name__` is "__main__",
     // so `if __name__ == "__main__":` blocks run, matching `python file.py`.
     pyodide.globals.set("__name__", PYTHON_DIRECT_RUN_NAME);
-    await pyodide.runPythonAsync(code);
+    await pyodide.runPythonAsync(
+      `exec(${JSON.stringify(code)}, {'__builtins__': __builtins__, '__name__': __name__})`
+    );
   } catch (error) {
     executionError = error instanceof Error ? error.message : String(error);
     // Bypass the output budget so a truncated stdout cannot hide the failure.
