@@ -8,6 +8,7 @@ import {
   addEvidenceItem,
   createInitialProgress,
   dismissDashboardTour,
+  ensureProgressProfile,
   generateWeeklyReport,
   markReviewHint,
   recordCodeRunAttempt,
@@ -85,7 +86,7 @@ const LEGACY_WEB_PROGRESS_KEY = "careerforge.progress.v1";
 function createInitialProgressFromStored(storedProgress: Partial<UserProgress>): UserProgress {
   const initialProgress = createInitialProgress();
 
-  return {
+  return ensureProgressProfile({
     ...initialProgress,
     ...storedProgress,
     profile: {
@@ -108,7 +109,7 @@ function createInitialProgressFromStored(storedProgress: Partial<UserProgress>):
     reviewEvents: storedProgress.reviewEvents ?? [],
     weeklyReports: storedProgress.weeklyReports ?? [],
     updatedAt: storedProgress.updatedAt ?? new Date().toISOString()
-  };
+  });
 }
 
 function createInitialProgressSafe(serializedProgress: string): UserProgress {
@@ -210,7 +211,11 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
     if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return true;
     try {
       const active = window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null;
-      if (!active && readStoredProgress().restoreTransactionId === progressRef.current.restoreTransactionId) return false;
+      // Compare only the identity here. Full migration on every update would
+      // reprocess the entire retained run and evidence history on each write.
+      const stored = window.localStorage.getItem(WEB_PROGRESS_KEY);
+      const durableId = stored ? JSON.parse(stored).restoreTransactionId : undefined;
+      if (!active && durableId === progressRef.current.restoreTransactionId) return false;
       dropDraftMirror();
       recoveryGate.block("A backup was opened in another tab. Finish the restore there, then reload saved work here.");
     } catch {
