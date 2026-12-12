@@ -1,0 +1,7 @@
+// Gradle 9 removed IBM_SEMERU. Included plugin builds still request Foojay 0.5.
+// Apply with --init-script to cover the React Native composite builds as well.
+beforeSettings { settings ->
+  settings.pluginManagement.resolutionStrategy.eachPlugin {
+    if (requested.id.id == "org.gradle.toolchains.foojay-resolver-convention") useVersion("1.0.0")
+  }
+}
