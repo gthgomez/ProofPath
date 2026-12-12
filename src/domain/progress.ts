@@ -3,7 +3,7 @@ import { createProofArtifactFromAttempt, formatProofArtifactVerifierOutput, norm
 import { classifyEvidenceTrust, isCommitHashLike, isUrlLike, normalizeTrustClassification } from "@/domain/evidence-trust";
 import { advanceReviewItem, createReviewItem, recordReviewEvent, removeReviewItem, reviewKey, upsertReviewItem } from "@/domain/review";
 import { createWeeklyReportSnapshot, upsertWeeklyReport } from "@/domain/weekly-report";
-import type { CodeRunAttempt, ContentPack, EvidenceItem, EvidenceTestStatus, EvidenceTrustClassification, EvidenceType, Lesson, ProjectMission, ProofArtifact, Quiz, QuizAttempt, ReadmeStatus, ReviewRating, ReviewTargetType, UserProfile, UserProgress, WeeklyPlanTask } from "./types";
+import type { CodeRunAttempt, ContentPack, EvidenceItem, EvidenceTestStatus, EvidenceType, Lesson, ProjectMission, ProofArtifact, Quiz, QuizAttempt, ReadmeStatus, ReviewRating, ReviewTargetType, UserProfile, UserProgress, WeeklyPlanTask } from "./types";
 
 export type MissionProofCategory = "verification" | "artifact" | "documentation";
 
@@ -36,8 +36,6 @@ interface EvidenceDraft {
   deploymentUrl?: string;
   verifierOutput?: string;
   reflection?: string;
-  proofArtifact?: ProofArtifact;
-  trust?: EvidenceTrustClassification;
 }
 
 function uniqueValues(values: string[]): string[] {
@@ -131,7 +129,7 @@ export function normalizeEvidenceItem(item: StoredEvidenceItem): EvidenceItem {
 
   return {
     ...item,
-    linkedSkillIds: item.linkedSkillIds ?? [],
+    linkedSkillIds: uniqueValues(item.linkedSkillIds ?? []),
     testStatus: item.testStatus ?? "unknown",
     readmeStatus: item.readmeStatus ?? "missing",
     trust: inferredTrust,
@@ -852,6 +850,15 @@ export function setWeeklyPlanTaskCompletion(progress: UserProgress, taskId: stri
   }, now);
 }
 
+function availableHistoryId(prefix: string, rows: { id: string }[]): string {
+  // Length stops increasing when the retained history reaches its cap. Two
+  // callbacks can also share a millisecond on a low-resolution device clock.
+  const used = new Set(rows.map(row => row.id));
+  let suffix = rows.length + 1;
+  while (used.has(`${prefix}-${suffix}`)) suffix++;
+  return `${prefix}-${suffix}`;
+}
+
 export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, now = new Date().toISOString()): UserProgress {
   const validationError = validateEvidenceDraft(draft);
 
@@ -860,7 +867,7 @@ export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, no
   }
 
   const evidenceItem: EvidenceItem = {
-    id: `evidence-${now.replace(/[^0-9]/g, "")}-${progress.evidenceItems.length + 1}`,
+    id: availableHistoryId(`evidence-${now.replace(/[^0-9]/g, "")}`, progress.evidenceItems),
     type: draft.type,
     title: draft.title.trim(),
     body: draft.body.trim(),
@@ -876,9 +883,9 @@ export function addEvidenceItem(progress: UserProgress, draft: EvidenceDraft, no
     deploymentUrl: optionalTrimmed(draft.deploymentUrl),
     verifierOutput: optionalTrimmed(draft.verifierOutput),
     reflection: optionalTrimmed(draft.reflection),
-    proofArtifact: draft.proofArtifact,
-    trust: draft.trust ?? classifyEvidenceTrust({
-      proofArtifact: draft.proofArtifact,
+    // Manual submissions cannot select their own provenance. Only a passing
+    // local execution may create a proof artifact.
+    trust: classifyEvidenceTrust({
       repoUrl: optionalTrimmed(draft.repoUrl),
       commitHash: optionalTrimmed(draft.commitHash),
       verifierOutput: optionalTrimmed(draft.verifierOutput)
@@ -909,7 +916,7 @@ export function submitQuizAttempt(progress: UserProgress, quiz: Quiz, selectedCh
   if (!valid) return progress;
   const passed = score >= quiz.passingScore;
   const attempt: QuizAttempt = {
-    id: `quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}-${progress.quizAttempts.length + 1}`,
+    id: availableHistoryId(`quiz-attempt-${quiz.id}-${now.replace(/[^0-9]/g, "")}`, progress.quizAttempts),
     quizId: quiz.id,
     selectedChoiceIndexes: [...selectedChoiceIndexes],
     questionIds: quiz.questions.map(question => question.id),

@@ -441,3 +441,11 @@ describe("draft import rollback with session-memory adapters", () => {
     }
   });
 });
+
+it("exports the latest durable edit after a second tab changes a draft", async () => {
+  const id = "shared-lesson";
+  await saveEditorDraft(id, "original");
+  window.localStorage.setItem(draftStorageKey(id), "other tab");
+  expect((await editorDraftStore.exportAll())[id]).toEqual({ status: "draft", code: "other tab" });
+  await clearEditorDraft(id);
+});

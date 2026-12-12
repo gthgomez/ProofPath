@@ -81,6 +81,18 @@ const progressBackupSchema = z.object({
   drafts: z.record(z.string(), progressBackupDraftSchema).default({})
 });
 
+// Enforce the same row identities on web and SQLite before staging drafts.
+// Guessing which of two histories should win could discard legitimate work.
+function duplicateHistory(progress: UserProgress | z.output<typeof userProgressSchema>): boolean {
+  const tables = [progress.quizAttempts, progress.codeRunAttempts, progress.reviewEvents,
+    progress.weeklyReports, progress.evidenceItems];
+  if (tables.some(rows => rows && new Set(rows.map(row => row.id)).size !== rows.length)) return true;
+  const pending = progress.reviewItems ?? [];
+  return new Set(pending.map(item => `${item.targetType}:${item.targetId}`)).size !== pending.length;
+}
+
+const duplicateHistoryMessage = "The backup contains duplicate history records. Choose a backup with unique record IDs.";
+
 function sanitizeEvidenceForBackup(item: EvidenceItem): EvidenceItem {
   if (!item.proofArtifact) {
     return item;
@@ -249,6 +261,8 @@ export function parseProgressBackup(raw: string, now = new Date().toISOString())
     return { error: `This backup was created by a newer ProofPath version (${result.data.version}).` };
   }
 
+  if (duplicateHistory(result.data.progress)) return { error: duplicateHistoryMessage };
+
   if (Object.keys(result.data.drafts).length > MAX_DRAFT_COUNT) {
     return { error: "This backup contains too many editor drafts to restore safely." };
   }
@@ -295,6 +309,7 @@ export function restoreProgressBackup(
   backup: ProgressBackup,
   now = new Date().toISOString()
 ): UserProgress {
+  if (duplicateHistory(backup.progress)) throw new Error(duplicateHistoryMessage);
   const importedProgress = sanitizeImportedProgress(backup.progress, now);
   const normalized = ensureProgressProfile(
     importedProgress as unknown as Parameters<typeof ensureProgressProfile>[0],
