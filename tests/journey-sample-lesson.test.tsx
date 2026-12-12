@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
-import { __setSandboxOutcome } from "./mocks/sandbox-runner";
+import { resetDraftStoreForTests, saveEditorDraft } from "@/storage/draft-store";
+import { __lastSandboxCall, __setSandboxOutcome } from "./mocks/sandbox-runner";
 import {
   answerQuiz,
   clearStoredProgress,
@@ -20,7 +21,8 @@ vi.mock("react-native-safe-area-context", () => import("./mocks/safe-area-contex
 const SAMPLE_LESSON_ID = "lesson-python-zero-first-script";
 
 describe("sample lesson journey without onboarding", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await resetDraftStoreForTests();
     clearStoredProgress();
     __setSandboxOutcome("pass");
   });
@@ -55,6 +57,7 @@ describe("sample lesson journey without onboarding", () => {
 
     // The optional lab must stay distinguishable with both editors open.
     fireEvent.click(screen.getByRole("button", { name: "Try a two-line challenge" }));
+    await screen.findByLabelText("Transfer code editor");
     for (const name of ["Run file", "Run practice file", "Reset practice", "Reset starter", "Check practice code"]) {
       expect(screen.getByRole("button", { name })).toHaveTextContent(name);
     }
@@ -91,5 +94,35 @@ describe("sample lesson journey without onboarding", () => {
     expect(await screen.findByText("Running Your First Script")).toBeInTheDocument();
     const reloaded = readStoredProgress();
     expect(reloaded?.durableLessonMiniProjectIds ?? []).toContain(SAMPLE_LESSON_ID);
+  });
+
+  it.each(["fail", "one miss"])("offers ungraded repair after %s without changing the checkpoint", async result => {
+    const repaired = 'print("Ready?")\nprint("Go!")';
+    if (result === "one miss") await saveEditorDraft(SAMPLE_LESSON_ID + "-retry", repaired);
+    renderLessonScreen(SAMPLE_LESSON_ID);
+    await continueForward();
+    await continueForward();
+    await clickRunChecks();
+    fireEvent.click(screen.getByRole("button", { name: "Take checkpoint" }));
+    const quiz = getQuizForLesson(SAMPLE_LESSON_ID);
+    await answerQuiz(quiz, result === "fail" ? "wrong" : "correct");
+    const first = quiz.questions[0];
+    fireEvent.click(screen.getByRole("button", { name: first.choices[(first.correctChoiceIndex + 1) % first.choices.length] }));
+    fireEvent.click(getQuizSubmitButton());
+    const retry = await screen.findByLabelText("Retry code editor");
+    expect(screen.getByText(first.explanation)).toBeInTheDocument();
+    const original = readStoredProgress();
+    expect(original?.quizAttempts[0].passed).toBe(result !== "fail");
+    if (result === "one miss") expect(retry).toHaveValue(repaired);
+    else fireEvent.change(retry, { target: { value: repaired } });
+    fireEvent.click(screen.getByRole("button", { name: "Check practice code" }));
+    expect(await screen.findByText(/Practice passed/)).toBeInTheDocument();
+    expect(__lastSandboxCall()?.code).toBe(repaired);
+    fireEvent.change(retry, { target: { value: 'print("changed")' } });
+    expect(screen.queryByText("Lesson passed previously")).toBeNull();
+    expect(readStoredProgress()).toEqual(original);
+    fireEvent.click(screen.getByRole("button", { name: result === "fail" ? "Try again" : "Start a fresh attempt" }));
+    expect(screen.queryByLabelText("Retry code editor")).toBeNull();
+    expect(getQuizSubmitButton()).toBeDisabled();
   });
 });

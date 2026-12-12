@@ -55,16 +55,16 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], handoff, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], practiceAction, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
   const runGenerationRef = useRef(0);
-  const lastHandoffToken = useRef<number | null>(null);
+  const [draftLoad, setDraftLoad] = useState<"loading" | "ready" | "unavailable">("loading");
   const webViewRef = useRef<React.ElementRef<typeof WebView>>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRequestIdRef = useRef<string | null>(null);
   // The full request context, not just the ID: accepted results must match the
   // lesson, language, mode, and exact code snapshot that were sent.
-  const activeRequestRef = useRef<NativeWebViewRunnerRequest | null>(null);
+  const activeRequestRef = useRef<(NativeWebViewRunnerRequest & { practice?: (output: string) => void }) | null>(null);
   const editedRef = useRef(false);
   const latestRunRef = useRef(latestRun);
   latestRunRef.current = latestRun;
@@ -84,17 +84,19 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   useEffect(() => {
     let cancelled = false;
     editedRef.current = false;
+    setDraftLoad("loading");
     setRunError(null);
     setCopyStatus(null);
 
-    // Hydrate from the SQLite-backed draft store. An edit made before hydration
-    // wins over the stored draft, and a durable reset tombstone wins over the
-    // last executed snapshot so old code cannot reappear after a restart.
+    // Load the durable draft before exposing an editor or any run action.
+    // An explicit reset takes precedence over the last executed snapshot.
+    setDraftStatus(null);
     void getEditorDraft(lessonId)
       .then((state) => {
         if (cancelled || editedRef.current) {
           return;
         }
+        setDraftLoad("ready");
         if (state.status === "draft") {
           setCode(state.code);
         } else if (state.status === "reset") {
@@ -105,6 +107,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       })
       .catch(() => {
         if (!cancelled && !editedRef.current) {
+          setDraftLoad("unavailable");
           setCode(latestRunRef.current?.codeSnapshot ?? runnerSpec.starterCode);
           setDraftStatus("Draft storage is unavailable on this device. Your edit is kept for this session only.");
         }
@@ -116,19 +119,6 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     };
   }, [runnerSpec.starterCode, lessonId]);
 
-  useEffect(() => {
-    if (!handoff || handoff.token === lastHandoffToken.current) {
-      return;
-    }
-    lastHandoffToken.current = handoff.token;
-    invalidateRun();
-    editedRef.current = true;
-    setCode(handoff.code);
-    setRunError(null);
-    setDraftStatus("Practice code loaded. Practice runs are not graded; use Run checks here when you are ready to verify.");
-    void saveEditorDraft(lessonId, handoff.code);
-  }, [handoff, lessonId]);
-
   const invalidateRun = (): void => {
     runGenerationRef.current += 1;
     setIsRunning(false);
@@ -136,6 +126,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     setCopyStatus(null);
     setRunError(null);
     if (activeRequestRef.current) {
+      activeRequestRef.current.practice?.("Practice stopped because the editor changed.");
       clearRunnerTimeout();
       clearPhaseTimeout();
       setIsBridgeReady(false);
@@ -237,7 +228,6 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     const generation = ++runGenerationRef.current;
     const now = new Date().toISOString();
     const policyViolations = validateSandboxSubmission(runnerSpec, code);
-    const nativeTimeoutMs = nativeRunTimeoutMs(runnerSpec.timeoutMs, runnerSpec.language, isRuntimeWarm);
 
     setRunError(null);
     setIsRunning(true);
@@ -310,24 +300,34 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       return;
     }
 
-    if (!isBridgeReady) {
+    if (!isBridgeReady || !webViewRef.current) {
       setRunError("Native sandbox is still starting. Try again in a moment.");
       setIsRunning(false);
       return;
     }
 
+    startBridgeRun(runMode, code, now);
+  };
+
+  const startBridgeRun = (
+    runMode: CodeRunMode, source: string, now: string, practice?: (output: string) => void
+  ): void => {
+    const nativeTimeoutMs = nativeRunTimeoutMs(runnerSpec.timeoutMs, runnerSpec.language, isRuntimeWarm);
     const requestId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     activeRequestIdRef.current = requestId;
 
     const request: NativeWebViewRunnerRequest = {
       requestId,
-      lessonId,
-      spec: runnerSpec,
-      code,
+      lessonId: practice ? `${lessonId}-practice` : lessonId,
+      spec: practice
+        ? { ...runnerSpec, starterCode: source, visibleTests: [], hiddenTests: [], expectedOutput: [] }
+        : runnerSpec,
+      code: source,
       now,
       runMode
     };
-    activeRequestRef.current = request;
+    // The callback stays on the native side and is bound to this exact request.
+    activeRequestRef.current = { ...request, practice };
     const payload = JSON.stringify({ type: "run", request });
 
     phaseTimeoutRef.current = setTimeout(() => {
@@ -347,13 +347,17 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       // bridge; re-grant the startup allowance for its first run.
       setIsRuntimeWarm(false);
       setWebViewKey((current) => current + 1);
+      if (practice) {
+        practice(formatNativeTimeoutFeedback(runnerSpec.language, nativeTimeoutMs));
+        return;
+      }
       onRunPassed(
         buildFailedAttempt(
           formatNativeTimeoutFeedback(runnerSpec.language, nativeTimeoutMs),
           now,
           nativeTimeoutMs,
           runMode,
-          timedOutRequest?.code ?? code
+          timedOutRequest?.code ?? source
         )
       );
     }, nativeTimeoutMs);
@@ -403,20 +407,70 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
         setIsBridgeReady(false);
         setIsRuntimeWarm(false);
         setWebViewKey((current) => current + 1);
+        if (activeRequest.practice) {
+          activeRequest.practice("Discarded an inconsistent practice result. Run again.");
+          return;
+        }
         setRunError(`Discarded an inconsistent sandbox result (${integrity.reason}). Run again to produce a verifiable result.`);
         return;
       }
 
+      if (activeRequest.practice) {
+        activeRequest.practice([attempt.stdout, attempt.stderr].filter(Boolean).join("\n"));
+        return;
+      }
       onRunPassed(attempt);
     }
   };
 
-  useImperativeHandle(footerAction, () => ({
-    runChecks() {
-      if (!isSaving && !isRunning) void runCode("run_checks");
+  useImperativeHandle(practiceAction, () => ({
+    open(source, replace) {
+      if (isSaving || isRunning || (draftLoad !== "ready" && !editedRef.current)) return "busy";
+      if (source === code) return "loaded";
+      if (!replace && code !== runnerSpec.starterCode) return "conflict";
+      invalidateRun();
+      setCode(source);
+      persistDraft(source);
+      return "loaded";
+    },
+    runFile(source, finish) {
+      const violations = validateSandboxSubmission(runnerSpec, source);
+      if (violations.length > 0) {
+        finish(violations.map(v => formatPolicyViolationFeedback(v, runnerSpec.language)).join("\n\n"));
+        return;
+      }
+      // Practice edits can outgrow a beginner lesson's restricted interpreter.
+      // Keep the instant path for supported examples and let full Python
+      // handle unfamiliar expressions and report real interpreter errors.
+      if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)
+        && canRunNativePythonProof({ ...runnerSpec, starterCode: source })) {
+        const attempt = runNativePythonFile(`${lessonId}-practice`, source);
+        if (attempt.passed) {
+          finish(attempt.stdout);
+          return;
+        }
+      }
+      if (isSaving || isRunning || activeRequestRef.current || !isBridgeReady || !webViewRef.current) {
+        finish("The sandbox is busy or starting. Try again in a moment.");
+        return;
+      }
+      setIsRunning(true);
+      setActiveRunMode("run_file");
+      setActivePhaseIndex(0);
+      startBridgeRun("run_file", source, new Date().toISOString(), finish);
     }
   }));
-  useEffect(() => onBusyChange?.(isRunning), [onBusyChange, isRunning]);
+
+  useImperativeHandle(footerAction, () => ({
+    runChecks() {
+      if (!isSaving && !isRunning && draftLoad !== "loading") void runCode("run_checks");
+    }
+  }));
+  useEffect(() => onBusyChange?.(isRunning || draftLoad === "loading"), [onBusyChange, isRunning, draftLoad]);
+
+  // Do not expose a runnable starter for a frame while a different saved
+  // program is still loading. Run actions must always see the rendered text.
+  if (draftLoad === "loading") return <MutedText accessibilityLiveRegion="polite">Loading your draft…</MutedText>;
 
   const copyRunOutput = async (): Promise<void> => {
     if (!latestRun) {
@@ -458,9 +512,9 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   const restored = Boolean(latestRun?.importedAt);
   const verifiedRun = currentDraftMatchesLastRun && !restored ? latestRun : undefined;
   const draftUnverified = Boolean(latestRun) && !currentDraftMatchesLastRun;
-  const historicalPass = historicalAchievement
+  const historicalPass = !practiceLabel && (historicalAchievement
     || learnerAttemptHistory.some((attempt) => !attempt.importedAt && attempt.runMode === "run_checks" && attempt.passed)
-    || (latestRun?.runMode === "run_checks" && latestRun.passed);
+    || (latestRun?.runMode === "run_checks" && latestRun.passed));
   const proofCaptured = verifiedRun?.runMode === "run_checks" && verifiedRun.passed;
   const fileRan = verifiedRun?.runMode === "run_file" && verifiedRun.passed;
   const runtimeCapabilities = runtimeCapabilitiesFor(runnerSpec.language);
@@ -500,6 +554,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   return (
     <View style={styles.codeLab}>
       <WebView
+        ref={webViewRef}
         {...NATIVE_SANDBOX_WEBVIEW_SECURITY_PROPS}
         cacheEnabled={false}
         incognito
@@ -587,7 +642,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
           {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
           {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
-          {verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
+          {!practiceLabel && verifiedRun && !isRunning ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
         </Row>
         <MutedText>
           {isRunning
@@ -595,7 +650,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
             : restored
             ? "Restored from a backup. Run checks here to verify this draft."
             : proofCaptured
-            ? practiceLabel ? "Practice passed. Use the graded Code Lab for lesson credit." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
+            ? practiceLabel ? "Practice passed. This exercise leaves your lesson score unchanged." : "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
             : practiceLabel && (draftUnverified || fileRan || !verifiedRun)
               ? "Run practice file to inspect output. Check practice code to test your answer."
               : draftUnverified
@@ -607,6 +662,8 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
                 : verifiedRun
                   ? privateVerificationFailed
                     ? "Visible checks passed, but private verification did not. Re-read the lesson goal and refine the solution without expecting a checklist of hidden cases."
+                    : lessonId.endsWith("-first-script-retry")
+                      ? "Close the quote after the question mark. Then print Go! on a new line."
                     : lessonId.endsWith("-first-script-repair")
                       ? "Line 1 needs a closing quote before the final parenthesis. Match the opening quote, then run again."
                       : lessonId.endsWith("-first-script-transfer")
@@ -738,15 +795,15 @@ function CodeRunResult({
           >
             {practiceLabel ? "Copy practice stderr" : "Copy stderr"}
           </ButtonShell>
-          <ButtonShell
+          {!practiceLabel ? <ButtonShell
             accessibilityHint="Copies a short check summary for evidence review."
             onPress={onCopyProofSummary}
             size="compact"
             tone="green"
             variant="secondary"
           >
-            {practiceLabel ? "Copy practice check summary" : "Copy check summary"}
-          </ButtonShell>
+            Copy check summary
+          </ButtonShell> : null}
         </Row>
       ) : null}
       {copyStatus ? <MutedText>{copyStatus}</MutedText> : null}

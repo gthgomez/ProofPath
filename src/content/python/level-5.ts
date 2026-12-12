@@ -5,21 +5,70 @@ import { proofLesson } from "./shared";
 // Practice Reps for Level 5
 // ---------------------------------------------------------------------------
 
+// Practice cards can run in any order. Keep each example
+// complete without relying on a learner having run a previous card.
+const parseRowExample = `def parse_row(row):
+    parts = row.split(",")
+    if len(parts) != 3:
+        return {"error": "expected 3 columns"}
+    date, topic, minutes = parts
+    if not topic.strip():
+        return {"error": "topic is required"}
+    try:
+        return {"date": date, "topic": topic, "minutes": int(minutes)}
+    except ValueError:
+        return {"error": "minutes must be a number"}
+
+`;
+
+const parseRowsExample = parseRowExample + `def parse_rows(rows):
+    accepted, rejected = [], []
+    for number, row in enumerate(rows, start=1):
+        result = parse_row(row)
+        if "error" in result:
+            rejected.append({"row_number": number, "row": row, "reason": result["error"]})
+        else:
+            accepted.append(result)
+    return accepted, rejected
+
+`;
+
+const parseCliExample = `import argparse
+
+def parse_cli(args):
+    parser = argparse.ArgumentParser(prog="study_tracker", exit_on_error=False)
+    parser.add_argument("--topic", required=True)
+    parser.add_argument("--minutes", required=True, type=int)
+    return vars(parser.parse_args(args))
+
+`;
+
+const readSessionsExample = `import csv
+from io import StringIO
+
+def read_sessions(csv_text):
+    rows = list(csv.DictReader(StringIO(csv_text)))
+    for row in rows:
+        row["minutes"] = int(row["minutes"])
+    return rows
+
+`;
+
 const pythonParserTestPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "def test_parse_second_valid_row():\n    assert parse_row('2026-05-08,git,15')['topic'] == 'git'\n    assert parse_row('2026-05-08,git,15')['minutes'] == 15",
+    starterCode: parseRowExample + "def test_parse_second_valid_row():\n    assert parse_row('2026-05-08,git,15')['topic'] == 'git'\n    assert parse_row('2026-05-08,git,15')['minutes'] == 15\n\ntest_parse_second_valid_row()\nprint(\"git: 15 minutes\")",
     expectedOutput: "A second clean row passes with topic git and minutes 15.",
     checkYourAnswer: "This repeats the happy path with new data. If the test only passes for python and 30, the parser is memorizing the example instead of parsing rows.",
     tier: "replicate"
   },
   {
-    starterCode: "def test_rejects_missing_topic():\n    result = parse_row('2026-05-08,,15')\n    assert result['error'] == 'topic is required'",
+    starterCode: parseRowExample + "def test_rejects_missing_topic():\n    result = parse_row('2026-05-08,,15')\n    assert result['error'] == 'topic is required'\n\ntest_rejects_missing_topic()\nprint(\"topic is required\")",
     expectedOutput: "The missing-topic row is rejected with topic is required.",
     checkYourAnswer: "This is a different failure from bad minutes. A useful parser explains which field failed so the user can fix the row.",
     tier: "diagnose"
   },
   {
-    starterCode: "def test_parse_file_rows_mixed():\n    accepted, rejected = parse_rows(['2026-05-08,git,15', 'bad-row'])\n    assert len(accepted) == 1\n    assert rejected[0]['error'] == 'expected 3 columns'",
+    starterCode: parseRowsExample + "def test_parse_file_rows_mixed():\n    accepted, rejected = parse_rows(['2026-05-08,git,15', 'bad-row'])\n    assert len(accepted) == 1\n    assert rejected[0]['reason'] == 'expected 3 columns'\n\ntest_parse_file_rows_mixed()\nprint(\"1 accepted, 1 rejected\")",
     expectedOutput: "One accepted row and one rejected row are both accounted for.",
     checkYourAnswer: "This is the project-shaped rep: the parser must handle a mixed file, not just one isolated string.",
     tier: "synthesize"
@@ -28,19 +77,24 @@ const pythonParserTestPracticeReps: LessonPracticeBlock[] = [
 
 const pythonCliArgumentPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "parsed = parse_cli(['--topic', 'git', '--minutes', '15'])\nsummary = f\"{parsed['topic']}: {parsed['minutes']} minutes\"\nprint(summary)",
+    starterCode: parseCliExample + "parsed = parse_cli(['--topic', 'git', '--minutes', '15'])\nsummary = f\"{parsed['topic']}: {parsed['minutes']} minutes\"\nprint(summary)",
     expectedOutput: "git: 15 minutes from parsed CLI arguments.",
     checkYourAnswer: "Same idea, new data. If git still prints python, the summary is hardcoded instead of built from parsed arguments.",
     tier: "replicate"
   },
   {
-    starterCode: "try:\n    parse_cli(['--topic', 'git', '--minutes', 'soon'])\nexcept SystemExit:\n    print('bad minutes rejected')",
-    expectedOutput: "bad minutes rejected",
-    checkYourAnswer: "The failure rep proves type=int is doing real boundary work. Invalid terminal text should not become tracker data.",
+    starterCode: parseCliExample + `# Compare the same command with two different minute values.
+print(parse_cli(["--topic", "git", "--minutes", "15"]))
+try:
+    parse_cli(["--topic", "git", "--minutes", "soon"])
+except argparse.ArgumentError as error:
+    print("bad minutes rejected:", error)`,
+    expectedOutput: "The first call returns 15 as an integer. The second reports bad minutes rejected and identifies --minutes.",
+    checkYourAnswer: "type=int rejects 'soon'. With exit_on_error=False you can inspect the ArgumentError directly, without terminating the program.",
     tier: "diagnose"
   },
   {
-    starterCode: "command = 'study_tracker --topic sql --minutes 20'\nparsed = parse_cli(['--topic', 'sql', '--minutes', '20'])\nprint(command)\nprint(parsed)",
+    starterCode: parseCliExample + "command = 'study_tracker --topic sql --minutes 20'\nparsed = parse_cli(['--topic', 'sql', '--minutes', '20'])\nprint(command)\nprint(parsed)",
     expectedOutput: "study_tracker --topic sql --minutes 20\n{'topic': 'sql', 'minutes': 20}",
     checkYourAnswer: "This connects the parser to the real command shape a reviewer would run in the CLI project.",
     tier: "synthesize"
@@ -49,21 +103,32 @@ const pythonCliArgumentPracticeReps: LessonPracticeBlock[] = [
 
 const pythonRejectedRowPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "ROWS = ['2026-05-10,python,25', '2026-05-11,git,15']\naccepted, rejected = parse_rows(ROWS)\nprint(len(accepted), len(rejected))",
+    starterCode: parseRowsExample + "ROWS = ['2026-05-10,python,25', '2026-05-11,git,15']\naccepted, rejected = parse_rows(ROWS)\nprint(len(accepted), len(rejected))",
     expectedOutput: "2 accepted rows and 0 rejected rows.",
     checkYourAnswer: "A good rejected-row reporter also handles the no-error case. Clean files should not invent warnings.",
     tier: "replicate"
   },
   {
-    starterCode: "ROWS = ['2026-05-10,,25']\naccepted, rejected = parse_rows(ROWS)\nprint(rejected[0]['reason'])",
-    expectedOutput: "missing topic is recorded as the rejected-row reason.",
+    starterCode: parseRowsExample + "ROWS = ['2026-05-10,,25']\naccepted, rejected = parse_rows(ROWS)\nprint(rejected[0]['reason'])",
+    expectedOutput: "The rejection reason reads topic is required.",
     checkYourAnswer: "This failure is different from bad minutes and bad columns. Name the exact field that made the row unusable.",
     tier: "diagnose"
   },
   {
-    starterCode: "ROWS = ['2026-05-10,python,25', 'bad-row', '2026-05-11,git,15']\naccepted, rejected = parse_rows(ROWS)\nreport = build_rejected_report(rejected)\nprint(len(accepted))\nprint(report)",
-    expectedOutput: "2 accepted rows plus a row-numbered rejected report for bad-row.",
-    checkYourAnswer: "This is the project-shaped run: clean data continues while rejected data remains visible and fixable.",
+    starterCode: parseRowsExample + `def build_rejected_report(errors):
+    lines = []
+    for error in errors:
+        # Add the original row number at the start of the message.
+        lines.append(f"{error['reason']} -> {error['row']}")
+    return "\\n".join(lines)
+
+ROWS = ['2026-05-10,python,25', 'bad-row', '2026-05-11,git,15']
+accepted, rejected = parse_rows(ROWS)
+report = build_rejected_report(rejected)
+print(len(accepted))
+print(report)`,
+    expectedOutput: "2\nrow 2: expected 3 columns -> bad-row",
+    checkYourAnswer: "Each error already stores row_number from the original file. Insert it before the reason. Move bad-row to the end and check that the number changes to 3.",
     tier: "synthesize"
   }
 ];
@@ -108,7 +173,7 @@ const pythonImportPracticeReps: LessonPracticeBlock[] = [
     tier: "diagnose"
   },
   {
-    starterCode: "# Write a function that accepts a Python dictionary,\n# converts it to JSON using json.dumps,\n# and returns the JSON string.\n# Then test it with this data:\n\ndef to_json(data):\n    pass  # Your code here\n\nsession = {\"topic\": \"git\", \"minutes\": 15}\nresult = to_json(session)\nprint(result)",
+    starterCode: "import json\n\n# Write a function that accepts a Python dictionary,\n# converts it to JSON using json.dumps,\n# and returns the JSON string.\n# Then test it with this data:\n\ndef to_json(data):\n    pass  # Your code here\n\nsession = {\"topic\": \"git\", \"minutes\": 15}\nresult = to_json(session)\nprint(result)",
     expectedOutput: '{"topic": "git", "minutes": 15}',
     checkYourAnswer: "Your to_json function should call json.dumps(data) and return the result. The JSON output must have double quotes around keys and string values.",
     tier: "synthesize"
@@ -307,12 +372,22 @@ const fileInputLesson = proofLesson({
   guidedExercise: "Create two sample rows, one valid and one malformed, then return accepted sessions plus rejected reasons.",
   missionConnection: "This feeds both CLI Study Tracker and Study Data Cleaner.",
   reflectionPrompt: "What malformed row did you handle explicitly, and what row would still be risky?",
-  practiceStarter: "rows = [\n  \"2026-05-07,python,30\",\n  \"bad-row\",\n]\n\n# Write parse_rows(rows) so it returns accepted sessions and rejected reasons.\naccepted, rejected = parse_rows(rows)\nprint(accepted)\nprint(rejected)",
+  practiceStarter: parseRowExample + `def parse_rows(rows):
+    accepted, rejected = [], []
+    for row in rows:
+        result = parse_row(row)
+        # Collect valid sessions. For errors, save the row and reason.
+    return accepted, rejected
+
+rows = ["2026-05-07,python,30", "bad-row"]
+accepted, rejected = parse_rows(rows)
+print(accepted)
+print(rejected)`,
   practiceExpected: "[{'date': '2026-05-07', 'topic': 'python', 'minutes': 30}]\n[{'row': 'bad-row', 'reason': 'expected 3 columns'}]",
   practiceCheck: "You should see one accepted session and one rejected row. Accepted means the row became usable data. Rejected means the row was kept with a reason so the user can fix it.",
   practiceReps: [
     {
-      starterCode: "rows = [\"2026-05-10,java,45\", \"2026-05-11,javascript,20\"]\naccepted, rejected = parse_rows(rows)\nprint(f\"{len(accepted)} sessions, {len(rejected)} rejected\")",
+      starterCode: parseRowsExample + "rows = [\"2026-05-10,java,45\", \"2026-05-11,javascript,20\"]\naccepted, rejected = parse_rows(rows)\nprint(f\"{len(accepted)} sessions, {len(rejected)} rejected\")",
       expectedOutput: "2 sessions, 0 rejected for a valid pair of java and javascript rows.",
       checkYourAnswer: "Same parse_rows pattern, new topic values. If the output shows 2 accepted with correct data, the parser generalizes beyond the worked example.",
       tier: "replicate"
@@ -476,9 +551,19 @@ const parserTestsLesson = proofLesson({
   guidedExercise: "Add one passing test and one rejection test before changing parser code.",
   missionConnection: "This is the verification backbone for Study Data Cleaner.",
   reflectionPrompt: "Which test failed first, and what did the failure teach you about the parser contract?",
-  practiceStarter: "def test_parse_valid_row():\n    assert parse_row(\"2026-05-07,python,30\")[\"minutes\"] == 30\n\n\ndef test_rejects_bad_minutes():\n    result = parse_row(\"2026-05-07,python,soon\")\n    assert result[\"error\"] == \"minutes must be a number\"",
-  practiceExpected: "First run: at least one failing test if the parser does not handle bad minutes yet.\nFinal run: pytest reports both tests pass.",
-  practiceCheck: "A useful test names the exact bad input and expected rejection. Avoid changing the test just to match a weak parser; the test should protect the behavior you want.",
+  practiceStarter: parseRowExample + `def test_parse_valid_row():
+    assert parse_row("2026-05-07,python,30")["minutes"] == 30
+
+
+def test_rejects_bad_minutes():
+    result = parse_row("2026-05-07,python,soon")
+    assert result["error"] == "minutes must be a number"
+
+test_parse_valid_row()
+test_rejects_bad_minutes()
+print("2 checks passed")`,
+  practiceExpected: "2 checks passed. Change the bad input to valid minutes and observe which assertion fails.",
+  practiceCheck: "Both functions run directly here. Change the message in the parser to see a failing assertion, then restore it. On desktop, save the tests in test_parser.py and run python -m pytest.",
   practiceReps: pythonParserTestPracticeReps,
   miniTitle: "Add parser regression tests",
   miniGoal: "Write tests that prove a parser accepts clean rows and rejects bad minutes.",
@@ -631,7 +716,21 @@ const cliArgumentsLesson = proofLesson({
   guidedExercise: "Write a small argparse parser for a topic and minutes pair, then build the summary from the parsed result.",
   missionConnection: "This is the command boundary for the CLI Study Tracker mission.",
   reflectionPrompt: "Which part of your code knows about --topic, and which part only cares about a parsed dictionary?",
-  practiceStarter: "import argparse\n\nargs = [\"--topic\", \"python\", \"--minutes\", \"30\"]\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"study_tracker\")\n    # Add --topic and --minutes here.\n    return parser\n\ndef parse_cli(args):\n    namespace = build_parser().parse_args(args)\n    return {}\n\nparsed = parse_cli(args)\nsummary = \"\"\nprint(parsed)\nprint(summary)",
+  practiceStarter: `import argparse
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="study_tracker")
+    parser.add_argument("--topic", required=True)
+    # Convert minutes to an integer during parsing.
+    parser.add_argument("--minutes", required=True)
+    return parser
+
+def parse_cli(args):
+    return vars(build_parser().parse_args(args))
+
+parsed = parse_cli(["--topic", "python", "--minutes", "30"])
+print(parsed)
+# Print the summary using the parsed values.`,
   practiceExpected: "{'topic': 'python', 'minutes': 30}\npython: 30 minutes",
   practiceCheck: "The parser should return data, not print inside itself. If minutes is still '30' as text, check whether the --minutes argument uses type=int so Python converts it to the number 30.",
   practiceReps: pythonCliArgumentPracticeReps,
@@ -787,24 +886,37 @@ const fileBackedCliLesson = proofLesson({
   guidedExercise: "Build a run_cli function that accepts --input, reads session rows, and returns the calculated summary.",
   missionConnection: "This is the final CLI rehearsal before packaging the project as portfolio proof.",
   reflectionPrompt: "Which function knows about file paths, and which function only knows about session records?",
-  practiceStarter: "import argparse\nimport csv\nfrom io import StringIO\n\nSAMPLE_CSV = \"\"\"date,topic,minutes\n2026-05-07,python,30\n2026-05-08,git,15\n\"\"\"\n\n# Build parser, read sessions, then run with --input sessions.csv.",
+  practiceStarter: readSessionsExample + `import argparse
+
+SAMPLE_CSV = """date,topic,minutes
+2026-05-07,python,30
+2026-05-08,git,15
+"""
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", required=True)
+files = {"sessions.csv": SAMPLE_CSV}
+args = parser.parse_args(["--input", "sessions.csv"])
+sessions = read_sessions(files[args.input])
+# Sum the minutes and print the count and total.
+print(len(sessions), "sessions")`,
   practiceExpected: "2 sessions, 45 minutes",
   practiceCheck: "If the output changes after changing the CSV text, the program is reading the file data. If it stays the same, the summary is probably hardcoded.",
   practiceReps: [
     {
-      starterCode: "csv_content = \"date,topic,minutes\\n2026-05-10,sql,25\\n2026-05-11,git,30\"\nsessions = read_sessions(csv_content)\ntotal = sum(s[\"minutes\"] for s in sessions)\nprint(f\"{len(sessions)} sessions, {total} minutes\")",
+      starterCode: readSessionsExample + "csv_content = \"date,topic,minutes\\n2026-05-10,sql,25\\n2026-05-11,git,30\"\nsessions = read_sessions(csv_content)\ntotal = sum(s[\"minutes\"] for s in sessions)\nprint(f\"{len(sessions)} sessions, {total} minutes\")",
       expectedOutput: "2 sessions, 55 minutes from sql and git sessions.",
       checkYourAnswer: "This calls read_sessions with new data. If the output is always the same, the function is hardcoded instead of reading from the CSV text.",
       tier: "replicate"
     },
     {
       starterCode: "csv_text = \"date,topic\\n2026-05-10,python,30\\n2026-05-11,git,15\"\nfrom io import StringIO\nimport csv\nf = StringIO(csv_text)\nreader = csv.DictReader(f)\nfor row in reader:\n    print(row)",
-      expectedOutput: "Only two keys 'date' and 'topic' appear — minutes is missing because the CSV header declares only two columns.",
+      expectedOutput: "The columns are date and topic. DictReader puts the extra value in a list under the key None because no header names it.",
       checkYourAnswer: "The header line says 'date,topic' but data rows have three columns. The header must include 'minutes' for that column to be parsed by DictReader.",
       tier: "diagnose"
     },
     {
-      starterCode: "# Write read_sessions(csv_text) that parses CSV content\n# and returns session dicts with 'date','topic','minutes'(int)\n# Then test it:\n\ncsv = \"date,topic,minutes\\n2026-05-10,python,30\"\nsessions = []  # Replace with your read_sessions call\nprint(f\"{len(sessions)} session(s)\")\nif sessions:\n    print(sessions[0]['topic'], sessions[0]['minutes'])",
+      starterCode: "import csv\nfrom io import StringIO\n\n# Write read_sessions(csv_text) that parses CSV content\n# and returns session dicts with 'date','topic','minutes'(int)\n# Then test it:\n\ncsv_text = \"date,topic,minutes\\n2026-05-10,python,30\"\nsessions = []  # Replace with your read_sessions call\nprint(f\"{len(sessions)} session(s)\")\nif sessions:\n    print(sessions[0]['topic'], sessions[0]['minutes'])",
       expectedOutput: "1 session with topic python and 30 as an integer.",
       checkYourAnswer: "The CSV text should become one session with correct fields. If the output is 0 sessions, the reader isn't extracting rows from the CSV string.",
       tier: "synthesize"
@@ -957,7 +1069,24 @@ const cliPolishLesson = proofLesson({
   guidedExercise: "Add description, help text, defaults, and choices to the tracker parser, then inspect the generated help output.",
   missionConnection: "This is the last CLI quality pass before the project becomes portfolio evidence.",
   reflectionPrompt: "Which user mistake should argparse catch, and which mistake belongs in your own file or row validation?",
-  practiceStarter: "import argparse\n\n\ndef build_parser():\n    parser = argparse.ArgumentParser(prog=\"study_tracker\")\n    # Add description, --input, --format, and --min-minutes.\n    return parser\n\nparser = build_parser()\nparsed = parser.parse_args([\"--input\", \"sessions.csv\"])\nhelp_text = parser.format_help()\nprint(parsed.input)\nprint(parsed.format)\nprint(parsed.min_minutes)\nprint(\"--input\" in help_text)",
+  practiceStarter: `import argparse
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="study_tracker")
+    parser.add_argument("--input", required=True)
+    # Add a description and defaults for both optional flags.
+    parser.add_argument("--format", choices=["text", "json"])
+    parser.add_argument("--min-minutes", type=int)
+    return parser
+
+parser = build_parser()
+parsed = parser.parse_args(["--input", "sessions.csv"])
+help_text = parser.format_help()
+print(parsed.input)
+print(parsed.format)
+print(parsed.min_minutes)
+print("--input" in help_text)`,
   practiceExpected: "sessions.csv\ntext\n0\nTrue",
   practiceCheck: "If --format is missing, add a default. If --input is not in help_text, the user cannot discover the required file flag from --help. Good help text reduces guessing.",
   practiceReps: [
@@ -974,7 +1103,26 @@ const cliPolishLesson = proofLesson({
       tier: "diagnose"
     },
     {
-      starterCode: "# Build an ArgumentParser that:\n# - Has description \"Study session reporter\"\n# - Accepts --input (required, help=\"Path to CSV\")\n# - Accepts --format with choices text/json, default text\n# - Has --min-minutes with type=int and default 0\n\n# Write your build_parser function:\ndef build_parser():\n    pass  # Your code here\n\n# Test it:\nparser = build_parser()\nargs = parser.parse_args([\"--input\", \"data.csv\"])\nprint(args.format, args.min_minutes)",
+      starterCode: `import argparse
+
+# Build an ArgumentParser that:
+# - Has description "Study session reporter"
+# - Accepts --input (required, help="Path to CSV")
+# - Accepts --format with choices text/json, default text
+# - Has --min-minutes with type=int and default 0
+
+# Write your build_parser function:
+def build_parser():
+    parser = argparse.ArgumentParser()
+    # Define all three options and return the parser.
+
+# Test it:
+parser = build_parser()
+if parser is None:
+    print("Finish build_parser and return the parser.")
+else:
+    args = parser.parse_args(["--input", "data.csv"])
+    print(args.format, args.min_minutes)`,
       expectedOutput: "Default values 'text' and 0 are used when optional flags are omitted.",
       checkYourAnswer: "Default values make the CLI easier to use. If you get an error about missing --format, you need a default= value in the add_argument call.",
       tier: "synthesize"
@@ -1302,7 +1450,18 @@ const rejectedRowReportLesson = proofLesson({
   guidedExercise: "Parse mixed rows, keep accepted records, build a rejected-row report, and prove both sides are inspectable.",
   missionConnection: "This deepens the Study Data Cleaner mission and makes the tracker safer for real user-created files.",
   reflectionPrompt: "Which bad row should stop the whole program, and which bad row can be reported while the clean rows still succeed?",
-  practiceStarter: "ROWS = [\n    \"2026-05-07,python,30\",\n    \"bad-row\",\n    \"2026-05-08,git,soon\",\n    \"2026-05-09,sql,20\",\n]\n\n# Parse accepted rows and build a rejected-row report.",
+  practiceStarter: parseRowsExample + `ROWS = [
+    "2026-05-07,python,30",
+    "bad-row",
+    "2026-05-08,git,soon",
+    "2026-05-09,sql,20",
+]
+
+accepted, rejected = parse_rows(ROWS)
+print(len(accepted), "accepted")
+# Format each error as row N: reason -> raw row.
+for error in rejected:
+    print(error)`,
   practiceExpected: "2 accepted\nrow 2: expected 3 columns -> bad-row\nrow 3: minutes must be a number -> 2026-05-08,git,soon",
   practiceCheck: "If the report does not include row numbers and raw rows, the user still has to hunt through the file to fix the data. A good error report points to the fix.",
   practiceReps: pythonRejectedRowPracticeReps,
@@ -1452,24 +1611,24 @@ const portfolioProofLesson = proofLesson({
   guidedExercise: "Update one Python mission README and record the exact check output in ProofPath evidence.",
   missionConnection: "This unlocks mission completion for CLI Study Tracker and improves readiness through evidence quality.",
   reflectionPrompt: "What would a reviewer still be unable to verify from your README?",
-  practiceStarter: "## Verify\n\n```bash\npython -m pytest\n```\n\nExpected result:\n```text\n2 passed\n```\n\n## Known gaps\n- Sample data is small.\n- No date-range filtering yet.",
+  practiceStarter: "// Edit this Markdown preview to document your own project.\n// Replace the sample output with a result you actually observed.\nconst readme = `## Verify\npython -m pytest\nExpected result in this example: 2 passed\n\n## Known gaps\n- Sample data is small.\n- No date-range filtering yet.`;\nconsole.log(readme);",
   practiceExpected: "The README tells a reviewer what command to run, what result to expect, and what limitation is still honest.",
   practiceCheck: "Your proof is ready when someone can run the command without asking you what file, input, or output to inspect. Known gaps are not a weakness; they show honest scope.",
   practiceReps: [
     {
-      starterCode: "readme = \"\"\"## Study Tracker\nA CLI tool that reads CSV session logs and prints summary reports.\n\n## Run\npython study_tracker.py --input sessions.csv\n\n## Verify\npython -m pytest\n\n## Known gaps\n- No date range filtering\n- Sample data is small\n\"\"\"\nprint(readme)",
+      starterCode: "const readme = `## Study Tracker\nA CLI tool that reads CSV session logs and prints summary reports.\n\n## Run\npython study_tracker.py --input sessions.csv\n\n## Verify\npython -m pytest\n\n## Known gaps\n- No date range filtering\n- Sample data is small\n`;\nconsole.log(readme);",
       expectedOutput: "README with Run, Verify, and Known gaps sections clearly separated.",
       checkYourAnswer: "A good README tells the reviewer what the project does and exactly how to verify it. If any section is missing, the reviewer has to guess.",
       tier: "replicate"
     },
     {
-      starterCode: "readme = \"\"\"## Study Tracker\nA CLI tool.\n\n## Run\npython study_tracker.py\n\n## Verify\nThe code works.\n\"\"\"\nproblems = []\nif \"## Known gaps\" not in readme:\n    problems.append(\"Missing known gaps section\")\nif \"sessions.csv\" not in readme:\n    problems.append(\"Missing example command with input file\")\nprint(problems)",
-      expectedOutput: "['Missing known gaps section', 'Missing example command with input file'] — two issues diagnosed in the README.",
+      starterCode: "const readme = `## Study Tracker\nA CLI tool.\n\n## Run\npython study_tracker.py\n\n## Verify\nThe code works.`;\nconst problems = [];\nif (!readme.includes(\"## Known gaps\")) problems.push(\"Missing known gaps section\");\nif (!readme.includes(\"sessions.csv\")) problems.push(\"Missing example command with input file\");\nconsole.log(problems);",
+      expectedOutput: "Missing known gaps section and Missing example command with input file. Fix both, then check the Verify section yourself.",
       checkYourAnswer: "Saying 'The code works' is not a verify command. A reviewer needs the exact command and expected output to confirm the project functions correctly.",
       tier: "diagnose"
     },
     {
-      starterCode: "# Write a README section for your Study Tracker CLI.\n# Include:\n# - What the project does\n# - How to run it (with exact command)\n# - How to verify it works\n# - One honest known gap\n\nreadme = \"\"\nprint(readme)",
+      starterCode: "// Write Markdown inside the backticks. Add the purpose,\n// a run command with sample input, observed verification\n// output and one honest limitation.\nconst readme = `## Study Tracker\n\n## Run\n\n## Verify\n\n## Known gaps\n`;\nconsole.log(readme);",
       expectedOutput: "A coherent README with run instructions, verify steps, and a known gap that helps the reviewer understand the project boundaries.",
       checkYourAnswer: "The README should let someone who has never seen the project run it successfully on the first try. If the command is missing the --input flag, the reviewer will get errors.",
       tier: "synthesize"

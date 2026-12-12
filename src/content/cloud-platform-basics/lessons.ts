@@ -25,7 +25,7 @@ const cloudReleasePracticeReps: LessonPracticeBlock[] = [
 
 const cloudRollbackPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "const release = { version: '1.2.0', previousVersion: '1.1.9', healthCheck: 'failing' };\nfunction rollbackAction(release) {\n  return '';\n}\nconsole.log(rollbackAction(release));",
+    starterCode: "const release = { version: '1.2.0', previousVersion: '1.1.9', healthCheck: 'failing' };\nfunction rollbackAction(release) {\n  return 'TODO';\n}\nconsole.log(rollbackAction(release));",
     expectedOutput: "rollback to 1.1.9 because the health check is failing.",
     checkYourAnswer: "A rollback note must name the exact previous version or action. 'Undo it' is not specific enough."
   },
@@ -67,8 +67,22 @@ export const cloudPlatformLessons: Lesson[] = [
       guidedExercise: "Resolve config for local and production, then reject a production config with missing required values.",
       missionConnection: "This starts the Cloud Release Runbook mission.",
       reflectionPrompt: "Which setting would break production if it were missing?",
-      practiceStarter: "const env = { NODE_ENV: 'production', API_BASE: 'https://api.example.com', DATABASE_URL: '[secret]' };",
-      practiceExpected: "Production config resolves required names without exposing the secret value, and the verifier prints passed.",
+      practiceStarter: "const env = { NODE_ENV: 'production', API_BASE: 'https://api.example.com', DATABASE_URL: '[secret]' };\nconsole.log(['NODE_ENV','API_BASE','DATABASE_URL'].filter(key => !env[key]));",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const config = {REGION:'  ', QUEUE:'jobs'};\nconsole.log(Boolean(config.REGION));",
+          expectedOutput: "A whitespace-only region is truthy and still unusable.",
+          checkYourAnswer: "Trim before checking. Report the missing name without disclosing values."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const env = {REGION:'west', RETRIES:'0'};\n// Accept integer retry counts from 0 to 5. Try an empty string.\nconsole.log(Number(env.RETRIES));",
+          expectedOutput: "Zero disables retry. A blank setting should be rejected.",
+          checkYourAnswer: "Guard the empty case before conversion because Number maps both inputs to zero."
+        }
+      ],
+      practiceExpected: "The missing-name list starts empty. Remove DATABASE_URL and check that only its name appears.",
       practiceCheck: "The artifact should show what is required, not the real secret.",
       miniTitle: "Create an env config matrix",
       miniGoal: "Document local, preview, and production config without exposing secrets.",
@@ -107,8 +121,8 @@ export const cloudPlatformLessons: Lesson[] = [
       guidedExercise: "Evaluate three check objects and return deploy only when all required checks pass.",
       missionConnection: "This adds deployment gating to the Cloud Release Runbook.",
       reflectionPrompt: "Which missing check should block release most often in this app?",
-      practiceStarter: "const checks = { build: true, tests: true, rollback: false };",
-      practiceExpected: "A release without rollback is blocked, all-green checks pass, and the verifier prints passed.",
+      practiceStarter: "const checks = { build: true, tests: true, rollback: false };\nconsole.log('Blocked by', Object.keys(checks).filter(key => !checks[key]));",
+      practiceExpected: "Rollback blocks the release. Change the flag and inspect the remaining blockers.",
       practiceCheck: "Do not let a single green check hide a missing release requirement.",
       practiceReps: cloudReleasePracticeReps,
       miniTitle: "Build a release gate",
@@ -149,7 +163,7 @@ export const cloudPlatformLessons: Lesson[] = [
       missionConnection: "This deepens the Cloud Release Runbook mission before post-deploy operations.",
       reflectionPrompt: "Which signal would make you rollback instead of continuing to debug in production?",
       practiceStarter: "const drill = { trigger: '', previousVersion: '', owner: '', action: '', successCheck: '' };\nconsole.log(drill);",
-      practiceExpected: "The drill has trigger, previous version, owner, action, success check, and the verifier prints passed.",
+      practiceExpected: "The empty fields describe an incomplete drill. Fill in a trigger, previous version, owner, recovery action and health check.",
       practiceCheck: "A rollback note that says investigate is not a rollback action. Name the exact recovery move.",
       practiceReps: cloudRollbackPracticeReps,
       miniTitle: "Write a rollback drill",
@@ -189,8 +203,22 @@ export const cloudPlatformLessons: Lesson[] = [
       guidedExercise: "Summarize sample events into errors, cost estimate, and rollback note.",
       missionConnection: "This completes the Cloud Release Runbook mission.",
       reflectionPrompt: "Which signal would tell you the release needs rollback?",
-      practiceStarter: "const events = [{ level: 'info' }, { level: 'error' }];",
-      practiceExpected: "The ops summary includes errors, cost, rollback, and the verifier prints passed.",
+      practiceStarter: "const events = [{ level: 'info' }, { level: 'error' }];\nconsole.log('Errors', events.filter(event => event.level === 'error').length);",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const runs = [{errors:3,total:10},{errors:5,total:1000}];\nconsole.log(runs.map(r => r.errors));",
+          expectedOutput: "The first run has a higher rate despite a lower count.",
+          checkYourAnswer: "Divide each error count by its own volume to compare 30% with 0.5%."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const calls = 2400, perThousand = 2, budget = 4;\n// Calculate proportional spend and flag overruns.\nconsole.log(calls);",
+          expectedOutput: "Spend is 4.80, above budget by 0.80.",
+          checkYourAnswer: "Convert calls into thousands before multiplying. Test exactly at the threshold."
+        }
+      ],
+      practiceExpected: "One error appears in two events. Decide what additional cost and recovery data you need.",
       practiceCheck: "A deployment screenshot alone does not prove the app is healthy or recoverable.",
       miniTitle: "Write a post-deploy ops note",
       miniGoal: "Create an operations summary with log, budget, and rollback fields.",

@@ -277,6 +277,7 @@ export function ButtonShell({
     <Pressable
       accessibilityRole={accessibilityRole ?? "button"}
       accessibilityState={state}
+      aria-expanded={state.expanded}
       aria-pressed={selected}
       disabled={disabled}
       style={(pressState) => [

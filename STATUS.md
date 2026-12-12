@@ -1,6 +1,6 @@
 # ProofPath Status
 
-Updated 12 December 2026. Active engineering. See [the campaign record](docs/engineering/learning-campaign.md) for the qualification sequence, decisions and open gates. The last merged learning pilot is [#59](https://github.com/gthgomez/ProofPath/pull/59) at `9c75e5f`. Verify the current branch and its own hosted checks before release.
+Updated 12 December 2026. Active engineering. See [the campaign record](docs/engineering/learning-campaign.md) for the qualification sequence, decisions and open gates. [Resume and retention](https://github.com/gthgomez/ProofPath/pull/60) merged at `df700a5`. Verify the current branch and its own hosted checks before release.
 
 ## Purpose
 
@@ -29,7 +29,8 @@ Expo SDK 55 / React Native 0.83 / TypeScript 5.9 application with Expo SQLite lo
 
 - [#57](https://github.com/gthgomez/ProofPath/pull/57) repaired restore identity and import provenance on SQLite, modal reachability, keyboard traversal and backup bounds. [#58](https://github.com/gthgomez/ProofPath/pull/58) tightened recovery, scoped placement to skills tested and separated historical achievements from local checks.
 - [#59](https://github.com/gthgomez/ProofPath/pull/59) introduced versioned checkpoints and an interactive first script, fixed 18 pre-solved starters and replaced repeated-answer patterns. The reviewed catalog has 396 active questions. The three earliest campaign merges each passed the PR checks on Linux, Windows and Chromium.
-- The follow-up covers shared draft selection, hint-aware recall, project preparation, manual evidence, weekly attribution and additional persistence checks. Keep legacy snapshots and imported history separate from current local execution.
+- [#60](https://github.com/gthgomez/ProofPath/pull/60) covers shared draft selection, hint-aware recall, project preparation, manual evidence, weekly attribution and additional persistence checks. Keep legacy snapshots and imported history separate from current local execution.
+- Practice spans 433 blocks across the active lessons, including deliberate faults to diagnose. The Python capstone uses bundled SQLite. TypeScript checks compile the tested code. The offline file-origin bridge rehearsal uses Chromium. Physical Android acceptance and observed learning outcomes are pending.
 
 ## Historical evidence
 

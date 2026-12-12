@@ -76,8 +76,45 @@ function copySandboxAssets(root) {
   }
 }
 
-if (require.main === module) {
-  copySandboxAssets(path.resolve(__dirname, ".."));
+// Android WebView can load a classic script from the APK, but its secure file
+// origin cannot fetch WASM, standard-library archives or package files. Produce
+// local data scripts during installation, never during a learner session.
+function packageAndroidRuntimes(root, sqliteWheel) {
+  const assets = path.join(root, "android/app/src/main/assets/sandbox-assets");
+  for (const [folder, name, files] of [
+    ["pyodide", "PROOFPATH_PYTHON_BYTES", ["pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", sqliteWheel]],
+    ["sql.js", "PROOFPATH_SQL_BYTES", ["sql-wasm.wasm"]]
+  ]) {
+    const directory = path.join(assets, folder);
+    const contents = Object.fromEntries(files.map(file => [
+      file, fs.readFileSync(path.join(directory, file)).toString("base64")
+    ]));
+    const destination = path.join(directory, "proofpath-data.js");
+    // Exclusive creation after unlinking also avoids following a destination symlink.
+    fs.rmSync(destination, { force: true });
+    const output = fs.openSync(destination, "wx", ASSET_MODE);
+    try {
+      fs.writeFileSync(output, `window.${name}=${JSON.stringify(contents)};\n`);
+      if (process.platform !== "win32") fs.fchmodSync(output, ASSET_MODE);
+    } finally {
+      fs.closeSync(output);
+    }
+  }
 }
 
-module.exports = { ASSET_MODE, ASSET_TARGETS, copySandboxAssets };
+if (require.main === module) {
+  const root = path.resolve(__dirname, "..");
+  copySandboxAssets(root);
+  // The npm distribution omits the extension used by the Python capstone.
+  // Verify both vendored wheels against the installed Pyodide release offline.
+  const { file_name, sha256 } = require("../node_modules/pyodide/pyodide-lock.json").packages.sqlite3;
+  for (const folder of ["public", "android/app/src/main/assets"]) {
+    const wheel = path.join(root, folder, "sandbox-assets/pyodide", file_name);
+    if (require("node:crypto").createHash("sha256").update(fs.readFileSync(wheel)).digest("hex") !== sha256) {
+      throw new Error("Incorrect Pyodide sqlite3 asset: " + wheel);
+    }
+  }
+  packageAndroidRuntimes(root, file_name);
+}
+
+module.exports = { ASSET_MODE, ASSET_TARGETS, copySandboxAssets, packageAndroidRuntimes };

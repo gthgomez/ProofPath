@@ -8,13 +8,13 @@ import { shuffleQuizChoices, workshop } from "../python/shared";
 const aiTestLoopPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "AI diff:\n+ if (user == null) return 'Unknown user';\n\nChecks run: none",
+    starterCode: "// Re-run with the proposed guard removed.\nfunction format(user) {\n  if (user == null) return 'Unknown user';\n  return user.name;\n}\nconsole.log(format(null) === 'Unknown user', format({name:'Sol'}) === 'Sol');",
     expectedOutput: "The suggestion may be reasonable, but it is not accepted until a case fails without it and passes with it.",
     checkYourAnswer: "Name the missing regression case. A plausible null check is still an unverified claim until a check exercises it."
   },
   {
     tier: "transfer",
-    starterCode: "function formatProject(project) {\n  return project.name.trim();\n}\n\n// New input to test: project with name '   '",
+    starterCode: "function formatProject(project) {\n  return project.name.trim();\n}\n\n// New input to test: project with name '   '\nconsole.log(formatProject({name: '   '}) === 'Unknown project');",
     expectedOutput: "A case for blank names that expects a fallback instead of an empty string, plus check output.",
     checkYourAnswer: "The same reproduce-then-verify loop applies to a different function. What behavior should blank input have?"
   }
@@ -23,13 +23,13 @@ const aiTestLoopPracticeReps: LessonPracticeBlock[] = [
 const aiDiffReviewPracticeReps: LessonPracticeBlock[] = [
   {
     tier: "diagnose",
-    starterCode: "Diff summary:\n- bug: one label typo\n- change: add moment.js dependency\n- tests: existing suite passes",
+    starterCode: "const before = ['app.js'];\nconst after = ['app.js', 'package.json', 'lockfile'];\n// The request was a label typo. Which files need a reason?\nconsole.log(after.filter(file => !before.includes(file)));",
     expectedOutput: "Reject or isolate the dependency change; a one-line typo fix does not justify widening the dependency surface.",
     checkYourAnswer: "Scope and blast radius matter more than a green test. Which part of the diff is unrelated to the reported bug?"
   },
   {
     tier: "transfer",
-    starterCode: "Diff summary:\n+ export type User = { id: string; email?: string };\n- size: 12 lines\n- note: 'small cleanup'",
+    starterCode: "// A 12-line cleanup changes email from required to optional.\nconst oldUser = {id: '1', email: 'a@example.org'};\nconst newUser = {id: '2'};\nfor (const user of [oldUser, newUser]) console.log('Can send a receipt?', !!user.email);",
     expectedOutput: "Flag the contract change explicitly, even if the diff is small, and check every caller or type consumer.",
     checkYourAnswer: "Small diffs can still change contracts. Which consumers would notice that optional field?"
   }
@@ -67,8 +67,8 @@ export const aiToolsLessons: Lesson[] = [
           testingFocus: "You will test the AI suggestion by reproducing the issue, writing or improving an assertion, and capturing check output yourself."
         },
         {
-          starterCode: "AI suggestion: \"Add a null check before reading user.name.\"\n\nYour final test idea:\n- Given a user without a name\n- When the formatter runs\n- Then it returns \"Unknown user\" instead of crashing",
-          expectedOutput: "A final assertion written in your words, plus check output that proves the behavior.",
+          starterCode: "// A suggestion checks for null users. What about missing names?\nfunction label(user) {\n  return user == null ? 'Unknown user' : user.name;\n}\nfor (const input of [null, {}, {name:'Sam'}]) {\n  console.log(input, label(input));\n}",
+          expectedOutput: "A missing user gets a fallback, but an empty object returns undefined. Write an assertion for that case and fix the formatter.",
           checkYourAnswer: "Do not accept the AI suggestion until you can explain the failing case and show the test passing after your edit."
         },
         {
@@ -136,7 +136,7 @@ export const aiToolsLessons: Lesson[] = [
           testingFocus: "You will test the review by ensuring the accepted change has check output and the rejected change has a clear risk reason."
         },
         {
-          starterCode: "Checklist:\n- Scope: one bug fix\n- Contract change: none\n- Package change: rejected\n- Secret risk: none found\n- Verification: npm run test -> passed",
+          starterCode: "const diff = {fix: 'trim spaces', extra: 'new package'};\nconst clean = name => name.trim();\nconsole.log(diff.fix, clean(' Ada ') === 'Ada');\nconsole.log('Can we omit this change?', diff.extra);",
           expectedOutput: "The accepted change has local check output, and the rejected item names a concrete risk such as package expansion or contract drift.",
           checkYourAnswer: "A useful rejection is specific. Do not write 'bad'; write the risk, such as unnecessary package change for a local bug fix."
         },

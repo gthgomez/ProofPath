@@ -766,17 +766,22 @@ function deriveCompletedWeeklyTaskIds(content: ContentPack, progress: UserProgre
     .map((task) => task.id);
 }
 
-function reconcileReviewItems(progress: UserProgress, now: string): UserProgress["reviewItems"] {
+function reconcileReviewItems(content: ContentPack, progress: UserProgress, now: string): UserProgress["reviewItems"] {
+  // Lesson and mission completion are derived only for the current path.
+  // Suspend cards outside it instead of dropping their intervals and hints.
+  // getReviewCards filters these out until the learner returns to that path.
+  const activeLessons = new Set(content.lessons.map(lesson => lesson.id));
+  const activeMissions = new Set(content.projectMissions.map(mission => mission.id));
   let reviewItems = progress.reviewItems.filter((item) => {
     if (item.targetType === "lesson") {
-      return getProofCompletedLessonIds(progress).includes(item.targetId);
+      return !activeLessons.has(item.targetId) || getProofCompletedLessonIds(progress).includes(item.targetId);
     }
 
     if (item.targetType === "quiz") {
       return progress.completedQuizIds.includes(item.targetId);
     }
 
-    return progress.completedProjectMissionIds.includes(item.targetId);
+    return !activeMissions.has(item.targetId) || progress.completedProjectMissionIds.includes(item.targetId);
   });
 
   for (const lessonId of getProofCompletedLessonIds(progress)) {
@@ -825,7 +830,7 @@ export function reconcileDerivedProgress(content: ContentPack, progress: UserPro
 
   return withTimestamp({
     ...nextProgress,
-    reviewItems: reconcileReviewItems(nextProgress, now)
+    reviewItems: reconcileReviewItems(content, nextProgress, now)
   }, now);
 }
 

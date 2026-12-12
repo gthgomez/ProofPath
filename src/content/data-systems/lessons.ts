@@ -25,7 +25,7 @@ const dataContractsPracticeReps: LessonPracticeBlock[] = [
 
 const dataRejectedRowPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "const row = { rowNumber: 2, minutes: '', topic: 'python' };\nfunction rejectionReason(row) {\n  return '';\n}\nconsole.log(rejectionReason(row));",
+    starterCode: "const row = { rowNumber: 2, minutes: '', topic: 'python' };\nfunction rejectionReason(row) {\n  return 'TODO';\n}\nconsole.log(rejectionReason(row));",
     expectedOutput: "missing minutes is reported as the rejection reason.",
     checkYourAnswer: "A rejected row needs a reason that tells the data owner what to fix."
   },
@@ -67,8 +67,22 @@ export const dataSystemsLessons: Lesson[] = [
       guidedExercise: "Validate three sample rows and return accepted count, rejected count, and reasons.",
       missionConnection: "This starts the Data Quality Report mission.",
       reflectionPrompt: "Which rejected row would most distort a progress report if it slipped through?",
-      practiceStarter: "const rows = [{ userId: 'u1', minutes: 20 }, { userId: '', minutes: -5 }];",
-      practiceExpected: "One row is accepted, one row is rejected with a reason, and the verifier prints passed.",
+      practiceStarter: "const rows = [{ userId: 'u1', minutes: 20 }, { userId: '', minutes: -5 }];\nconsole.log(rows.map(row => !row.userId ? 'missing ID' : row.minutes < 0 ? 'negative time' : 'accepted'));",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const minutes = [0, 15, null, -4];\nconsole.log(minutes.filter(Boolean));",
+          expectedOutput: "The rule drops zero and keeps a negative value.",
+          checkYourAnswer: "Use a numeric type check and an explicit inclusive lower bound."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const ids = ['p1','p2','p1'];\n// Return just the repeated ids.\nconsole.log(ids);",
+          expectedOutput: "Report the repeated identifier p1 once. Exclude the unique identifier p2.",
+          checkYourAnswer: "Track previously seen identifiers and test a third duplicate without inflating the report."
+        }
+      ],
+      practiceExpected: "The first row is accepted and the second lacks an ID. Repair the ID to expose the negative time.",
       practiceCheck: "A rejected row without a reason is hard to fix upstream.",
       miniTitle: "Create quality rules for event rows",
       miniGoal: "Validate sample rows and record accepted/rejected counts with reasons.",
@@ -107,8 +121,8 @@ export const dataSystemsLessons: Lesson[] = [
       guidedExercise: "Validate two fixture rows and summarize which fields the contract requires.",
       missionConnection: "This prepares the input contract for the Data Quality Report mission.",
       reflectionPrompt: "Which field would break the report fastest if its type changed?",
-      practiceStarter: "const fixtures = [{ userId: 'u1', minutes: 30, topic: 'python' }, { userId: 'u2', minutes: '30', topic: 'git' }];",
-      practiceExpected: "One fixture passes, one fixture fails, required fields are listed, and the check prints passed.",
+      practiceStarter: "const fixtures = [{ userId: 'u1', minutes: 30, topic: 'python' }, { userId: 'u2', minutes: '30', topic: 'git' }];\nconsole.log(fixtures.map(row => [row.userId, typeof row.minutes]));",
+      practiceExpected: "The first duration is numeric and the second is text. What should reject the second record?",
       practiceCheck: "Do not let a fixture pass just because it has similar-looking values.",
       practiceReps: dataContractsPracticeReps,
       miniTitle: "Create a dataset contract",
@@ -148,8 +162,8 @@ export const dataSystemsLessons: Lesson[] = [
       guidedExercise: "Review three rows, accept one, reject two, and attach a reason to each rejected row.",
       missionConnection: "This strengthens the rejected-row section of the Data Quality Report mission.",
       reflectionPrompt: "Which rejection reason would be easiest for a data owner to fix?",
-      practiceStarter: "const rows = [{ rowNumber: 1, userId: 'u1', minutes: 20, raw: 'u1,20,python' }, { rowNumber: 2, userId: '', minutes: 15, raw: ',15,git' }];",
-      practiceExpected: "One row is accepted, one row is rejected with rowNumber, raw value, reason, and the check prints passed.",
+      practiceStarter: "const rows = [{ rowNumber: 1, userId: 'u1', minutes: 20, raw: 'u1,20,python' }, { rowNumber: 2, userId: '', minutes: 15, raw: ',15,git' }];\nconsole.log(rows.filter(row => !row.userId).map(row => ({...row, reason: 'missing user ID'})));",
+      practiceExpected: "The second row is rejected. Check its row number, raw input and reason against the source.",
       practiceCheck: "Do not return only a rejected count; keep the reason attached to the row.",
       practiceReps: dataRejectedRowPracticeReps,
       miniTitle: "Create rejected-row proof",
@@ -189,8 +203,22 @@ export const dataSystemsLessons: Lesson[] = [
       guidedExercise: "Create three stages and make sure every stage has the five required fields.",
       missionConnection: "This adds lineage proof to the Data Quality Report.",
       reflectionPrompt: "Which stage would be hardest to debug without lineage?",
-      practiceStarter: "const stages = [{ source: 'raw events', transform: 'clean rows', output: 'clean events' }];",
-      practiceExpected: "Every stage has source, transform, output, owner, verifier, and the verifier prints passed.",
+      practiceStarter: "const stages = [{ source: 'raw events', transform: 'clean rows', output: 'clean events' }];\nconsole.log(stages.map(stage => ['source','transform','output','owner','verifier'].filter(key => !stage[key])));",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const stages = [{out:'clean-v2'},{input:'clean-v1'}];\nconsole.log(stages[0].out === stages[1].input);",
+          expectedOutput: "The report reads a different version than the cleaning step wrote.",
+          checkYourAnswer: "Trace the producer and consumer to the same cleaning version before comparing row counts."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const batch = {source:'visits-v3', kept:18, rejected:2};\n// Reconcile against 21 input rows.\nconsole.log(batch);",
+          expectedOutput: "One row is unaccounted for.",
+          checkYourAnswer: "Include rejection counts and the source version when tracing where the row disappeared."
+        }
+      ],
+      practiceExpected: "Owner and verifier are missing. Add them to the cleaning stage and check for an empty list.",
       practiceCheck: "If a stage lacks an owner or verifier, the pipeline is hard to operate.",
       miniTitle: "Map a three-stage data pipeline",
       miniGoal: "Create lineage for raw input, cleaned records, and final report output.",
@@ -229,8 +257,22 @@ export const dataSystemsLessons: Lesson[] = [
       guidedExercise: "Build a report object with the required fields and reject one missing-limitation report.",
       missionConnection: "This completes the Data Quality Report mission.",
       reflectionPrompt: "Which limitation would change the decision someone makes from this report?",
-      practiceStarter: "const report = { query: 'sum minutes by week', inputVersion: 'events-v1', rows: 3, limitations: ['toy data'] };",
-      practiceExpected: "The report includes query, input version, rows, verifier, limitations, and the verifier prints passed.",
+      practiceStarter: "const report = { query: 'sum minutes by week', inputVersion: 'events-v1', rows: 3, limitations: ['toy data'] };\nconsole.log('Input', report.inputVersion, 'Limitations', report.limitations);",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const run = {query:'sum minutes', version:'latest'};\nconsole.log(run.version);",
+          expectedOutput: "Latest can refer to a different input tomorrow.",
+          checkYourAnswer: "Record a fixed snapshot and the precise query with its parameters."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const rows = [10, null, 20];\n// Average observed values. Report the excluded row count.\nconsole.log(rows);",
+          expectedOutput: "Mean 15 from two observations with one exclusion.",
+          checkYourAnswer: "Report the denominator and how null was handled. A zero replacement would give 10."
+        }
+      ],
+      practiceExpected: "The sample identifies events-v1 and a toy dataset. Add a check that another person could reproduce.",
       practiceCheck: "A report without limitations sounds more certain than the data allows.",
       miniTitle: "Write a reproducible report note",
       miniGoal: "Create a report artifact that another person can rerun and critique.",

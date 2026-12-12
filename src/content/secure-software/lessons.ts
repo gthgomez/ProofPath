@@ -85,8 +85,22 @@ export const secureSoftwareLessons: Lesson[] = [
       guidedExercise: "Choose one feature, fill the five fields, and reject notes that only say make it secure.",
       missionConnection: "This opens the Secure Review Pack mission.",
       reflectionPrompt: "Which assumption in your threat note would need confirmation from the product owner?",
-      practiceStarter: "const threat = { asset: 'user email', actor: 'unauthenticated visitor', abuseCase: 'read another account', control: 'ownership check', verifier: 'access denied test' };",
-      practiceExpected: "The threat note has five concrete fields and the verifier prints passed.",
+      practiceStarter: "const threat = { asset: 'user email', actor: 'unauthenticated visitor', abuseCase: 'read another account', control: 'ownership check', verifier: 'access denied test' };\nconsole.log(threat.abuseCase, '→', threat.control, '→', threat.verifier);",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const note = {asset:'draft', risk:'public read', control:'hide link'};\nconsole.log(note);",
+          expectedOutput: "Hiding a link still leaves the draft unprotected.",
+          checkYourAnswer: "Name the server ownership check and a test where a different account gets no draft."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const exportJob = {asset:'class list', actor:'student', allowed:true};\n// Restrict exports to teachers in this class.\nconsole.log(exportJob.allowed);",
+          expectedOutput: "The student and an unrelated teacher must both be denied.",
+          checkYourAnswer: "Check role and membership independently on the server and verify the allowed case."
+        }
+      ],
+      practiceExpected: "Read the abuse case, ownership check and denial test in that order. Try removing the check and predict the risk.",
       practiceCheck: "A control without a verifier is only a wish; name how it will be checked.",
       miniTitle: "Draft a five-field threat note",
       miniGoal: "Create one threat note for a small feature and make every field concrete.",
@@ -125,8 +139,8 @@ export const secureSoftwareLessons: Lesson[] = [
       guidedExercise: "Sort five settings into public or secret, then write one sentence naming the auth boundary.",
       missionConnection: "This supplies the secrets and auth section of the Secure Review Pack.",
       reflectionPrompt: "Which value would be most damaging if copied into a mobile bundle?",
-      practiceStarter: "const settings = ['PUBLIC_API_BASE', 'DATABASE_URL', 'STRIPE_SECRET_KEY'];",
-      practiceExpected: "Secret-like settings are marked secret, public base URLs are marked public, and the verifier prints passed.",
+      practiceStarter: "const settings = ['PUBLIC_API_BASE', 'DATABASE_URL', 'STRIPE_SECRET_KEY'];\n// Which names grant access to private data?\nconsole.log(settings.filter(name => !name.startsWith('PUBLIC_')));",
+      practiceExpected: "The list flags DATABASE_URL and STRIPE_SECRET_KEY for review. Inspect what the values allow before trusting any public prefix.",
       practiceCheck: "If the browser or mobile bundle needs it to render, it might be public; if it grants power, it is secret.",
       practiceReps: securitySecretPracticeReps,
       miniTitle: "Classify config and auth boundaries",
@@ -167,7 +181,7 @@ export const secureSoftwareLessons: Lesson[] = [
       missionConnection: "This deepens the auth-boundary part of the Secure Review Pack.",
       reflectionPrompt: "Which denied request would catch the bug if someone only tested logged-in users?",
       practiceStarter: "function canReadProfile(request) {\n  return true;\n}\n\nconsole.log(canReadProfile({ userId: 'u1', resourceOwnerId: 'u2' }));",
-      practiceExpected: "Owner requests pass, non-owner requests fail, and the check prints passed.",
+      practiceExpected: "The owner gets true. Change the owner id and check that access is denied.",
       practiceCheck: "If every logged-in user passes, you tested authentication but not authorization.",
       practiceReps: securityAccessControlPracticeReps,
       miniTitle: "Verify profile ownership",
@@ -207,8 +221,22 @@ export const secureSoftwareLessons: Lesson[] = [
       guidedExercise: "Validate email and role fields, then return safe errors for invalid values.",
       missionConnection: "This adds the input-validation proof to the Secure Review Pack.",
       reflectionPrompt: "What internal detail should your error message avoid revealing?",
-      practiceStarter: "const input = { email: 'learner@example.com', role: 'learner' };",
-      practiceExpected: "Valid input passes, bad email or role fails, and the verifier prints passed.",
+      practiceStarter: "const input = { email: 'learner@example.com', role: 'learner' };\nconst valid = row => row.email.includes('@') && row.role === 'learner';\nconsole.log(valid(input), valid({...input, role: 'owner'}));",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const counts = [0, 1, -1, '3', 1.5];\nconsole.log(counts.filter(n => n >= 0));",
+          expectedOutput: "The filter wrongly accepts text and fractions for a count.",
+          checkYourAnswer: "Use Number.isInteger before the range check. Keep zero."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const titles = ['Plans', '  ', null, 'Go'];\n// Retain only nonblank strings.\nconsole.log(titles);",
+          expectedOutput: "Only Plans and Go are nonblank text. Discard both the all-space title and null.",
+          checkYourAnswer: "Check the type before trimming whitespace. Test an all-space title independently of null."
+        }
+      ],
+      practiceExpected: "The sample learner returns true and the owner request returns false. Also test a malformed email.",
       practiceCheck: "Do not let unknown role values through just because the email looks valid.",
       miniTitle: "Build a boundary validator",
       miniGoal: "Create a validator that accepts one safe payload and rejects two unsafe payloads.",
@@ -248,7 +276,7 @@ export const secureSoftwareLessons: Lesson[] = [
       missionConnection: "This adds injection-boundary thinking to the Secure Review Pack.",
       reflectionPrompt: "Which output location would need escaping before a reviewer could trust it?",
       practiceStarter: "function escapeHtml(value) {\n  return value;\n}\n\nconsole.log(escapeHtml('<script>alert(1)</script>'));",
-      practiceExpected: "Special HTML characters are escaped, normal text stays readable, and the check prints passed.",
+      practiceExpected: "The sample shows raw markup. Escape the text for HTML and confirm the tags are displayed as text.",
       practiceCheck: "If the output still contains raw <script>, the text can still be interpreted as markup.",
       practiceReps: securityInjectionOutputPracticeReps,
       miniTitle: "Escape user-controlled output",
@@ -288,8 +316,22 @@ export const secureSoftwareLessons: Lesson[] = [
       guidedExercise: "Review a sample release object and return every risk that needs a fix.",
       missionConnection: "This completes the Secure Review Pack before portfolio evidence.",
       reflectionPrompt: "Which risk would block release and which could become a follow-up ticket?",
-      practiceStarter: "const release = { pinned: false, logsSecrets: true, verifier: 'npm test passed' };",
-      practiceExpected: "The review flags dependency pinning and secret logging, then the verifier prints passed.",
+      practiceStarter: "const release = { pinned: false, logsSecrets: true, verifier: 'npm test passed' };\nconsole.log('Ready?', release.pinned && !release.logsSecrets);",
+      practiceReps: [
+        {
+          tier: "diagnose",
+          starterCode: "const event = {request:'r2',token:'[private]',status:401};\nconsole.log(Object.keys(event));",
+          expectedOutput: "The token field does not belong in a diagnostic log.",
+          checkYourAnswer: "Select request and status explicitly. The token value must never reach the log."
+        },
+        {
+          tier: "transfer",
+          starterCode: "const change = {manifest:true, lock:false, cleanInstall:false};\n// Decide if a new package can be reproduced.\nconsole.log(change);",
+          expectedOutput: "Hold the update until the lockfile matches and a clean install succeeds.",
+          checkYourAnswer: "Retest from the exact reviewed dependency graph. A warm install can reuse stale packages."
+        }
+      ],
+      practiceExpected: "Ready is false. Pin the dependency and stop logging sensitive values. Either change alone still leaves a risk.",
       practiceCheck: "A passing test suite does not prove logs are safe or dependencies are pinned.",
       miniTitle: "Review dependency and log hygiene",
       miniGoal: "Create a release checklist that flags package and logging risks.",

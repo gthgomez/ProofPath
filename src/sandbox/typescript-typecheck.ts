@@ -2,8 +2,8 @@
  * Real TypeScript type checking for the lesson sandbox.
  *
  * The TypeScript track's lessons claim to verify types, so a type error must be
- * able to fail a check. `stripTypeScript` only erases annotations so the code can
- * run in `new Function`; it cannot catch `const x: number = "hello"`. This module
+ * able to fail a check. Emit executable JavaScript only after the single-file
+ * program has been checked, preserving object keys and values. This module
  * runs the actual compiler API over the single learner file and returns the
  * diagnostics it produces.
  *
@@ -42,6 +42,7 @@ export interface TypeScriptDiagnostic {
 }
 
 export interface TypeScriptTypeCheckResult {
+  javascript?: string;
   diagnostics: TypeScriptDiagnostic[];
   stderr: string;
   learnerMessage: string;
@@ -122,18 +123,22 @@ function proofPathTypeCheck(ts, libFiles, fileName, code) {
   files[sandboxLibName] = "declare var console: { log(...data: any[]): void; error(...data: any[]): void; warn(...data: any[]): void; };";
 
   var options = {
-    noEmit: true,
+    noEmitOnError: true,
     skipLibCheck: true,
     strict: false,
     target: ts.ScriptTarget.ES2020
   };
+  var javascript;
   var host = {
     getSourceFile: function (name, languageVersion) {
       var content = files[name];
       return content === undefined ? undefined : ts.createSourceFile(name, content, languageVersion, true);
     },
     getDefaultLibFileName: function () { return "/lib.es2015.d.ts"; },
-    writeFile: function () {},
+    // Capture compiler output in memory. No filesystem access.
+    writeFile: function (name, contents) {
+      if (name.endsWith(".js")) javascript = contents;
+    },
     getCurrentDirectory: function () { return "/"; },
     getCanonicalFileName: function (name) { return name; },
     useCaseSensitiveFileNames: function () { return true; },
@@ -161,7 +166,14 @@ function proofPathTypeCheck(ts, libFiles, fileName, code) {
     stderr += "\n... " + (totalDiagnostics - diagnostics.length) + " more type error(s) omitted.";
   }
 
+  if (totalDiagnostics === 0) {
+    var emitted = program.emit(program.getSourceFile(fileName));
+    if (emitted.emitSkipped || typeof javascript !== "string") {
+      throw new Error("The compiler could not produce executable JavaScript.");
+    }
+  }
   return {
+    javascript: javascript,
     diagnostics: diagnostics,
     stderr: stderr,
     learnerMessage: proofPathFormatTypeCheckLearnerMessage(diagnostics, totalDiagnostics)

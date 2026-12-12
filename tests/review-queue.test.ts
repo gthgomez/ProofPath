@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
-import { createInitialProgress, recordReview, setLessonCompletion, setRoleTarget } from "@/domain/progress";
+import {
+  addEvidenceItem, createInitialProgress, getMissionSupportedLessonIds, markReviewHint,
+  reconcileDerivedProgress, recordReview, setLessonCompletion, setRoleTarget
+} from "@/domain/progress";
+import { createProgressBackup, restoreProgressBackup } from "@/domain/progress-backup";
 import { calculateReadinessScore } from "@/domain/readiness";
 import { createReviewItem } from "@/domain/review";
 import { getContentForRole } from "@/domain/role-routing";
@@ -59,4 +63,48 @@ describe("review queue", () => {
     expect(calculateReadinessScore(roleContent, good, "2026-05-06T16:00:00.000Z").breakdown.reviewCadence).toBeGreaterThan(0);
     expect(calculateReadinessScore(roleContent, staleGood, "2026-05-08T17:00:00.000Z").breakdown.reviewCadence).toBe(0);
   });
+});
+
+it("suspends out-of-path lesson and mission schedules without forgetting revealed hints", () => {
+  const first = "path-software-foundations";
+  const other = "path-backend-api-data";
+  const returnDate = "2026-05-18T17:00:00.000Z";
+  const foundations = getContentForRole(contentPack, first);
+  const backend = getContentForRole(contentPack, other);
+  const mission = foundations.projectMissions.find(item => item.id === "mission-regression-proof-pack")!;
+  const lesson = foundations.lessons.find(item => item.id === "lesson-testing-regression-harness")!;
+  const required = getMissionSupportedLessonIds(mission, foundations.lessons, foundations);
+  const ready = addEvidenceItem({
+    ...setRoleTarget(createInitialProgress(NOW), first, true, NOW),
+    placedOutLessonIds: required.filter(id => id !== lesson.id),
+    durableLessonMiniProjectIds: [lesson.id],
+    durableQuizIds: [lesson.quizId]
+  }, {
+    type: "test-output", title: "Regression check", body: "Verified the corrected boundary and its neighbors.",
+    linkedProjectMissionId: mission.id, linkedSkillIds: mission.skillIds,
+    repoUrl: "https://github.com/example/regression", testStatus: "passing",
+    readmeStatus: "complete", verifierOutput: "npm test: three passed",
+    reflection: "The regression case failed before the repair and now passes."
+  }, NOW);
+  const earned = reconcileDerivedProgress(foundations, ready, NOW);
+  const rated = recordReview(earned, "lesson", lesson.id, "easy", NOW);
+  const hinted = markReviewHint(markReviewHint(rated, "lesson", lesson.id, NOW), "mission", mission.id, NOW);
+  const pending = hinted.reviewItems.filter(item => item.hintRevealed);
+  expect(pending).toHaveLength(2);
+
+  const away = reconcileDerivedProgress(backend, setRoleTarget(hinted, other, true, NOW), NOW);
+  expect(getReviewCards(backend, away, returnDate)).toEqual([]);
+  const reloaded = restoreProgressBackup(contentPack, createProgressBackup(away, {}, NOW), returnDate);
+  const back = reconcileDerivedProgress(foundations, setRoleTarget(reloaded, first, true, returnDate), returnDate);
+  for (const item of pending) {
+    const card = getReviewCards(foundations, back, returnDate).find(candidate => candidate.item.targetId === item.targetId);
+    expect(card?.item).toEqual(item);
+    expect(card?.isDue).toBe(true);
+    expect(recordReview(back, item.targetType, item.targetId, "easy", returnDate).reviewEvents[0])
+      .toMatchObject({ assisted: true, intervalDays: 1 });
+  }
+
+  // Once back in scope, removing proof must still remove the mission review.
+  const withoutEvidence = reconcileDerivedProgress(foundations, { ...back, evidenceItems: [] }, returnDate);
+  expect(withoutEvidence.reviewItems.some(item => item.targetId === mission.id)).toBe(false);
 });

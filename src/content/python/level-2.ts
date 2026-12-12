@@ -69,7 +69,7 @@ const pythonRecordListPracticeReps: LessonPracticeBlock[] = [
     tier: "diagnose"
   },
   {
-    starterCode: "# Create a list called records with three study sessions.\n# Each session needs topic, minutes, and completed fields.\n# Use mixed data: at least two topics, varied minutes.\nprint(records)",
+    starterCode: "# Create a list called records with three study sessions.\n# Each session needs topic, minutes, and completed fields.\n# Use mixed data: at least two topics, varied minutes.\nrecords = [\n    # Add one dictionary per session.\n]\nprint(records)",
     expectedOutput: "[{'topic': 'python', 'minutes': 30, 'completed': False}, {'topic': 'git', 'minutes': 15, 'completed': True}, {'topic': 'sql', 'minutes': 45, 'completed': False}]",
     checkYourAnswer: "All three dictionaries must use the exact same key names in the same order. If the output is wrong, check that each record has topic, minutes, and completed — no extras, no missing fields.",
     tier: "synthesize"

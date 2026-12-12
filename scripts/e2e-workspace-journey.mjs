@@ -194,7 +194,7 @@ ORDER BY week, topic;
 
     // Paste the real manifest back.
     await page.getByLabel("Result manifest JSON").fill(JSON.stringify(manifest));
-    await page.getByLabel("README status basic").click();
+    await page.getByRole("button", { name: "README basic", exact: true }).click();
     await page.getByLabel("Workspace reflection").fill(
       "This project proves Python input validation, SQLite weekly aggregation, and a real TypeScript contract check. The verifier output above is from my machine, so it is self-reported rather than independently executed by ProofPath."
     );
