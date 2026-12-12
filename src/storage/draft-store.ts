@@ -1,5 +1,6 @@
 import {
   createEditorDraftStore,
+  RESTORE_JOURNAL_KEY,
   draftStorageKey,
   type DraftPersistence,
   type DraftState,
@@ -8,6 +9,11 @@ import {
 } from "@/storage/draft-store.shared";
 
 const memoryDrafts = new Map<string, string>();
+
+/** Another browser context installed a different profile. */
+export function dropDraftMirror(): void {
+  memoryDrafts.clear();
+}
 
 function localStorageOrNull(): Storage | null {
   try {
@@ -21,6 +27,9 @@ const webDraftPersistence: DraftPersistence = {
   async read(key) {
     // The in-memory mirror wins: it holds the newest value even when a durable
     // write failed and the browser retained an older copy.
+    if (key === RESTORE_JOURNAL_KEY && typeof window !== "undefined") {
+      return window.localStorage.getItem(key);
+    }
     const mirrored = memoryDrafts.get(key);
     if (mirrored !== undefined) {
       return mirrored;
@@ -51,12 +60,10 @@ const webDraftPersistence: DraftPersistence = {
     }
   },
   async remove(key) {
-    memoryDrafts.delete(key);
     const storage = localStorageOrNull();
-    if (!storage) {
-      return;
-    }
-    storage.removeItem(key);
+    if (key === RESTORE_JOURNAL_KEY && !storage) throw new Error("Recovery storage unavailable.");
+    storage?.removeItem(key);
+    memoryDrafts.delete(key);
   },
   async clearAll() {
     memoryDrafts.clear();
@@ -82,14 +89,9 @@ const webDraftPersistence: DraftPersistence = {
       for (let index = 0; index < storage.length; index += 1) {
         const key = storage.key(index);
         if (key && key.startsWith(draftStorageKey(""))) {
-          try {
-            const value = storage.getItem(key);
-            if (value !== null) {
-              values.set(key, value);
-            }
-          } catch {
-            // Skip unreadable entries; a partial backup is safer than a crash.
-          }
+          // Never export or stage an incomplete recovery snapshot.
+          const value = storage.getItem(key);
+          if (value !== null) values.set(key, value);
         }
       }
     }

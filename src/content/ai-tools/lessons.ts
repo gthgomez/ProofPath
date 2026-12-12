@@ -42,12 +42,12 @@ export const aiToolsLessons: Lesson[] = [
       slug: "ai-test-loop",
       title: "Use AI Without Surrendering Judgment",
       summary: "Treat model output as a draft until tests and inspection prove it.",
-      bodyMarkdown: "AI can suggest a fix quickly, but ownership starts when you reproduce the issue, inspect the diff, and run the verifier yourself.",
+      bodyMarkdown: "AI can suggest a fix quickly, but ownership starts when you reproduce the issue, inspect the diff, and run the verifier yourself. A model checks whether a user exists. Try {name: ''}. The object exists, yet its label is empty. Find a different blank name that slips through, repair the formatter and preserve real names.",
       estimatedMinutes: 8,
       difficulty: "applied",
       skillIds: ["skill-ai-verification", "skill-testing-debugging"],
       quizId: "quiz-ai-test-loop",
-      desktopTask: "Ask an AI for a test idea, then write your own final assertion and explain the difference.",
+      desktopTask: "Use the supplied suggestion offline. Save a failing input, your fix and a passing check in the AI verification harness.",
       evidencePrompt: "Store the prompt summary, final test, and check output.",
       workshop: workshop(
         "Use AI output as a draft while keeping verification custody.",
@@ -89,12 +89,12 @@ export const aiToolsLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "function formatUser(user) {\n  return user.name;\n}\n\n// Fix formatUser, then keep this note honest.\nconst aiJudgmentNote = 'AI suggested a null check; I verified the fallback behavior.';",
+            starterCode: "function formatUser(user) {\n  return user.name;\n}\n\n// Fix formatUser, then keep this note honest.\n// Explain what the AI missed in your own words.\nconst aiJudgmentNote = '';\n\n// A missing, non-string or blank name means 'Unknown user'.\n// Return other names trimmed. Add a counterexample to the proposed fix:\n// function proposed(user) { return user ? user.name : 'Unknown user'; }\nconst counterexample = { name: 'Ada' };",
             visibleTests: [
               {
                 id: "ai-suggestion-verified",
                 name: "AI suggestion is verified with a real assertion",
-                code: "if (formatUser({}) !== 'Unknown user') throw new Error('missing fallback');\nif (!aiJudgmentNote.includes('AI')) throw new Error('missing AI judgment note');\nconsole.log('passed AI verification');",
+                code: "if (formatUser({}) !== 'Unknown user') throw new Error('missing fallback');\nif (typeof aiJudgmentNote !== 'string' || aiJudgmentNote.trim().length < 10) throw new Error('Explain why the proposed null check missed your example.');\nif (!counterexample || typeof counterexample.name !== 'string' || !counterexample.name.length || counterexample.name.trim() !== '') throw new Error('Give the proposed fix a present user whose name contains only spaces.');\nif (formatUser(counterexample) !== 'Unknown user' || formatUser(null) !== 'Unknown user' || formatUser({name: 42}) !== 'Unknown user') throw new Error('Check the type before trimming. Handle blank names as missing.');\nfor (const name of ['  Ada ', 'Li', 'M E']) if (formatUser({name}) !== name.trim()) throw new Error('Keep real names and remove only outer spaces.');\nconsole.log('passed AI verification');",
                 expectedOutputIncludes: ["passed"]
               }
             ],
@@ -111,7 +111,7 @@ export const aiToolsLessons: Lesson[] = [
       slug: "ai-diff-review",
       title: "Review AI Diffs Before Trusting Them",
       summary: "Use a local checklist to inspect AI-generated changes for scope, contracts, secrets, and verification.",
-      bodyMarkdown: "AI output is untrusted until the human review loop accepts it. A diff checklist makes acceptance explicit: what changed, what risk moved, what verifier passed, and what was rejected.",
+      bodyMarkdown: "AI output is untrusted until the human review loop accepts it. A diff checklist makes acceptance explicit: what changed, what risk moved, what verifier passed, and what was rejected. If only labels.js was requested, a change to package.json needs a separate decision. Predict what happens if the extra file is listed last, then implement the file check.",
       estimatedMinutes: 10,
       difficulty: "applied",
       skillIds: ["skill-ai-verification", "skill-testing-debugging", "skill-portfolio-evidence"],
@@ -158,12 +158,12 @@ export const aiToolsLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const aiReview = {\n  accepted: ['small null fallback with regression test'],\n  rejected: ['new dependency for a one-line bug fix'],\n  verification: 'npm run test -> passed',\n  risk: 'package changes were out of scope'\n};",
+            starterCode: "const aiReview = {\n  accepted: ['small null fallback with regression test'],\n  rejected: ['new dependency for a one-line bug fix'],\n  verification: 'npm run test -> passed',\n  risk: 'package changes were out of scope'\n};\n\n// A typo fix may edit only labels.js. A dependency or any other file\n// requires separate review. Return false for an empty diff too.\nfunction inScope(files) { return true; }",
             visibleTests: [
               {
                 id: "ai-review-records-judgment",
                 name: "AI review records accepted and rejected choices",
-                code: "if (aiReview.accepted.length === 0) throw new Error('accepted item required');\nif (aiReview.rejected.length === 0) throw new Error('rejected item required');\nif (!aiReview.verification.includes('passed')) throw new Error('missing check result');\nconsole.log('accepted rejected AI review passed');",
+                code: "if (aiReview.accepted.length === 0) throw new Error('accepted item required');\nif (aiReview.rejected.length === 0) throw new Error('rejected item required');\nif (!aiReview.verification.includes('passed')) throw new Error('missing check result');\nif (!inScope(['labels.js'])) throw new Error('Allow the label correction by itself.');\nif (inScope([]) || inScope(['labels.js','package.json']) || inScope(['types.ts'])) throw new Error('Inspect every changed path before accepting the diff.');\nconsole.log('accepted rejected AI review passed');",
                 expectedOutputIncludes: ["accepted", "rejected", "passed"]
               }
             ],

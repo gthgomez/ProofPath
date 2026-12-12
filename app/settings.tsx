@@ -129,7 +129,7 @@ export default function SettingsScreen(): ReactElement {
       setPendingConfirmation(null);
       setBackupStatus(result.ok
         ? "Progress and editor drafts restored from the backup. Restored Code Lab proofs are kept as self-reported check output because this device did not execute them."
-        : `Backup validated, but restore could not be completed: ${result.error ?? "unknown error"}. Your previous local state was kept.`);
+        : result.error ?? "Replacement could not be confirmed. Reopen ProofPath before making further changes.");
       if (result.ok) {
         setBackupText("");
       }

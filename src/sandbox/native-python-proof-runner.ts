@@ -324,7 +324,7 @@ function evaluateAssertion(line: string, scope: PythonScope): void {
   throw new Error(`Unsupported verifier assertion in the native offline Python runner: ${line}`);
 }
 
-function runTest(test: LessonRunnerTest, visible: boolean, scope: PythonScope, stdout: string[]): CodeRunTestResult {
+function runTest(test: LessonRunnerTest, visible: boolean, scope: PythonScope, stdout: string[], learnerLineCount: number): CodeRunTestResult {
   const stdoutStart = stdout.length;
 
   try {
@@ -352,7 +352,13 @@ function runTest(test: LessonRunnerTest, visible: boolean, scope: PythonScope, s
 
     const output = stdout.slice(stdoutStart).join("\n");
     const completeOutput = stdout.join("\n");
-    if (test.expectedOutputExactLines && test.expectedOutputExactLines.length > 0) {
+    if (test.expectedOutputExact !== undefined) {
+      // Compare this run alone, excluding any previous visible verifier prints.
+      const checkOutput = [...stdout.slice(0, learnerLineCount), ...stdout.slice(stdoutStart)];
+      if (checkOutput.join("\n") !== test.expectedOutputExact) {
+        throw new Error("Compare the line order, spelling and punctuation with the target.");
+      }
+    } else if (test.expectedOutputExactLines && test.expectedOutputExactLines.length > 0) {
       // Exact-line checks identify the learner's answer as a whole line, so a
       // taught misconception that merely contains the answer as a substring
       // still fails. The combined output covers checks that run before or after
@@ -453,7 +459,8 @@ export function runNativePythonProof(
 
   const { scope, stdout, stderr } = execution;
   const tests = [...spec.visibleTests, ...spec.hiddenTests];
-  const rawTestResults = tests.map((test, index) => runTest(test, index < spec.visibleTests.length, scope, stdout));
+  const learnerLineCount = stdout.length;
+  const rawTestResults = tests.map((test, index) => runTest(test, index < spec.visibleTests.length, scope, stdout, learnerLineCount));
   const passedTests = rawTestResults.filter((result) => result.passed).length;
   const score = rawTestResults.length === 0 ? 0 : Math.round((passedTests / rawTestResults.length) * 100);
   const passed = rawTestResults.length > 0 && rawTestResults.every((result) => result.passed);

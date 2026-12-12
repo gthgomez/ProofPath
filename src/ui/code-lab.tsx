@@ -93,12 +93,21 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
       return;
     }
     lastHandoffToken.current = handoff.token;
+    invalidateRun();
     editedRef.current = true;
     setCode(handoff.code);
     setRunError(null);
     setDraftStatus("Practice code loaded. Practice runs are not graded; use Run checks here when you are ready to verify.");
     void saveEditorDraft(lessonId, handoff.code);
   }, [handoff, lessonId]);
+
+  const invalidateRun = (): void => {
+    runGenerationRef.current += 1;
+    setIsRunning(false);
+    setFocusedLine(null);
+    setCopyStatus(null);
+    setRunError(null);
+  };
 
   const persistDraft = (nextCode: string): void => {
     editedRef.current = true;
@@ -188,12 +197,13 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
   // that was actually checked. A pass on older text is a historical
   // achievement, not evidence that this draft passes.
   const currentDraftMatchesLastRun = code === learnerLatestRun?.codeSnapshot;
-  const verifiedRun = currentDraftMatchesLastRun ? learnerLatestRun : undefined;
+  const restored = Boolean(latestRun?.importedAt);
+  const verifiedRun = currentDraftMatchesLastRun && !restored ? learnerLatestRun : undefined;
   const draftUnverified = Boolean(learnerLatestRun) && !currentDraftMatchesLastRun;
   // Durable achievement survives history compaction; the attempt scan covers
   // snapshots that have not (yet) been promoted.
   const historicalPass = historicalAchievement
-    || learnerAttemptHistory.some((attempt) => attempt.runMode === "run_checks" && attempt.passed)
+    || learnerAttemptHistory.some((attempt) => !attempt.importedAt && attempt.runMode === "run_checks" && attempt.passed)
     || (learnerLatestRun?.runMode === "run_checks" && learnerLatestRun.passed);
   const proofCaptured = verifiedRun?.runMode === "run_checks" && verifiedRun.passed;
   const fileRan = verifiedRun?.runMode === "run_file" && verifiedRun.passed;
@@ -215,7 +225,9 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
     ? activeRunMode === "run_file"
       ? "Running file"
       : "Running checks"
-    : proofCaptured
+    : restored && currentDraftMatchesLastRun
+      ? "Imported history"
+      : proofCaptured
       ? "Check passed"
       : draftUnverified
         ? "Unverified changes"
@@ -236,19 +248,21 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
         <Badge tone="amber">{runnerSpec.timeoutMs}ms limit</Badge>
         <Badge tone="teal">network off</Badge>
         <Badge tone="ink">{capability.label}</Badge>
-        {historicalPass && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
+        {historicalPass && !restored && !proofCaptured ? <Badge tone="green">Lesson passed previously</Badge> : null}
         {draftUnverified ? <Badge tone="amber">Current draft unverified</Badge> : null}
         {verifiedRun ? <Badge tone={verifiedRun.passed ? "green" : "rose"}>{latestRunBadgeLabel(verifiedRun)}</Badge> : null}
       </Row>
       <SectionTitle>Code Lab</SectionTitle>
       <BodyText>{runnerSpec.instructions}</BodyText>
       {scaffoldNotice && !learnerLatestRun ? <ScaffoldStarterCard notice={scaffoldNotice} /> : null}
-      <View style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
+      <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.statusCard, proofCaptured ? styles.statusPass : verifiedRun && !verifiedRun.passed ? styles.statusFail : null]}>
         <Row>
           <Badge tone={proofCaptured ? "green" : draftUnverified ? "amber" : verifiedRun && !verifiedRun.passed ? "rose" : isRunning ? "amber" : fileRan ? "blue" : "teal"}>{runState}</Badge>
         </Row>
         <MutedText>
-          {proofCaptured
+          {restored
+            ? "Restored from a backup. Run checks here to verify this draft."
+            : proofCaptured
             ? "Check passed for the code currently in the editor. Save the output when you are ready to add portfolio evidence."
             : draftUnverified
               ? historicalPass
@@ -277,6 +291,7 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
         focusLine={focusedLine}
         language={runnerSpec.language}
         onChangeText={(nextCode) => {
+          invalidateRun();
           setCode(nextCode);
           persistDraft(nextCode);
         }}
@@ -331,7 +346,9 @@ export function CodeLab({ attemptHistory = [], handoff, historicalAchievement = 
         </ButtonShell>
       </Row>
       <MutedText>Completion requires Run checks. Run file is for inspecting behavior before verification.</MutedText>
-      <CodeTerminal events={terminalEvents} />
+      {restored && !isRunning ? (
+        <MutedText>Backup reports a {latestRun?.passed ? "pass" : "failure"}. Output withheld.</MutedText>
+      ) : <CodeTerminal events={terminalEvents} />}
       <CodeProblems diagnostics={diagnostics} onSelectLine={setFocusedLine} />
       <SectionTitle>Visible checks</SectionTitle>
       <MutedText>Only learner-facing check feedback appears here; private check details stay redacted.</MutedText>
@@ -407,12 +424,12 @@ export function CodeRunResult({
 }): ReactElement {
   return (
     <View style={styles.testResult}>
-      <MutedText>Last executed snapshot. It may differ from the code currently in the editor.</MutedText>
+      <MutedText>{latestRun.importedAt ? "Historical snapshot from a backup." : "Last executed snapshot. It may differ from the code currently in the editor."}</MutedText>
       <Row>
         <Badge tone={latestRun.passed ? "green" : "rose"}>{resultStatusLabel(latestRun)}</Badge>
         <Badge tone="blue">{runtimeLabel(latestRun)}</Badge>
       </Row>
-      {onCopyOutput ? (
+      {onCopyOutput && !latestRun.importedAt ? (
         <Row>
           <ButtonShell
             accessibilityHint="Copies the canonical terminal transcript for this attempt."
@@ -482,6 +499,7 @@ function isTimeoutRun(latestRun: NonNullable<CodeLabProps["latestRun"]>): boolea
 }
 
 function resultStatusLabel(latestRun: NonNullable<CodeLabProps["latestRun"]>): string {
+  if (latestRun.importedAt) return latestRun.passed ? "imported pass" : "imported failure";
   if (latestRun.runMode === "run_file" && latestRun.passed) {
     return "file ran";
   }

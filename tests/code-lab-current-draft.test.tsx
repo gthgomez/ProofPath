@@ -69,6 +69,19 @@ describe("Code Lab current-draft verification", () => {
     window.localStorage.clear();
   });
 
+  it("keeps a restored matching pass separate from current verification and copied proof", async () => {
+    const run = { ...passingRun(), importedAt: NOW };
+    render(<CodeLab latestRun={run} attemptHistory={[run]} historicalAchievement isSaving={false}
+      lessonId={LESSON_ID} onRunPassed={() => undefined} runnerSpec={SPEC} />);
+    expect(await screen.findByDisplayValue(run.codeSnapshot)).toBeInTheDocument();
+    expect(screen.getByText("Imported history")).toBeInTheDocument();
+    expect(screen.getByText(/Restored from a backup/)).toBeInTheDocument();
+    expect(screen.queryByText("Check passed")).toBeNull();
+    expect(screen.queryByText("Copy check summary")).toBeNull();
+    fireEvent.change(screen.getByLabelText("python code editor"), { target: { value: "print('new')" } });
+    expect(await screen.findByText("Unverified changes")).toBeInTheDocument();
+  });
+
   it("shows the checked result only while the editor matches the checked snapshot", async () => {
     renderLab();
 

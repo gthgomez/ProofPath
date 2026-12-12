@@ -48,7 +48,7 @@ export const mlLessons: Lesson[] = [
       slug: "ml-metrics",
       title: "Metrics Need Context",
       summary: "A model score is only useful when you know the split, metric, and failure cases.",
-      bodyMarkdown: "Accuracy can hide weak spots. Always ask what was measured, what data was held out, and which examples failed.",
+      bodyMarkdown: "Accuracy can hide weak spots. Always ask what was measured, what data was held out, and which examples failed. To estimate performance on new people, keep every record for one person on the same side of the split. Train on Jo and Sam, then test on Jo and Mia. Jo appears twice across the split, so regroup by person and rerun the evaluation before publishing a score.",
       estimatedMinutes: 7,
       difficulty: "foundation",
       skillIds: ["skill-ml-metrics", "skill-testing-debugging"],
@@ -79,8 +79,8 @@ export const mlLessons: Lesson[] = [
         },
         {
           title: "Write a model metric card",
-          goal: "Turn one model score into an honest evaluation note with context and limits.",
-          steps: ["Record the metric, sample size, and split", "Add one failure example", "Add one limitation and one next evaluation you would run"],
+          goal: "Detect overlap between training and evaluation IDs before trusting the metric card.",
+          steps: ["Check the split for repeated people, then record the metric and sample size", "Add one failure example", "Add one limitation and one next evaluation you would run"],
           deliverables: ["Metric card note", "Failure example", "Limitation and next-check note"],
           verifierCommand: "Review the note and confirm it includes score, split, sample size, failure, and limitation.",
           expectedEvidence: "A model-card style note that makes the metric claim inspectable.",
@@ -95,12 +95,12 @@ export const mlLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const metricCard = {\n  score: 'accuracy = 92%',\n  sampleSize: 50,\n  split: 'held-out test set',\n  failure: 'misses short notes with abbreviations',\n  limitation: 'minority class has 3 examples'\n};",
+            starterCode: "const metricCard = {\n  score: 'accuracy = 92%',\n  sampleSize: 50,\n  split: 'held-out test set',\n  failure: 'misses short notes with abbreviations',\n  limitation: 'minority class has 3 examples'\n};\n\n// IDs identify people. Return true if a person occurs in both sets.\n// Example: ['a','b'] and ['b','c'] leak information about b.\nfunction leaks(trainIds, testIds) { return false; }",
             visibleTests: [
               {
                 id: "metric-card-has-context",
                 name: "Metric card has context",
-                code: "for (const key of ['score', 'sampleSize', 'split', 'failure', 'limitation']) {\n  if (!metricCard[key]) throw new Error(`missing ${key}`);\n}\nconsole.log('score split sample size failure limitation passed');",
+                code: "for (const key of ['score', 'sampleSize', 'split', 'failure', 'limitation']) {\n  if (!metricCard[key]) throw new Error(`missing ${key}`);\n}\nif (leaks(['u1','u2'],['u3','u2']) !== true || leaks(['x'],['x']) !== true) throw new Error('Look for a shared ID anywhere in both groups.');\nif (leaks(['a','a'],['b']) !== false || leaks([],['b']) !== false || leaks(['a'],['aa']) !== false) throw new Error('Compare whole IDs across the split. A repeat within training alone does not cross the split.');\nconsole.log('score split sample size failure limitation passed');",
                 expectedOutputIncludes: ["score", "split", "sample size", "failure", "limitation"]
               }
             ],
@@ -117,7 +117,7 @@ export const mlLessons: Lesson[] = [
       slug: "ml-confusion-matrix",
       title: "Confusion Matrices Reveal Failure Patterns",
       summary: "Count true positives, false positives, false negatives, and true negatives before trusting a model score.",
-      bodyMarkdown: "Accuracy can look fine while one class fails badly. A confusion matrix shows which errors happened so the next evaluation can focus on the real weak spot.",
+      bodyMarkdown: "Accuracy can look fine while one class fails badly. A confusion matrix shows which errors happened so the next evaluation can focus on the real weak spot. A classifier that always predicts 0 can look accurate on a rare class. Count its missed positives before deciding whether the model is useful.",
       estimatedMinutes: 11,
       difficulty: "foundation",
       skillIds: ["skill-ml-metrics", "skill-testing-debugging"],
@@ -169,7 +169,7 @@ export const mlLessons: Lesson[] = [
               {
                 id: "counts-confusion-matrix",
                 name: "Counts binary confusion matrix",
-                code: "if (matrix.tp !== 1 || matrix.fp !== 1 || matrix.fn !== 1 || matrix.tn !== 1) throw new Error('matrix counts are wrong');\nconst second = countMatrix([1, 0, 0, 1, 1], [1, 0, 0, 0, 1]);\nif (second.tp !== 2 || second.fp !== 0 || second.fn !== 1 || second.tn !== 2) throw new Error('second matrix counts are wrong');\nconsole.log('confusion matrix passed');",
+                code: "if (matrix.tp !== 1 || matrix.fp !== 1 || matrix.fn !== 1 || matrix.tn !== 1) throw new Error('matrix counts are wrong');\nconst second = countMatrix([1, 0, 0, 1, 1], [1, 0, 0, 0, 1]);\nif (second.tp !== 2 || second.fp !== 0 || second.fn !== 1 || second.tn !== 2) throw new Error('second matrix counts are wrong');\nconst skewed = countMatrix([0,0,0,1],[1,1,0,0]);\nif (skewed.tp !== 0 || skewed.fp !== 2 || skewed.fn !== 1 || skewed.tn !== 1) throw new Error('A predicted 1 with a true 0 is a false positive. Count every row.');\nconsole.log('confusion matrix passed');",
                 expectedOutputIncludes: ["confusion matrix", "passed"]
               }
             ],

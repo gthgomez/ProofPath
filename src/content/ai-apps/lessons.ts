@@ -48,7 +48,7 @@ export const aiAppsLessons: Lesson[] = [
       slug: "ai-app-boundaries",
       title: "AI App Boundary Rules",
       summary: "Keep secrets and privileged AI calls out of the mobile client.",
-      bodyMarkdown: "A mobile app may hold public configuration, but vendor keys and privileged actions belong behind a server boundary with logging and rate controls.",
+      bodyMarkdown: "A mobile app may hold public configuration, but vendor keys and privileged actions belong behind a server boundary with logging and rate controls. A model returns minutes as the string '5'. It looks right on screen but adding 1 produces '51'. Validate a decoded response before showing it. Save one rejected fixture and the corrected response alongside the boundary map.",
       estimatedMinutes: 8,
       difficulty: "applied",
       skillIds: ["skill-ai-verification", "skill-api-contracts"],
@@ -79,7 +79,7 @@ export const aiAppsLessons: Lesson[] = [
         },
         {
           title: "Draw an AI boundary map",
-          goal: "Map one mobile AI feature so public inputs, private secrets, and verification points are obvious.",
+          goal: "Separate phone and server responsibilities, then validate a suggested task and its duration offline.",
           steps: ["Pick one AI feature such as mentor planning", "Draw client, API, provider, and logging boxes", "Label public values and server-only values"],
           deliverables: ["Boundary diagram or note", "Public/private value list", "One verifier or logging checkpoint"],
           verifierCommand: "Review the diagram and confirm no provider secret is listed under the mobile app.",
@@ -95,12 +95,12 @@ export const aiAppsLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const boundary = {\n  mobile: ['user goal', 'selected track id'],\n  server: ['provider API key', 'rate limits', 'audit logs'],\n  provider: ['model call']\n};",
+            starterCode: "const boundary = {\n  mobile: ['user goal', 'selected track id'],\n  server: ['provider API key', 'rate limits', 'audit logs'],\n  provider: ['model call']\n};\n\n// This offline response is valid: { task: 'Read', minutes: 5 }.\n// Require a nonblank string task and an integer from 1 to 60.\n// Return false for null, arrays, missing fields or the wrong type.\nfunction validPlan(value) { return true; }",
             visibleTests: [
               {
                 id: "secrets-stay-server-side",
                 name: "Secrets stay behind API boundary",
-                code: "if (!boundary.server.includes('provider API key')) throw new Error('server must own provider key');\nif (boundary.mobile.includes('provider API key')) throw new Error('provider secret leaked to mobile');\nconsole.log('no provider secret on mobile passed');",
+                code: "if (!boundary.server.includes('provider API key')) throw new Error('server must own provider key');\nif (boundary.mobile.includes('provider API key')) throw new Error('provider secret leaked to mobile');\nfor (const minutes of [1, 19, 60]) if (validPlan({task: 'Read', minutes}) !== true) throw new Error('Both 1 and 60 are valid durations.');\nfor (const value of [null, [], {}, {task: 2, minutes: 5}, {task:'  ',minutes:5}, ...['5', 0, -1, 3.5, 61].map(minutes => ({task:'Read',minutes}))]) {\n  if (validPlan(value) !== false) throw new Error('Check the task text and integer range before accepting a plan.');\n}\nconsole.log('no provider secret on mobile passed');",
                 expectedOutputIncludes: ["no provider secret", "passed"]
               }
             ],
@@ -117,7 +117,7 @@ export const aiAppsLessons: Lesson[] = [
       slug: "ai-retrieval-grounding",
       title: "Ground Answers In Retrieved Notes",
       summary: "Separate retrieval from answer generation so AI app outputs can cite local evidence.",
-      bodyMarkdown: "A practical AI app should know when it has support and when it does not. Retrieval gives the answer step a small local evidence set; the check confirms that claims point back to those notes.",
+      bodyMarkdown: "A practical AI app should know when it has support and when it does not. Retrieval gives the answer step a small local evidence set; the check confirms that claims point back to those notes. A citation can point at a real note yet misrepresent its meaning. This check only establishes ID membership. In the project, quote the supporting sentence and compare it with each claim.",
       estimatedMinutes: 12,
       difficulty: "applied",
       skillIds: ["skill-ai-verification", "skill-api-contracts", "skill-testing-debugging"],
@@ -164,12 +164,12 @@ export const aiAppsLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "const notes = [{ id: 'n1', text: 'The parser tests passed.' }, { id: 'n2', text: 'Deployment is not configured.' }];\nconst retrievedIds = ['n1'];\nconst answer = { text: 'The parser tests passed.', citations: ['n1'] };\n\nfunction citationsAreGrounded(result, ids) {\n  return false;\n}",
+            starterCode: "const notes = [{ id: 'n1', text: 'The parser tests passed.' }, { id: 'n2', text: 'Deployment is not configured.' }];\nconst retrievedIds = ['n1'];\nconst answer = { text: 'The parser tests passed.', citations: ['n1'] };\n\nfunction citationsAreGrounded(result, ids) {\n  return false;\n}\n\n// Only a nonempty array of retrieved IDs is acceptable.\n// Reject a malformed result safely. Check all citations, including the last.",
             visibleTests: [
               {
                 id: "citations-use-retrieved-notes",
                 name: "Citations use only retrieved notes",
-                code: "if (!citationsAreGrounded(answer, retrievedIds)) throw new Error('answer should be grounded');\nif (citationsAreGrounded({ text: 'Deployment is ready.', citations: ['n2'] }, retrievedIds)) throw new Error('non-retrieved citation should fail');\nconsole.log('grounded citations passed');",
+                code: "if (!citationsAreGrounded(answer, retrievedIds)) throw new Error('answer should be grounded');\nif (citationsAreGrounded({ text: 'Deployment is ready.', citations: ['n2'] }, retrievedIds)) throw new Error('non-retrieved citation should fail');\nfor (const bad of [null, {}, {citations: []}, {citations: 'n1'}, {citations:['n1','n3']}]) {\n  if (citationsAreGrounded(bad, ['n1','n2']) !== false) throw new Error('Reject missing citations and mixed retrieved and unknown IDs.');\n}\nif (!citationsAreGrounded({text:'Review',citations:['b','a']}, ['a','b','c'])) throw new Error('Citation order may differ from retrieval order.');\nconsole.log('grounded citations passed');",
                 expectedOutputIncludes: ["grounded", "passed"]
               }
             ],

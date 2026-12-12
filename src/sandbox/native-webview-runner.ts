@@ -272,6 +272,7 @@ export function createNativeWebViewRunnerHtml(): string {
     }
 
     function passesOutputCheck(output, test) {
+      if (test.expectedOutputExact !== undefined) return output === test.expectedOutputExact;
       if (test.expectedOutputExactLines && test.expectedOutputExactLines.length > 0) {
         return test.expectedOutputExactSet
           ? outputMatchesExactSet(output, test.expectedOutputExactLines)

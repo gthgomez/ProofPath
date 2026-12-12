@@ -552,3 +552,48 @@ describe("coordinated progress and draft restore", () => {
     expect(await store.load("lesson-python-values")).toEqual({ status: "reset" });
   });
 });
+
+it("recovers the previous restore identity and never replaces a pending journal", async () => {
+  const { map, store } = seededStore();
+  const old = { ...initialProgress(), restoreTransactionId: "old" };
+  const target = fakeProgress(old);
+  target.ignoreWrites(true);
+  const backup = makeBackup(initialProgress(), { lesson: { status: "draft", code: "new" } });
+  const input = { backup, content: contentPack, draftStore: store,
+    progressPort: { ...target.port, readBeforeRestore: target.port.read }, now: old.updatedAt };
+  const result = await coordinatedProgressRestore(input);
+  expect(result.pending).toBe(true);
+  const journal = map.get(JOURNAL_KEY);
+  expect(JSON.parse(journal!).oldTransactionId).toBe("old");
+  expect(JSON.parse(journal!).newProgressUpdatedAt).not.toBe(old.updatedAt);
+  expect((await coordinatedProgressRestore(input)).ok).toBe(false);
+  expect(map.get(JOURNAL_KEY)).toBe(journal);
+  expect((await recoverPendingProgressRestore(reopen(map), target.port)).applied).toBe("old");
+  expect((await recoverPendingProgressRestore(reopen(map), target.port)).existed).toBe(false);
+});
+
+it("keeps a corrupt journal or an ambiguous legacy identity untouched", async () => {
+  for (const journal of ["bad json", JSON.stringify({ version: 1, oldDrafts: {}, newDrafts: {},
+    createdAt: NOW, oldProgressUpdatedAt: NOW, newProgressUpdatedAt: NOW })]) {
+    const { store, map } = seededStore();
+    map.set(JOURNAL_KEY, journal);
+    const result = await recoverPendingProgressRestore(store, fakeProgress(initialProgress()).port);
+    expect(result.error).toBeTruthy();
+    expect(map.get(JOURNAL_KEY)).toBe(journal);
+  }
+});
+
+it("blocks later editing when journal cleanup fails until a confirmed retry", async () => {
+  const { map, persistence } = fakePersistence();
+  const store = createEditorDraftStore({ ...persistence, async remove(key) {
+    if (key === JOURNAL_KEY) throw new Error("cleanup failed");
+    await persistence.remove(key);
+  } });
+  const target = fakeProgress(initialProgress());
+  const backup = makeBackup(initialProgress(), { lesson: { status: "draft", code: "replacement" } });
+  const result = await coordinatedProgressRestore({ backup, content: contentPack, draftStore: store,
+    progressPort: target.port, now: LATER });
+  expect(result).toMatchObject({ ok: true, pending: true });
+  expect((await recoverPendingProgressRestore(reopen(map), target.port)).applied).toBe("new");
+  expect(map.has(JOURNAL_KEY)).toBe(false);
+});

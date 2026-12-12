@@ -1,3 +1,5 @@
+import { RESTORE_JOURNAL_KEY } from "@/storage/draft-store.shared";
+import { useRecovery } from "./recovery";
 import type { PropsWithChildren, ReactElement } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { contentPack } from "@/content/seed";
@@ -19,7 +21,7 @@ import { coordinatedProgressRestore, recoverPendingProgressRestore } from "@/dom
 import type { ProgressBackup } from "@/domain/progress-backup";
 import { calculateReadinessScore } from "@/domain/readiness";
 import { getContentForRole, getRoleTarget } from "@/domain/role-routing";
-import { editorDraftStore } from "@/storage/draft-store";
+import { editorDraftStore, dropDraftMirror } from "@/storage/draft-store";
 import type {
   CodeRunAttempt,
   EvidenceTestStatus,
@@ -108,10 +110,16 @@ function createInitialProgressFromStored(storedProgress: Partial<UserProgress>):
 }
 
 function createInitialProgressSafe(serializedProgress: string): UserProgress {
+  return createInitialProgressFromStored(JSON.parse(serializedProgress) as Partial<UserProgress>);
+}
+
+function needsRecovery(): boolean {
+  if (typeof window === "undefined") return false;
   try {
-    return createInitialProgressFromStored(JSON.parse(serializedProgress) as Partial<UserProgress>);
+    readStoredProgress();
+    return window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null;
   } catch {
-    return createInitialProgress();
+    return true;
   }
 }
 
@@ -159,7 +167,10 @@ function saveWebProgressDurably(progress: UserProgress): void {
 }
 
 export function ProgressProvider({ children }: PropsWithChildren): ReactElement {
+  const [initialRecovery] = useState(needsRecovery);
+  const recoveryGate = useRecovery(initialRecovery);
   const [progress, setProgress] = useState<UserProgress>(() => {
+    if (initialRecovery) return createInitialProgress();
     const storedProgress = readStoredProgress();
     return reconcileDerivedProgress(getContentForRole(contentPack, storedProgress.profile.roleTargetId), storedProgress, storedProgress.updatedAt);
   });
@@ -173,21 +184,49 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
 
   useEffect(() => {
     let isMounted = true;
-    // Finish or roll back a restore interrupted between its draft and progress
-    // stages. Progress is already durable; only drafts need reconciliation.
-    void recoverPendingProgressRestore(editorDraftStore, {
-      read: async () => readStoredProgress()
-    }).then((recovery) => {
-      if (isMounted && recovery.error) {
-        setError(recovery.error);
+    if (!initialRecovery && recoveryGate.attempt === 0) return;
+    async function recover() {
+      try {
+        const stored = readStoredProgress();
+        const recovery = await recoverPendingProgressRestore(editorDraftStore, { read: async () => stored });
+        if (!isMounted) return;
+        if (recovery.error) return recoveryGate.block(recovery.error);
+        const derived = reconcileDerivedProgress(getContentForRole(contentPack, stored.profile.roleTargetId), stored, stored.updatedAt);
+        progressRef.current = derived;
+        setProgress(derived);
+        setError(null);
+        recoveryGate.ready();
+      } catch {
+        if (isMounted) recoveryGate.block("Saved work is unavailable. Check browser storage and try again.");
       }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    }
+    void recover();
+    return () => { isMounted = false; };
+  }, [initialRecovery, recoveryGate.attempt]);
+
+  const stale = () => {
+    if (recoveryGate.locked.current || progress.restoreTransactionId !== progressRef.current.restoreTransactionId) return true;
+    try {
+      const active = window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null;
+      if (!active && readStoredProgress().restoreTransactionId === progressRef.current.restoreTransactionId) return false;
+      dropDraftMirror();
+      recoveryGate.block("A backup was opened in another tab. Finish the restore there, then reload saved work here.");
+    } catch {
+      recoveryGate.block("Browser storage could not be read safely.");
+    }
+    return true;
+  };
+
+  useEffect(() => {
+    function changed(event: StorageEvent) {
+      if (event.key === RESTORE_JOURNAL_KEY || event.key === WEB_PROGRESS_KEY) stale();
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [progress.restoreTransactionId]);
 
   const updateProgress = useCallback((createNextProgress: (currentProgress: UserProgress) => UserProgress): void => {
+    if (stale()) return;
     const rawNextProgress = createNextProgress(progressRef.current);
     const nextProgress = reconcileDerivedProgress(getContentForRole(contentPack, rawNextProgress.profile.roleTargetId), rawNextProgress);
     progressRef.current = nextProgress;
@@ -201,7 +240,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
     } finally {
       setIsSaving(false);
     }
-  }, []);
+  }, [progress.restoreTransactionId]);
 
   const value = useMemo<ProgressContextValue>(() => {
     const roleScopedContent = getContentForRole(contentPack, progress.profile.roleTargetId);
@@ -229,6 +268,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
         updateProgress((currentProgress) => submitQuizAttempt(currentProgress, quiz, selectedChoiceIndexes));
       },
       addEvidence: (input) => {
+        if (stale()) return false;
         const validationError = validateEvidenceDraft(input);
 
         if (validationError) {
@@ -248,6 +288,8 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
         updateProgress((currentProgress) => placementSkip(currentProgress, lessonIds, quizIds));
       },
       resetLocalProgress: async () => {
+        if (stale()) return;
+        recoveryGate.locked.current = true;
         const initialProgress = createInitialProgress();
         progressRef.current = initialProgress;
         setProgress(initialProgress);
@@ -264,9 +306,15 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
           setError(draftError ? `Progress reset, but editor drafts could not be cleared: ${draftError}` : null);
         } catch (caughtError) {
           setError(caughtError instanceof Error ? caughtError.message : "Unable to reset progress.");
+        } finally {
+          recoveryGate.locked.current = false;
         }
       },
       restoreBackup: async (backup) => {
+        if (stale()) {
+          return { ok: false, error: "Storage is busy. Wait for recovery to finish." };
+        }
+        recoveryGate.locked.current = true;
         setIsSaving(true);
         try {
           const result = await coordinatedProgressRestore({
@@ -274,11 +322,19 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
             content: contentPack,
             draftStore: editorDraftStore,
             progressPort: {
+              readBeforeRestore: async () => {
+                // Give an empty profile a stable identity before staging drafts.
+                if (!window.localStorage.getItem(WEB_PROGRESS_KEY)) saveWebProgressDurably(progressRef.current);
+                return readStoredProgress();
+              },
               readUpdatedAt: async () => readStoredProgress().updatedAt,
               read: async () => readStoredProgress(),
               write: async (nextProgress) => saveWebProgressDurably(nextProgress)
             }
           });
+
+          if (result.pending) recoveryGate.block(result.error ?? "Retry storage recovery before editing.");
+          else recoveryGate.locked.current = false;
 
           if (result.ok && result.progress) {
             progressRef.current = result.progress;
@@ -292,6 +348,7 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
           return { ok: false, error: message };
         } catch (caughtError) {
           const message = caughtError instanceof Error ? caughtError.message : "Unable to restore the backup.";
+          recoveryGate.block(message);
           setError(message);
           return { ok: false, error: message };
         } finally {
@@ -300,6 +357,8 @@ export function ProgressProvider({ children }: PropsWithChildren): ReactElement 
       }
     };
   }, [error, isSaving, progress, updateProgress]);
+
+  if (recoveryGate.screen) return recoveryGate.screen;
 
   return (
     <ProgressContext.Provider value={value}>

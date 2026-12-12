@@ -145,6 +145,7 @@ export const lessonWorkshopSchema = z.object({
         name: nonEmptyString,
         code: nonEmptyString,
         expectedOutputIncludes: z.array(nonEmptyString).optional(),
+        expectedOutputExact: nonEmptyString.optional(),
         expectedOutputExactLines: z.array(nonEmptyString).optional(),
         expectedOutputExactSet: z.boolean().optional()
       })).min(1),
@@ -153,6 +154,7 @@ export const lessonWorkshopSchema = z.object({
         name: nonEmptyString,
         code: nonEmptyString,
         expectedOutputIncludes: z.array(nonEmptyString).optional(),
+        expectedOutputExact: nonEmptyString.optional(),
         expectedOutputExactLines: z.array(nonEmptyString).optional(),
         expectedOutputExactSet: z.boolean().optional()
       })),

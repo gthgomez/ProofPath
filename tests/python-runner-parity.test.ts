@@ -23,6 +23,25 @@ describe("Python web/native runner parity", () => {
     globalThis.__proofpathImportRuntimeModuleForTests = undefined;
   });
 
+  it("compares ordered output including case, multiplicity, punctuation and whitespace", async () => {
+    const spec = {
+      ...pythonSpec, hiddenTests: [],
+      visibleTests: [{
+        id: "ordered", name: "Two lines", code: "# Check the learner's own output.",
+        expectedOutputIncludes: ["lake"], expectedOutputExact: "lake\nPier!"
+      }]
+    };
+    for (const [lines, pass] of [
+      [["lake", "Pier!"], true], [["Pier!", "lake"], false], [["lake", "lake", "Pier!"], false],
+      [["lake", "pier!"], false], [["lake ", "Pier!"], false], [["lake", "Pier"], false],
+      [["lake", "Pier!", ""], false], [["not lake", "Pier!"], false]
+    ] as const) {
+      const code = lines.map(line => `print(${JSON.stringify(line)})`).join("\n");
+      expect(runNativePythonProof(spec, lesson.id, code).passed, code).toBe(pass);
+      expect((await runLessonSandbox(spec, lesson.id, code)).passed, code).toBe(pass);
+    }
+  }, 30000);
+
   it("passes the first Python proof through both execution paths", async () => {
     const code = [
       'topic = "python"',

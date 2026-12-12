@@ -5,7 +5,7 @@
  * The browser exports the full Study Tracker workspace. Node reconstructs the
  * files, runs the real verifier (failing first), repairs schema.sql, reruns it,
  * and feeds the actual manifest back into the app. The app records self-reported
- * evidence, the learner places out the Python track, and the mission awards.
+ * evidence, the learner demonstrates the prerequisite skills, and the mission awards.
  */
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
@@ -32,12 +32,22 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ARTIFACT_DIR = process.env.E2E_ARTIFACT_DIR ?? "artifacts/e2e";
 const TASK_ID = "task-study-tracker-full-journey";
 const MISSION_ID = "mission-cli-study-tracker";
-const PLACEMENT_ANSWERS = [
-  "The .py extension identifies this as a Python script file",
-  "The command is \"python hello.py\" — the $ is just the prompt symbol",
-  "It prints the text \"first run\" to standard output",
-  "You must save the file before rerunning, or the old version still runs",
-  "It causes a SyntaxError because the closing quote is missing"
+const PREPARATION = [
+  ["lesson-python-zero-files-folders", "The .py extension identifies this as a Python script file"],
+  ["lesson-python-zero-terminal", "The command is \"python hello.py\" — the $ is just the prompt symbol"],
+  ["lesson-python-zero-first-script", "It prints the text \"first run\" to standard output"],
+  ["lesson-python-zero-change-rerun", "You must save the file before rerunning, or the old version still runs"],
+  ["lesson-python-zero-first-error", "It causes a SyntaxError because the closing quote is missing"],
+  ["lesson-python-literals", "type() tells you whether each value is a string, integer, or boolean"],
+  ["lesson-python-assignment", "The name on the left stores the value on the right: topic holds \"python\", minutes holds 30"],
+  ["lesson-python-print-values", "print(topic) displays the value \"python\" stored inside topic, not the word topic"],
+  ["lesson-python-numbers", "It adds session_a and session_b, stores the sum in total, and prints that sum"],
+  ["lesson-python-strings", "clean = \"python\" — no spaces and all lowercase. The original raw is unchanged."],
+  ["lesson-python-fstrings", "The f prefix and {} placeholder let you insert the value of topic into the string"],
+  ["lesson-python-lists", "topics[1] reads the second item 'git' because list indexes start at 0"],
+  ["lesson-python-dicts", "session[\"topic\"] accesses the value stored under the key \"topic\", which is \"python\""],
+  ["lesson-python-list-of-dicts", "sessions[1] reads the second dictionary because list indexes start at 0"],
+  ["lesson-python-strings-cleanup", "`slug` replaces spaces with hyphens so the value is URL/filename-friendly"]
 ];
 
 if (!existsSync(join(DIST, "index.html"))) {
@@ -192,35 +202,48 @@ ORDER BY week, topic;
     await waitForText(page, "Saved as self-reported evidence", 30000);
     results.evidence = "saved with README and reflection";
 
-    // Place out of the Python track so the mission's preparation gate is met.
+    // Complete real diagnostics in prerequisite order. A first group alone
+    // must neither unlock the whole track nor award the project.
     await page.goto(`${BASE}/path`, { waitUntil: "domcontentloaded" });
-    await waitForText(page, "Placement: Test out of this track");
-    const placementButtons = page.getByRole("button", { name: /Placement: Test out of this track/ });
-    const total = await placementButtons.count();
-    let foundPython = false;
-    for (let index = 0; index < total && !foundPython; index += 1) {
-      await placementButtons.nth(index).click();
-      await waitForText(page, "Question 1 of", 15000);
-      const modalText = await page.locator("body").innerText();
-      if (!modalText.includes("Python Fundamentals")) {
-        await page.getByRole("button", { name: "Cancel Test" }).click();
-        await page.waitForTimeout(300);
-        continue;
+    const dialog = page.getByRole("dialog", { name: "Placement test" });
+    const openPython = async () => {
+      await page.getByRole("button", { name: /^Placement:/ }).first().click();
+      await dialog.getByText(/Python Fundamentals/).first().waitFor({ timeout: 10000 });
+    };
+    const answerGroup = async (group, fail = false) => {
+      await openPython();
+      for (const [index, [, answer]] of group.entries()) {
+        const choice = dialog.getByRole("button", { name: answer, exact: true });
+        await choice.waitFor({ timeout: 10000 });
+        if (fail && index === 0) {
+          const wrong = dialog.getByRole("button").nth(1);
+          await ((await wrong.innerText()) === answer ? dialog.getByRole("button").nth(2) : wrong).click();
+        } else {
+          await choice.click();
+        }
+        await dialog.getByRole("button", { name: /Submit Answer|Finish Test/ }).click();
       }
-      foundPython = true;
-      for (const answer of PLACEMENT_ANSWERS) {
-        await page.getByText(answer, { exact: true }).first().click();
-        const submit = page.getByRole("button", { name: /Submit Answer|Finish Test/ });
-        await submit.click();
-        await page.waitForTimeout(200);
+      await dialog.getByText(fail ? "Practice these skills" : "Passed Placement Test!", { exact: true }).waitFor();
+      await dialog.getByRole("button", { name: "Back to Roadmap" }).click();
+    };
+    const verifyPreparation = async count => {
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")));
+      const placed = stored.placedOutLessonIds || [];
+      if (placed.length !== count || PREPARATION.slice(0, count).some(([id]) => !placed.includes(id))
+        || stored.completedLessonIds.length || stored.codeRunAttempts.length
+        || (count < 11 && stored.completedProjectMissionIds.includes(MISSION_ID))) {
+        throw new Error(`Incorrect preparation after ${count} skills. Placed ${placed.length}.`);
       }
-      await waitForText(page, "Passed Placement Test!", 20000);
-      await page.getByRole("button", { name: "Back to Roadmap" }).click();
+    };
+    await answerGroup(PREPARATION.slice(0, 5), true);
+    await verifyPreparation(0);
+    for (let offset = 0; offset < PREPARATION.length; offset += 5) {
+      await answerGroup(PREPARATION.slice(offset, offset + 5));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: /^Placement:/ }).first().waitFor();
+      await verifyPreparation(offset + 5);
     }
-    if (!foundPython) {
-      throw new Error("could not find the Python placement test");
-    }
-    results.placement = "Python track placed out";
+    results.placement = "Mixed answers grant nothing. Three successful diagnostics cover only 15 sampled lessons.";
 
     // Mission should award from coherent evidence + satisfied preparation.
     await page.goto(`${BASE}/mission/${MISSION_ID}`, { waitUntil: "domcontentloaded" });

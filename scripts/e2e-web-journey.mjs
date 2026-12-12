@@ -350,7 +350,13 @@ async function main() {
       EDITED_DRAFT,
       { timeout: 30000 }
     );
-    await waitForCodeLabStatus(page, "Lesson passed previously", 30000);
+    await waitForCodeLabStatus(page, "Restored from a backup", 30000);
+    const restoredEditor = page.getByLabel("javascript code editor");
+    await restoredEditor.fill(CORRECT);
+    await waitForCodeLabStatus(page, "Imported history", 15000);
+    if (await page.getByText(/Check passed for the code currently/).count()) throw new Error("Imported code shown as locally verified");
+    await page.goto(`${BASE}/path`);
+    await waitForText(page, "0 checked here", 15000);
     results.restore = "draft and achievement restored";
 
     // Restored Code Lab proof must be labelled as restored/self-reported, not
@@ -368,6 +374,17 @@ async function main() {
       throw new Error("Restored evidence was not labelled as restored");
     }
     results.restoredProvenance = "restored records downgraded and labelled";
+
+    await page.goto(`${BASE}/lesson/${LESSON_ID}`);
+    const recheck = await openCodeLab(page);
+    await recheck.fill(CORRECT);
+    await page.getByRole("button", { name: /^Run checks/ }).click();
+    await waitForCodeLabStatus(page, "Check passed for the code currently", 30000);
+    await page.waitForFunction(() => {
+      const runs = JSON.parse(localStorage.getItem("proofpath.progress.v1")).codeRunAttempts;
+      return runs.filter(a => a.passed && !a.importedAt).length === 1 && runs.some(a => a.passed && a.importedAt);
+    });
+    results.localRecheck = "One new local pass, imported history retained";
 
     // 7. Offline shell: after installation, the app shell and route navigation
     // must work with the network disabled. Sandbox runtimes are runtime-cached
