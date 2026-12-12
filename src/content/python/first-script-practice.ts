@@ -24,3 +24,9 @@ export const firstScriptTransfer = printingTask(
   "# Write your own two-line sign.\n",
   ["north", "south!"]
 );
+
+export const firstScriptRetry = printingTask(
+  "Print Ready? on the first line and Go! on the second. Match the punctuation.",
+  "# Close the first message. Write the second line yourself.\nprint(\"Ready?)\n",
+  ["Ready?", "Go!"]
+);
