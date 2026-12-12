@@ -89,12 +89,12 @@ export const aiToolsLessons: Lesson[] = [
           },
           runnerSpec: {
             language: "javascript",
-            starterCode: "function formatUser(user) {\n  return user.name;\n}\n\n// Fix formatUser, then keep this note honest.\nconst aiJudgmentNote = 'AI suggested a null check. What does it miss?';\n\n// A missing, non-string or blank name means 'Unknown user'.\n// Return other names trimmed. Add a counterexample to the proposed fix:\n// function proposed(user) { return user ? user.name : 'Unknown user'; }\nconst counterexample = { name: 'Ada' };",
+            starterCode: "function formatUser(user) {\n  return user.name;\n}\n\n// Fix formatUser, then keep this note honest.\n// Explain what the AI missed in your own words.\nconst aiJudgmentNote = '';\n\n// A missing, non-string or blank name means 'Unknown user'.\n// Return other names trimmed. Add a counterexample to the proposed fix:\n// function proposed(user) { return user ? user.name : 'Unknown user'; }\nconst counterexample = { name: 'Ada' };",
             visibleTests: [
               {
                 id: "ai-suggestion-verified",
                 name: "AI suggestion is verified with a real assertion",
-                code: "if (formatUser({}) !== 'Unknown user') throw new Error('missing fallback');\nif (!aiJudgmentNote.includes('AI')) throw new Error('missing AI judgment note');\nif (!counterexample || typeof counterexample.name !== 'string' || counterexample.name.trim() !== '') throw new Error('Give the proposed fix a present user whose name has no visible letters.');\nif (formatUser(counterexample) !== 'Unknown user' || formatUser(null) !== 'Unknown user' || formatUser({name: 42}) !== 'Unknown user') throw new Error('Check the type before trimming. Handle blank names as missing.');\nfor (const name of ['  Ada ', 'Li', 'M E']) if (formatUser({name}) !== name.trim()) throw new Error('Keep real names and remove only outer spaces.');\nconsole.log('passed AI verification');",
+                code: "if (formatUser({}) !== 'Unknown user') throw new Error('missing fallback');\nif (typeof aiJudgmentNote !== 'string' || aiJudgmentNote.trim().length < 10) throw new Error('Explain why the proposed null check missed your example.');\nif (!counterexample || typeof counterexample.name !== 'string' || !counterexample.name.length || counterexample.name.trim() !== '') throw new Error('Give the proposed fix a present user whose name contains only spaces.');\nif (formatUser(counterexample) !== 'Unknown user' || formatUser(null) !== 'Unknown user' || formatUser({name: 42}) !== 'Unknown user') throw new Error('Check the type before trimming. Handle blank names as missing.');\nfor (const name of ['  Ada ', 'Li', 'M E']) if (formatUser({name}) !== name.trim()) throw new Error('Keep real names and remove only outer spaces.');\nconsole.log('passed AI verification');",
                 expectedOutputIncludes: ["passed"]
               }
             ],
