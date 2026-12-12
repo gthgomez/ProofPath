@@ -232,7 +232,7 @@ export const secureSoftwareLessons: Lesson[] = [
         {
           tier: "transfer",
           starterCode: "const titles = ['Plans', '  ', null, 'Go'];\n// Retain only nonblank strings.\nconsole.log(titles);",
-          expectedOutput: "Keep Plans and Go.",
+          expectedOutput: "Only Plans and Go are nonblank text. Discard both the all-space title and null.",
           checkYourAnswer: "Check the type before trimming whitespace. Test an all-space title independently of null."
         }
       ],

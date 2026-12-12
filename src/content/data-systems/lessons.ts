@@ -78,7 +78,7 @@ export const dataSystemsLessons: Lesson[] = [
         {
           tier: "transfer",
           starterCode: "const ids = ['p1','p2','p1'];\n// Return just the repeated ids.\nconsole.log(ids);",
-          expectedOutput: "Report p1 once.",
+          expectedOutput: "Report the repeated identifier p1 once. Exclude the unique identifier p2.",
           checkYourAnswer: "Track previously seen identifiers and test a third duplicate without inflating the report."
         }
       ],
@@ -209,7 +209,7 @@ export const dataSystemsLessons: Lesson[] = [
           tier: "diagnose",
           starterCode: "const stages = [{out:'clean-v2'},{input:'clean-v1'}];\nconsole.log(stages[0].out === stages[1].input);",
           expectedOutput: "The report reads a different version than the cleaning step wrote.",
-          checkYourAnswer: "Align the versions before trusting a row count."
+          checkYourAnswer: "Trace the producer and consumer to the same cleaning version before comparing row counts."
         },
         {
           tier: "transfer",
