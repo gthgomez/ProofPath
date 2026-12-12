@@ -18,6 +18,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       ".py.txt",
       "Read from the final dot. The earlier .py is part of the name."
     ],
+    [
+      "Which path names report.py inside a folder named notes?",
+      "notes/report.py",
+      "report.py/notes",
+      "notes.report.py",
+      "Put the containing folder before the slash and the file after it."
+    ],
+    [
+      "What changes when you rename notes.txt to notes.py without editing it?",
+      "Its name and associated tools may change",
+      "The text becomes valid Python automatically",
+      "The file moves to a folder named py",
+      "An extension is a naming convention. It does not translate the contents."
+    ],
   ],
   "quiz-python-zero-terminal": [
     [
@@ -33,6 +47,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Hello",
       "python Hello",
       "Hello is output. Repeat the command that produced it."
+    ],
+    [
+      "Which line shows program output after the command $ python total.py runs a script that prints 8?",
+      "8",
+      "$",
+      "total.py",
+      "The prompt belongs to the shell. A script name identifies the file, while printed text is output."
+    ],
+    [
+      "A terminal says it cannot open total.py. What should you verify before editing the program?",
+      "The directory and filename",
+      "The number in print",
+      "The number of blank lines",
+      "The interpreter needs to locate the requested file before running its contents."
     ],
   ],
   "quiz-python-zero-first-script": [
@@ -57,6 +85,13 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "rain then sun on separate lines",
       "Each call starts after the previous call finishes. print ends each message with a newline."
     ],
+    [
+      "Why does print(\"hill) fail before displaying hill?",
+      "Python cannot find the end of the text",
+      "Python requires single quotes for every word",
+      "Python cannot print a four-letter word",
+      "The opening double quote requires another double quote before the closing parenthesis."
+    ],
   ],
   "quiz-python-zero-change-rerun": [
     [
@@ -72,6 +107,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Rename src to day",
       "Clear the terminal first",
       "A matching filename in another folder can run perfectly while ignoring your edits."
+    ],
+    [
+      "You changed one line and the program now fails. Which comparison isolates the cause?",
+      "Rerun the old and new files with the same input",
+      "Change the input and three more lines",
+      "Read only the last successful output",
+      "Keeping the input fixed separates the effect of the edit from the effect of a new example."
+    ],
+    [
+      "You changed print(\"day\") to print(\"night\") in an editor without autosave. Which sequence updates a terminal run?",
+      "Save, run the same file, inspect the latest line",
+      "Run first and save afterward",
+      "Save a copy but run the original",
+      "A separate interpreter reads the file on disk when you launch it."
     ],
   ],
   "quiz-python-zero-first-error": [
@@ -89,6 +138,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "A and the incomplete string",
       "Python parses the whole script before running its first statement."
     ],
+    [
+      "Which edit fixes print('red\") without changing the intended word?",
+      "Replace the double quote with a single quote",
+      "Remove the final parenthesis",
+      "Add a second opening parenthesis",
+      "The same kind of quote must open and close a simple text literal."
+    ],
+    [
+      "An error points just after a line with an opening parenthesis. What else is worth checking?",
+      "The unfinished expression on the previous line",
+      "The color of the prompt",
+      "The spelling of the folder's parent",
+      "The parser reports where it notices a problem. The mistake may begin a line earlier."
+    ],
   ],
   "quiz-python-literals": [
     [
@@ -104,6 +167,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "\"False\"",
       "0",
       "A zero can behave as false in a condition while remaining an integer."
+    ],
+    [
+      "Which literal is an integer?",
+      "12",
+      "12.0",
+      "\"12\"",
+      "A decimal point makes a float here. Quotes make text."
+    ],
+    [
+      "Why can \"False\" appear in a text field without becoming a Boolean?",
+      "It is enclosed in quotes",
+      "Python has no Boolean type",
+      "The uppercase F makes it a number",
+      "The spelling inside a string does not change its type."
     ],
   ],
   "quiz-python-assignment": [
@@ -121,6 +198,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "state == \"open\"",
       "Assignment places the receiving name on the left. A comparison only asks a question."
     ],
+    [
+      "What happens if the only assignments are x = 2 and x = \"two\"?",
+      "x now refers to a string",
+      "x keeps its original number",
+      "Python rejects the second assignment",
+      "A name may be rebound to a value of a different type."
+    ],
+    [
+      "Which name can Python use for a variable?",
+      "trip_cost",
+      "trip-cost",
+      "2trips",
+      "Underscores can join words. A hyphen is an operator and a digit cannot begin a name."
+    ],
   ],
   "quiz-python-print-values": [
     [
@@ -136,6 +227,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "print(\"fruit\")",
       "fruit = print",
       "A bare name supplies its value. Assignment by itself produces no output."
+    ],
+    [
+      "If a = 2 and b = 7, what does print(b, a) show?",
+      "7 2",
+      "2 7",
+      "b a",
+      "The order of the arguments determines their order on the line."
+    ],
+    [
+      "Which code displays both the label and the value when cost = 5?",
+      "print(\"cost\", cost)",
+      "print(\"cost\", \"cost\")",
+      "print(cost, cost)",
+      "Quote the fixed label and leave the name unquoted to display its stored number."
     ],
   ],
   "quiz-python-numbers": [
@@ -153,6 +258,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "24",
       "Multiplication groups first. Parentheses around 2 + 3 would change the result."
     ],
+    [
+      "What is 17 % 5?",
+      "2",
+      "3",
+      "3.4",
+      "Five fits three times, leaving a remainder of two."
+    ],
+    [
+      "How many complete groups of four can be formed from eleven items?",
+      "11 // 4 gives 2",
+      "11 % 4 gives 3",
+      "11 / 4 gives 2.75",
+      "The floor quotient counts full groups. The remainder counts leftover items."
+    ],
   ],
   "quiz-python-strings": [
     [
@@ -168,6 +287,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "It only removes tabs",
       "It modifies the next print call",
       "Capture the returned text with name = name.strip() before using it."
+    ],
+    [
+      "What does \"Go\" + \"Home\" produce?",
+      "GoHome",
+      "Go Home",
+      "Go+Home",
+      "Joining strings adds only their existing characters. Include an explicit space when needed."
+    ],
+    [
+      "A search should match \" Berlin \" and \"BERLIN\". What must both inputs undergo?",
+      "Trim edges and normalize case",
+      "Trim edges only",
+      "Replace internal spaces only",
+      "Common casing and whitespace conventions remove both differences."
     ],
   ],
   "quiz-python-fstrings": [
@@ -185,6 +318,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "\"{city}!\"",
       "An f-string evaluates expressions only inside braces. The exclamation mark belongs outside them."
     ],
+    [
+      "If points = 3, what appears with print(f\"Total {points + 2}\")?",
+      "Total 5",
+      "Total points + 2",
+      "Total 32",
+      "The expression in braces is evaluated before formatting the line."
+    ],
+    [
+      "Which f-string displays two variables with a slash between them?",
+      "f\"{left}/{right}\"",
+      "f\"left/right\"",
+      "f\"{left/right}\"",
+      "Keep punctuation outside braces. Putting the slash inside an expression requests division."
+    ],
   ],
   "quiz-python-lists": [
     [
@@ -200,6 +347,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "You get the first element",
       "You get an empty list",
       "The sole valid nonnegative index is zero. A missing element differs from an empty result."
+    ],
+    [
+      "Which expression reads the last item from a nonempty list of unknown length?",
+      "items[-1]",
+      "items[0]",
+      "items[len(items)]",
+      "Negative indexing counts backward from the end. The length is one past the last nonnegative index."
+    ],
+    [
+      "A list is [\"a\", \"b\"]. What happens after appending \"c\"?",
+      "The length becomes three and b stays at index one",
+      "The length stays two and b is replaced",
+      "The new item takes index zero",
+      "Appending extends the end without shifting existing elements."
     ],
   ],
   "quiz-python-dicts": [
@@ -217,6 +378,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "A partial match on minutes",
       "Keys must match exactly. A singular spelling requests a different entry."
     ],
+    [
+      "Which statement changes the stored duration to 20?",
+      "row[\"duration\"] = 20",
+      "row[\"duration\"] == 20",
+      "row[20] = \"duration\"",
+      "Assign through the intended key. Equality compares and does not update the entry."
+    ],
+    [
+      "How many different keys remain after d = {\"a\": 1} and d[\"a\"] = 2?",
+      "One key containing the new value",
+      "Two copies of the same key",
+      "No keys because the first value vanished",
+      "A dictionary stores one value per distinct key. Reassignment replaces it."
+    ],
   ],
   "quiz-python-list-of-dicts": [
     [
@@ -232,6 +407,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "books[\"title\"][0]",
       "books[1][\"title\"]",
       "Select an item from the list before applying the dictionary key."
+    ],
+    [
+      "What does len([{\"a\": 1, \"b\": 2}, {\"a\": 3}]) measure?",
+      "Two records",
+      "Three stored values",
+      "One common field",
+      "len examines the outer list. It does not traverse the dictionaries."
+    ],
+    [
+      "Which edit targets only the second session's duration?",
+      "sessions[1][\"minutes\"] = 8",
+      "sessions[0][\"minutes\"] = 8",
+      "sessions[\"minutes\"] = 8",
+      "The outer structure is a list, so choose the record by index first."
     ],
   ],
   "quiz-python-decisions": [
@@ -249,6 +438,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "0",
       "At 60 the strict comparison is false, so execution goes to the alternative."
     ],
+    [
+      "An if condition is true. What happens to its paired else block?",
+      "It is skipped for that decision",
+      "It runs after the if block",
+      "It runs before the if block",
+      "A single if and else choose mutually exclusive paths."
+    ],
+    [
+      "Which condition accepts ages 18 through 20 inclusive?",
+      "18 <= age <= 20",
+      "18 < age < 20",
+      "age >= 20",
+      "Both endpoints should be allowed. Strict inequalities would leave only 19."
+    ],
   ],
   "quiz-python-loops": [
     [
@@ -264,6 +467,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Inside the loop after addition",
       "Before the first iteration",
       "The loop body runs once per item. Dedenting waits until all additions finish."
+    ],
+    [
+      "A loop prints one line for each item in [3, 3, 8]. How many lines appear?",
+      "Three lines",
+      "Two lines because duplicates merge",
+      "Eight lines",
+      "Iteration visits positions, including repeated values."
+    ],
+    [
+      "A total over [4, 6] becomes 6. Where might the reset be?",
+      "Inside the loop before adding each item",
+      "Before entering the loop once",
+      "After printing the final sum",
+      "Resetting each time discards the four before adding six."
     ],
   ],
   "quiz-python-foundation-capstone": [
@@ -281,6 +498,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Both counters become undefined",
       "An empty loop never enters the body. The initial values are the entire result."
     ],
+    [
+      "Which placement counts all records while summing only valid records?",
+      "Increase count outside the validity check but inside the loop",
+      "Increase count only inside the validity check",
+      "Increase count once before the loop",
+      "Every iteration contributes to the record count. Only valid values contribute to the sum."
+    ],
+    [
+      "Which example can expose accidental double counting in a totals report?",
+      "Two identical durations in different records",
+      "Only an empty batch",
+      "Only a record with zero minutes",
+      "Separate records with equal values should each contribute exactly once. A zero could hide an extra addition."
+    ],
   ],
   "quiz-python-strings-cleanup": [
     [
@@ -296,6 +527,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "The first hyphen is a prefix",
       "replace repeats the final character",
       "The two adjacent spaces each match. Collapsing whitespace is a separate step."
+    ],
+    [
+      "What should a cleaner do before treating a spaces-only topic as present?",
+      "Trim first and check for an empty result",
+      "Count raw characters before trimming",
+      "Convert to lowercase and keep all spaces",
+      "The raw string has length but contains no meaningful label after trimming."
+    ],
+    [
+      "What happens when you replace spaces with hyphens in an already clean slug?",
+      "No change when there are no spaces",
+      "A hyphen is added at the end",
+      "Every existing hyphen doubles",
+      "Replacement acts only on matches. This makes a second pass safe for that example."
     ],
   ],
   "quiz-python-module-guard": [
@@ -313,6 +558,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Call the demo before the guard",
       "Definitions should be available to importers. Restrict only the example execution."
     ],
+    [
+      "A print call appears before the main guard. What happens on the first import?",
+      "The unguarded call runs",
+      "Every statement is skipped",
+      "Only the guarded call runs",
+      "Python executes top-level statements when loading a module. The guard covers only its own block."
+    ],
+    [
+      "What code belongs outside the guard in a reusable tool?",
+      "The function definition other modules import",
+      "The interactive input prompt",
+      "The full demonstration run",
+      "Expose reusable definitions while avoiding interaction at import time."
+    ],
   ],
   "quiz-python-why-functions": [
     [
@@ -328,6 +587,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "A name formatter and a distance conversion",
       "A log message and a database update",
       "Same rule and different inputs make a natural function. Unrelated tasks deserve separate names."
+    ],
+    [
+      "A conversion rate changes by customer. What should become a parameter?",
+      "The rate used in the calculation",
+      "The punctuation in the function definition",
+      "The keyword return",
+      "Make the changing input explicit. Keep the shared rule inside the function."
+    ],
+    [
+      "Two copied rules disagree after an edit. What should you establish before combining them?",
+      "Whether both callers require the same behavior",
+      "Which file has fewer characters",
+      "Which copy has the shorter variable names",
+      "Similar code can encode different policies. Compare expected behavior first."
     ],
   ],
   "quiz-python-def-call": [
@@ -345,6 +618,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "fetch_total = amount",
       "Without parentheses you bind the function object rather than obtaining its result."
     ],
+    [
+      "A function has no parameters. Which call raises an argument error?",
+      "greet(\"Kai\")",
+      "greet()",
+      "print(greet)",
+      "The definition accepts no arguments. Passing even one supplies too many."
+    ],
+    [
+      "How many times does a function body run after one definition and two calls?",
+      "Twice",
+      "Once at definition",
+      "Three times including definition",
+      "Only calls execute the body. Saving the definition does not call it."
+    ],
   ],
   "quiz-python-parameters": [
     [
@@ -360,6 +647,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Fills the other parameter with None",
       "Copies the supplied argument twice",
       "Required arguments must have values before the function body can start."
+    ],
+    [
+      "How can a call bind values by parameter name rather than position?",
+      "describe(minutes=5, topic=\"math\")",
+      "describe(\"minutes\", \"topic\")",
+      "describe(\"math\", \"5\")",
+      "Keyword arguments bind by name. Quoted words alone remain positional values."
+    ],
+    [
+      "What is the role of amount in def double(amount)?",
+      "A local parameter bound on each call",
+      "An automatic default of two",
+      "The name of the function result",
+      "Each invocation receives its own argument binding for that parameter."
     ],
   ],
   "quiz-python-return": [
@@ -377,6 +678,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "return print(amount)",
       "print displays the number but its own result is None. Return the number itself for arithmetic."
     ],
+    [
+      "A function returns 3 when n is positive and has no other return. What does it return for zero?",
+      "None implicitly",
+      "Zero automatically",
+      "Three by default",
+      "Falling through the end of a function produces None."
+    ],
+    [
+      "Which caller keeps a returned value for later use?",
+      "saved = compute()",
+      "compute()",
+      "print(compute())",
+      "A plain call discards the result in a script. Printing it displays the value without binding it to saved."
+    ],
   ],
   "quiz-python-print-vs-return": [
     [
@@ -392,6 +707,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "The string ok",
       "A Boolean success flag",
       "Without an explicit return the call produces None, regardless of terminal output."
+    ],
+    [
+      "What happens with print(total()) if total prints 7 without returning a value?",
+      "7 and then None",
+      "Only 7",
+      "Only None",
+      "The inner print runs first. The outer print then receives the implicit return value."
+    ],
+    [
+      "Where should display happen if callers sometimes need raw numbers and sometimes text?",
+      "In the caller after a numeric return",
+      "Inside the arithmetic operation only",
+      "Instead of a return in every helper",
+      "A numeric result can be reused by a display layer or another calculation."
     ],
   ],
   "quiz-python-functions-capstone": [
@@ -409,6 +738,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Print the formatting function object",
       "A small known input isolates formatting. A correct total can hide broken labels."
     ],
+    [
+      "A function both reads a file and totals rows. How can you test totals without a file?",
+      "Extract a function accepting parsed rows",
+      "Add another file read to the test",
+      "Print the path before calculating",
+      "Passing rows directly separates calculation behavior from file access."
+    ],
+    [
+      "A report formatter works for one row but totals are wrong for two. Which input should a totals test supply?",
+      "Two rows with different known durations",
+      "A single formatted line",
+      "Only the first row's title",
+      "Different amounts reveal whether aggregation stops after a single record."
+    ],
   ],
   "quiz-python-read-traceback": [
     [
@@ -424,6 +767,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Only the program start time",
       "The complete values of all variables",
       "The final line names the failure. Use the frames above it to locate the cause."
+    ],
+    [
+      "A traceback lists main, then parse, then int conversion. What explains the path into parse?",
+      "The preceding caller frame",
+      "The exception type alone",
+      "The last successful print",
+      "Caller frames show which earlier operation invoked the failing code."
+    ],
+    [
+      "A line number changes after adding comments. What should a repair test depend on?",
+      "The input and expected behavior",
+      "The old error line number alone",
+      "The exact number of source lines",
+      "Line numbers help locate the code. A behavior check should survive harmless edits."
     ],
   ],
   "quiz-python-nameerror": [
@@ -441,6 +798,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "ready()",
       "An unquoted word is a name lookup. Quoting it makes a string."
     ],
+    [
+      "Which expression refers to a defined name after total_minutes = 8?",
+      "total_minutes",
+      "total_minute",
+      "totalMinutes",
+      "All characters matter when matching names, including underscores and the final s."
+    ],
+    [
+      "A name is assigned only when a condition is true. What happens if it is read at module level after a false condition?",
+      "A NameError if it had no earlier binding",
+      "The name takes the value False",
+      "The assignment runs automatically",
+      "An untaken branch cannot create a binding. Define a suitable default on all required paths."
+    ],
   ],
   "quiz-python-typeerror": [
     [
@@ -456,6 +827,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "\"9\" + 1",
       "\"9\" + \"1\"",
       "Converting the text makes both operands numeric. Adding two strings would build 91."
+    ],
+    [
+      "Which operation mixes incompatible operand types?",
+      "4 + \"2\"",
+      "4 * \"2\"",
+      "4 + 2",
+      "A number plus a string is undefined here. Integer multiplication of text means repetition."
+    ],
+    [
+      "A function expects a list but receives None. What helps locate the mismatch?",
+      "Check the argument type where the caller passes it",
+      "Convert every integer to text",
+      "Rename the function only",
+      "Inspect the actual value crossing the function boundary before changing the implementation."
     ],
   ],
   "quiz-python-valueerror": [
@@ -473,6 +858,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "The value already equals zero",
       "An empty string is an invalid integer representation. It does not imply a zero."
     ],
+    [
+      "What happens when int receives the string \"-8\"?",
+      "It returns negative eight",
+      "It rejects every minus sign",
+      "It strips the sign and returns eight",
+      "The integer parser accepts an optional leading sign followed by digits."
+    ],
+    [
+      "Why should a duration parser still check a converted integer?",
+      "Negative minutes may violate the domain rule",
+      "Successful conversion guarantees a positive value",
+      "Every negative input fails conversion",
+      "Parsing establishes a number. Separate validation enforces the permissible range."
+    ],
   ],
   "quiz-python-try-except": [
     [
@@ -488,6 +887,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "except NameError:",
       "except IndexError:",
       "The parser recognizes the string type but cannot interpret the value as an integer."
+    ],
+    [
+      "A try block raises ValueError before its last assignment. Does that assignment run?",
+      "No, control jumps to the matching handler",
+      "Yes, after the handler returns",
+      "Yes, before the handler starts",
+      "The rest of the failing block is skipped. Set any required fallback in the handler."
+    ],
+    [
+      "What risk comes from wrapping unrelated operations in one broad handler?",
+      "An unrelated defect may be misreported as bad input",
+      "The code always runs twice",
+      "Python converts all results to strings",
+      "Keeping the protected block small makes it clear which operation is expected to fail."
     ],
   ],
   "quiz-python-breakpoint-debugger": [
@@ -505,6 +918,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Use q for quit",
       "Next stops at the following line in the current frame. Continue runs to another stop."
     ],
+    [
+      "The debugger stops just before total += price. Which values explain the next total?",
+      "The current total and price",
+      "Only the number of lines in the file",
+      "Only the debugger version",
+      "The next operation combines these two values. Inspect them before stepping."
+    ],
+    [
+      "How do you resume until the next breakpoint?",
+      "Use c to continue",
+      "Use p to print",
+      "Use q to exit",
+      "Continue resumes normal execution until another stopping point or program exit."
+    ],
   ],
   "quiz-python-assertions": [
     [
@@ -520,6 +947,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "assert parse(\"5\")",
       "assert \"5\"",
       "Nonempty text is truthy. Comparing to an integer checks the required result."
+    ],
+    [
+      "Why avoid assert for mandatory validation in deployed code?",
+      "Optimized execution can omit assertions",
+      "Assertions always change the input",
+      "Assertions cannot compare numbers",
+      "Use explicit validation for required behavior. Assertions are suitable for tests and internal assumptions."
+    ],
+    [
+      "Which assertion verifies an empty result without accepting None?",
+      "assert rows == []",
+      "assert not rows",
+      "assert rows is None",
+      "Both None and an empty list are falsy. An explicit equality check distinguishes them."
     ],
   ],
   "quiz-python-debugging-capstone": [
@@ -537,6 +978,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Only an example already known to work",
       "Run the failing case before and after the change to show that it discriminates."
     ],
+    [
+      "Which evidence supports a claim that a parser defect is repaired?",
+      "The same failing test passes after the change",
+      "An unrelated test passed yesterday",
+      "Only the updated function name",
+      "Keeping the failing example fixed isolates the effect of the code change."
+    ],
+    [
+      "Why include a nearby valid value beside an invalid one?",
+      "To catch an overcorrection that rejects everything",
+      "To reduce the number of assertions to zero",
+      "To make both outputs identical",
+      "A valid neighbor protects supported behavior while the failing case checks rejection."
+    ],
   ],
   "quiz-python-virtual-env": [
     [
@@ -552,6 +1007,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "An absolute path to your interpreter",
       "A copied virtual environment directory",
       "Environment directories can embed platform-specific binaries and paths. Recreate them from documented inputs."
+    ],
+    [
+      "Activation succeeds in one shell. What should you assume about a separate new shell?",
+      "Check or activate the environment there too",
+      "Every future terminal now uses it",
+      "The new shell cannot run Python",
+      "Activation changes the current shell environment. It does not configure every future process."
+    ],
+    [
+      "What does pip freeze describe?",
+      "Installed distributions in the selected environment",
+      "Only packages imported in the current file",
+      "The complete operating system",
+      "Freeze reports installed packages. Unused dependencies can appear as well."
     ],
   ],
   "quiz-python-integration-capstone": [
@@ -569,6 +1038,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "Recreate an empty in-memory table",
       "A live connection can see its own pending changes. Reopening a file checks durability."
     ],
+    [
+      "A topic contains an apostrophe. How should an insert supply that text?",
+      "Bind the topic as a query parameter",
+      "Remove the apostrophe from the topic",
+      "Join the topic directly into SQL text",
+      "A bound parameter treats the supplied text as a value and preserves punctuation."
+    ],
+    [
+      "What does grouping by topic instead of session ID achieve?",
+      "One aggregate per topic",
+      "One aggregate per unique session",
+      "One row for every column",
+      "The grouping key determines which records share a subtotal."
+    ],
   ],
   "quiz-python-testing-mocks": [
     [
@@ -584,6 +1067,20 @@ export const transferQuestions: Record<string, Scenario[]> = {
       "It makes requests faster after testing",
       "It stores responses for every later test",
       "Scoping a patch prevents state leaking into unrelated tests."
+    ],
+    [
+      "A client calls a mock twice with identical arguments. Which expectation notices the extra request?",
+      "assert_called_once_with using the expected arguments",
+      "Checking only the last returned value",
+      "Checking that the mock exists",
+      "A call-count assertion detects duplicate work that identical responses would conceal."
+    ],
+    [
+      "What remains unknown after a passing mock-only test?",
+      "Whether the real service still matches the assumed contract",
+      "Whether the configured fake returned its value",
+      "Whether the tested function can call the fake",
+      "A mock verifies behavior under assumptions. It cannot validate the live provider's behavior."
     ],
   ],
   "quiz-python-values": [

@@ -217,7 +217,7 @@ export const level0Lessons: Lesson[] = [
     requiredOutputIncludes: ["first run"],
     runnerLanguage: "python",
     runnerExpectedExact: "first run",
-    runnerStarterCode: "# Your first script: the print statement below is already written for you.\n# Fill in the missing text between the quotes so it prints: first run\nprint(\"\")\n",
+    runnerStarterCode: "# Print exactly: first run\nprint(\"\")\n",
     runnerTestCode: "# Proof check: the verifier reads your script's own printed output and\n# looks for the phrase 'first run'. This check prints nothing itself, so the\n# phrase can only come from your code.",
     practiceReps: [
       {
