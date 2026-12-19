@@ -238,17 +238,8 @@ describe("content pack", () => {
 describe("structural invariants", () => {
   const registeredConceptIds = new Set(conceptRegistry.map((concept) => concept.id));
 
-  // Module-python lessons that intentionally run in a non-Python sandbox (or are
-  // concept-only simulations). Used by the sandbox-language test below.
-  const documentedSimulations = new Set([
-    "lesson-python-portfolio-proof",
-    "lesson-python-sqlite-persistence",
-    "lesson-python-env-config",
-    "lesson-python-ci-workflow",
-    "lesson-python-secrets-management",
-    "lesson-python-deployment-strategies",
-    "lesson-python-monitoring-basics"
-  ]);
+  // Only the SQL query lab needs a non-Python runner.
+  const documentedSimulations = new Set(["lesson-python-sqlite-persistence"]);
 
   function collectConceptIds(collect: (push: (id: string) => void) => void): string[] {
     const ids: string[] = [];
@@ -744,6 +735,7 @@ describe("structural invariants", () => {
     for (const lesson of contentPack.lessons) {
       if (!lesson.moduleId.startsWith("module-python-")) continue;
       if (documentedSimulations.has(lesson.id)) {
+        expect(lesson.workshop.miniProject.runnerSpec.language).toBe("sql");
         allowlistedFound++;
         continue;
       }

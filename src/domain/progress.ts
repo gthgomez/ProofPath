@@ -1,3 +1,4 @@
+import { currentLabAttempt } from "./lab-language";
 import { DEFAULT_ROLE_TARGET_ID, legacyCareerPathIdMap } from "@/content/roles";
 import { createProofArtifactFromAttempt, formatProofArtifactVerifierOutput, normalizeCodeRunAttempt, sanitizeProofArtifactForDisclosure } from "@/domain/code-run";
 import { classifyEvidenceTrust, isCommitHashLike, isUrlLike, normalizeTrustClassification } from "@/domain/evidence-trust";
@@ -697,14 +698,14 @@ export function isWeeklyTaskComplete(task: WeeklyPlanTask, progress: UserProgres
 /** Historical passes observed here. A draft still needs an exact snapshot match. */
 export function getLocallyCheckedLessonIds(progress: UserProgress): string[] {
   const recent = progress.codeRunAttempts
-    .filter((attempt) => !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
+    .filter((attempt) => currentLabAttempt(attempt) && !attempt.importedAt && (attempt.runMode ?? "run_checks") === "run_checks" && attempt.passed)
     .map((attempt) => attempt.lessonId);
   // A retained proof can outlive the bounded attempt list. Only corroborate an
   // existing award here. Evidence alone cannot generate lesson completion.
   const existing = new Set(getDurableLessonMiniProjectIds(progress));
   const retained = progress.evidenceItems.flatMap(item => {
     const proof = item.proofArtifact;
-    return proof && !item.importedAt && !proof.importedAt && proof.passed && proof.runMode === "run_checks"
+    return proof && currentLabAttempt(proof) && !item.importedAt && !proof.importedAt && proof.passed && proof.runMode === "run_checks"
       && item.trust === "auto_verified_code_lab" && proof.lessonId === item.linkedLessonId && existing.has(proof.lessonId)
       ? [proof.lessonId] : [];
   });

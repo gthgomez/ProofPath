@@ -1296,12 +1296,12 @@ const integrationReviewLesson = proofLesson({
     "Have completed the integration lessons.",
     "Have final verification commands and artifacts to inspect."
   ],
-  testingFocus: "You will test that every integration layer has responsibility, evidence, risk, and an improvement path.",
+  testingFocus: "The checker reads the layer names, evidence entries, commands and risk notes. A passing review does not execute the service or confirm its reliability.",
   objective: "Review the integrated Python utility like a capstone project.",
   whyItMatters: "A final review should prove the system hangs together. Each advanced layer must have a purpose, a test, and evidence that it still works with the rest of the project.",
   coreConcept: "An integration review maps layer, responsibility, proof command, artifact, risk, and improvement. Risk means what could still fail even after the happy path works.",
   workedExample: "Validation has regex tests, service has state tests, SQLite has query output and transaction risk, API has fake-client tests, config has secret boundaries, and CLI has JSON smoke output.",
-  guidedExercise: "Build the final review matrix and choose one production-readiness improvement.",
+  guidedExercise: "Use one dictionary per layer with name and evidence fields. Name a layer in your risk note and describe a useful improvement.",
   missionConnection: "This review gate completes the Python Integration Service path.",
   reflectionPrompt: "Which layer is most likely to fail in production, and what evidence would warn you early?",
   practiceStarter: "review = {\n    'layers': [],\n    'commands': [],\n    'artifacts': [],\n    'risk': '',\n    'improvement': '',\n}\nprint(review)",
@@ -1314,17 +1314,17 @@ const integrationReviewLesson = proofLesson({
   miniDeliverables: ["Layer evidence matrix", "Final command list", "Failure-path inspection", "Risk and improvement note"],
   verifierCommand: "python -m pytest && sqlite3 tracker.db < schema_and_query.sql && study-tracker --input sessions.csv --format json",
   expectedEvidence: "Final review matrix plus pytest, SQLite, API-client failure, CLI JSON evidence, and a specific risk/improvement decision.",
-  projectConnection: "This review gate completes the Python Integration Service path.",
+  projectConnection: "Use this checklist to identify which project results still need a real run or independent review.",
   requiredCodeIncludes: ["validation", "service", "sqlite", "api", "json", "cli", "risk", "improvement"],
   requiredOutputIncludes: ["validation", "sqlite", "api", "json", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "review = {\n    'layers': [],\n    'commands': [],\n    'artifacts': [],\n    'risk': '',\n    'improvement': '',\n}\nprint(review)",
-  runnerTestCode: "layers = {layer['name'] for layer in review['layers']}\nassert {'validation', 'service', 'sqlite', 'api', 'json', 'cli'}.issubset(layers)\nassert all(layer.get('evidence') for layer in review['layers'])\nassert any('python -m pytest' in command for command in review['commands'])\nassert any('study-tracker' in command for command in review['commands'])\nassert len(review['risk']) >= 20\nassert len(review['improvement']) >= 20\nprint('validation sqlite api json passed')",
+  runnerStarterCode: "# Add layers with name and evidence keys for validation, service, sqlite, api, json, cli.\n# Include python -m pytest and a study-tracker command. Write at least 20 characters\n# each for risk (name one layer) and improvement.\nreview = {\n    'layers': [],\n    'commands': [],\n    'artifacts': [],\n    'risk': '',\n    'improvement': '',\n}\nprint(review)",
+  runnerTestCode: "layers = {layer['name'] for layer in review['layers']}\nassert {'validation', 'service', 'sqlite', 'api', 'json', 'cli'}.issubset(layers), 'Include all six layers.'\nassert all(layer.get('evidence', '').strip() for layer in review['layers']), 'Provide an evidence note for every layer.'\nassert any('python -m pytest' in command for command in review['commands']), 'Include python -m pytest.'\nassert any('study-tracker' in command for command in review['commands']), 'Include a study-tracker command.'\nassert len(review['risk'].strip()) >= 20, 'Describe one risk in at least 20 characters.'\nassert len(review['improvement'].strip()) >= 20, 'Describe one improvement in at least 20 characters.'\nprint('validation sqlite api json passed')",
   hiddenTests: [
     {
       id: "integration-review-links-risk-to-layer",
       name: "Integration review links risk to a known layer",
-      code: "assert any(layer['name'] in review['risk'] for layer in review['layers'])"
+      code: "assert any(layer['name'].lower() in review['risk'].lower() for layer in review['layers'])"
     }
   ],
   curriculum: {

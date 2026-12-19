@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CURRENT_SANDBOX_DISCLOSURE_VERSION } from "@/domain/code-run";
 import type { CodeRunAttempt, LessonRunnerSpec } from "@/domain/types";
-import { resetDraftStoreForTests, saveEditorDraft } from "@/storage/draft-store";
+import { contentPack } from "@/content/seed";
+import { labDraftId } from "@/domain/lab-language";
+import { createInitialProgress, getLocallyCheckedLessonIds, recordCodeRunAttempt } from "@/domain/progress";
+import { createProgressBackup, parseProgressBackup, serializeProgressBackup } from "@/domain/progress-backup";
+import { chooseActivity } from "@/ui/lesson-resume";
+import { editorDraftStore, resetDraftStoreForTests, saveEditorDraft } from "@/storage/draft-store";
 import { CodeLab } from "@/ui/code-lab";
 
 vi.mock("expo-router", () => import("./mocks/expo-router"));
@@ -117,5 +122,45 @@ describe("Code Lab current-draft verification", () => {
     expect(await screen.findByText("Unverified changes")).toBeInTheDocument();
     expect(screen.getByText("Lesson passed previously")).toBeInTheDocument();
     expect(screen.queryByText("Check passed")).toBeNull();
+  });
+
+  it("archives JavaScript separately from active Python drafts, resume, and local proof", async () => {
+    const id = "lesson-python-env-config";
+    const previous = { ...passingRun(), lessonId: id, language: "javascript" as const, codeSnapshot: SPEC.starterCode };
+    const progress = recordCodeRunAttempt(createInitialProgress(NOW), previous, NOW);
+    expect(progress.durableLessonMiniProjectIds).toContain(id);
+    expect(progress.evidenceItems[0].proofArtifact?.language).toBe("javascript");
+    expect(getLocallyCheckedLessonIds(progress)).toEqual([]);
+    const updated = recordCodeRunAttempt(progress, { ...passingRun(), lessonId: id, id: "python-run" }, NOW);
+    expect(getLocallyCheckedLessonIds(updated)).toEqual([id]);
+
+    const lesson = contentPack.lessons.find(item => item.id === id)!;
+    const archive = "const prior = 'preserve me';";
+    const current = "print('edited')";
+    await saveEditorDraft(id, archive);
+    const draftId = labDraftId(id, "python");
+    expect(chooseActivity([lesson], createInitialProgress(), [id]).resume).toBe(false);
+    expect(chooseActivity([lesson], createInitialProgress(), [draftId]).resume).toBe(true);
+    const mount = () => render(<CodeLab latestRun={previous} attemptHistory={[previous]} historicalAchievement
+      isSaving={false} lessonId={id} onRunPassed={() => undefined} runnerSpec={SPEC} />);
+    const first = mount();
+    const editor = await screen.findByDisplayValue(SPEC.starterCode);
+    expect(screen.queryByText("Check passed")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Show previous JavaScript draft" }));
+    expect(screen.getByText(archive)).toBeInTheDocument();
+    fireEvent.change(editor, { target: { value: current } });
+    first.unmount();
+
+    const backup = createProgressBackup(progress, await editorDraftStore.exportAll(), NOW);
+    const parsed = parseProgressBackup(serializeProgressBackup(backup), NOW);
+    expect(parsed.backup?.drafts[id]).toEqual({ status: "draft", code: archive });
+    expect(parsed.backup?.drafts[draftId]).toEqual({ status: "draft", code: current });
+    await editorDraftStore.clearAll();
+    expect(await editorDraftStore.importAll(parsed.backup!.drafts)).toEqual({ ok: true });
+    mount();
+    expect(await screen.findByDisplayValue(current)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset starter" }));
+    expect(await editorDraftStore.load(draftId)).toEqual({ status: "reset" });
+    expect(await editorDraftStore.load(id)).toEqual({ status: "draft", code: archive });
   });
 });

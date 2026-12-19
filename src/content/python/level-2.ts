@@ -109,6 +109,24 @@ const pythonDecisionPracticeReps: LessonPracticeBlock[] = [
   }
 ];
 
+// The lesson owns the wrapper so the checker can replay a beginner's loop
+// on fresh records. Practice and Code Lab share one editable starter.
+const loopStarter = `sessions = [
+    {"topic": "python", "minutes": 30},
+    {"topic": "git", "minutes": 15},
+]
+
+# Keep def and return in place. They let the checks try other lists.
+def count_minutes(sessions):
+    total_minutes = 0
+    for session in sessions:
+        # Change the 0 below to the minutes in this session.
+        total_minutes = total_minutes + 0
+    return total_minutes
+
+total_minutes = count_minutes(sessions)
+print(total_minutes)`;
+
 const pythonLoopPracticeReps: LessonPracticeBlock[] = [
   {
     starterCode: "sessions = [{\"topic\": \"python\", \"minutes\": 30}, {\"topic\": \"git\", \"minutes\": 15}, {\"topic\": \"sql\", \"minutes\": 20}]\ncount = 0\n# Count each session with a loop.\nprint(\"Session count is below\")\nprint(count)",
@@ -260,8 +278,8 @@ export const level2Lessons: Lesson[] = [
     missionConnection: "This prepares you to hold multiple study sessions in one variable instead of separate named variables.",
     reflectionPrompt: "If a list has 3 items, what is the index of the last item, and what happens if you try index 3?",
     practiceStarter: "topics = ['python']\n\n# Add 'git' and 'sql' to the list, then print the second topic.\nprint(topics)",
-    practiceExpected: "git\nIndex 1 is the second topic.",
-    practiceCheck: "The output should show the second item. If you see python, you printed index 0 instead of index 1.",
+    practiceExpected: "git",
+    practiceCheck: "If you see a row of items in brackets, you printed the entire list. Pick one position inside the print call. Index 0 gives you python. Which index comes next?",
     practiceReps: pythonListPracticeReps,
     miniTitle: "Build a topic list",
     miniGoal: "Create a Python list that stores three study topics and access one by index.",
@@ -274,7 +292,8 @@ export const level2Lessons: Lesson[] = [
     requiredOutputIncludes: ["git"],
     runnerLanguage: "python",
     runnerStarterCode: "topics = ['python']\n\n# Add 'git' and 'sql' to the list, then print the second topic.\nprint(topics)",
-    runnerTestCode: "assert isinstance(topics, list), 'topics must be a list'\nassert len(topics) == 3, 'topics must contain exactly 3 items'\nassert topics[1] == 'git', 'the second topic should be git'\nprint('git list passed')",
+    runnerTestCode: "assert topics == ['python', 'git', 'sql'], 'Keep python first, then add git and sql in that order.'",
+    runnerExpectedExact: "git",
     hiddenTests: [
       {
         id: "list-items-are-strings",
@@ -325,26 +344,27 @@ export const level2Lessons: Lesson[] = [
     missionConnection: "This prepares you to represent one study session as a labeled record.",
     reflectionPrompt: "What happens if you try to read a key that does not exist in the dictionary?",
     practiceStarter: "session = {\"topic\": \"python\"}\n\n# Add the minutes field with value 30, then print the topic.\nprint(session)",
-    practiceExpected: "{'topic': 'python', 'minutes': 30}",
-    practiceCheck: "Add minutes by assigning session['minutes'] = 30. The output should show both keys.",
+    practiceExpected: "python",
+    practiceCheck: "Add session['minutes'] = 30. If you see the whole dictionary, read just session['topic'] inside print.",
     practiceReps: pythonDictPracticeReps,
     miniTitle: "Build a session dictionary",
     miniGoal: "Create a Python dictionary that stores one study session with topic and minutes fields.",
-    miniSteps: ["Create a dictionary with a topic key", "Add a minutes key with value 30", "Print the dictionary"],
-    miniDeliverables: ["Python dict code", "Output showing both fields", "One sentence about key names vs positions"],
+    miniSteps: ["Create a dictionary with a topic key", "Add a minutes key with value 30", "Print the topic by key"],
+    miniDeliverables: ["Python dictionary with two fields", "Output showing python", "One sentence about key names and positions"],
     verifierCommand: "python session_dict.py",
-    expectedEvidence: "Terminal output showing the dictionary with topic and minutes plus a note about key access.",
+    expectedEvidence: "Show the two fields in your code and the topic in your output.",
     projectConnection: "This becomes the record shape that the Study Tracker uses for every session.",
     requiredCodeIncludes: ["session", "{", "}"],
-    requiredOutputIncludes: ["topic", "minutes"],
+    requiredOutputIncludes: ["python"],
     runnerLanguage: "python",
-    runnerStarterCode: "session = {\"topic\": \"python\"}\n\n# Add the minutes field with value 30, then print the session.\nprint(session)",
-    runnerTestCode: "assert isinstance(session, dict), 'session must be a dictionary'\nassert 'topic' in session and 'minutes' in session, 'session must have topic and minutes keys'\nassert session['topic'] == 'python', 'topic should be python'\nassert session['minutes'] == 30, 'minutes should be 30'\nprint('python 30 dict passed')",
+    runnerStarterCode: "session = {\"topic\": \"python\"}\n\n# Add the minutes field with value 30, then print the topic.\nprint(session)",
+    runnerTestCode: "assert isinstance(session, dict), 'session must be a dictionary'\nassert 'topic' in session and 'minutes' in session, 'session must have topic and minutes keys'\nassert session['topic'] == 'python', 'topic should be python'\nassert session['minutes'] == 30, 'minutes should be 30'",
+    runnerExpectedExact: "python",
     hiddenTests: [
       {
         id: "session-has-required-keys",
         name: "Session has topic and minutes keys",
-        code: "assert isinstance(session, dict)\nassert len(session) == 2, 'session should have exactly 2 keys'\nassert isinstance(session['minutes'], int), 'minutes must be an integer'"
+        code: "assert isinstance(session, dict), 'Keep the key-value pairs in braces.'\nassert len(session) == 2, 'session should have exactly 2 keys'\nassert isinstance(session['minutes'], int), 'minutes must be an integer'"
       }
     ]
   }),
@@ -393,22 +413,23 @@ export const level2Lessons: Lesson[] = [
     guidedExercise: "Add a second study-session dictionary to a sessions list, then print the second session's topic.",
     missionConnection: "This prepares the CLI Study Tracker to hold a week of sessions instead of one hardcoded line.",
     reflectionPrompt: "Which keys should every session share, and what would break if one record used name instead of topic?",
-    practiceStarter: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30}\n]\n\n# Add a git session with 15 minutes.\nprint(sessions)",
-    practiceExpected: "[{'topic': 'python', 'minutes': 30}, {'topic': 'git', 'minutes': 15}]",
-    practiceCheck: "The output should show square brackets for the list and curly braces for each dictionary. If the second record is missing, check whether it was added inside the list brackets.",
+    practiceStarter: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30}\n]\n\n# Add a git session with 15 minutes, then print its topic.\nprint(sessions)",
+    practiceExpected: "git",
+    practiceCheck: "Choose index 1, then read its topic key. If you see an entire record, you have only done the first step.",
     practiceReps: pythonRecordListPracticeReps,
     miniTitle: "Build a two-session record list",
     miniGoal: "Create a Python list that stores two study-session dictionaries with consistent field names.",
     miniSteps: ["Keep the first python session", "Add a second git session with 15 minutes", "Print the second topic from the list"],
     miniDeliverables: ["List with two dictionaries", "Output showing git as the second topic", "One sentence naming the shared keys"],
     verifierCommand: "python sessions_list.py",
-    expectedEvidence: "Terminal output showing both records and the second topic, plus a note that topic and minutes are shared keys.",
+    expectedEvidence: "Show the two records in your code and the second topic in the output.",
     projectConnection: "This becomes the in-memory data shape that later functions, files, and tests will reuse.",
     requiredCodeIncludes: ["sessions", "topic", "minutes", "git"],
-    requiredOutputIncludes: ["python", "git", "records"],
+    requiredOutputIncludes: ["git"],
     runnerLanguage: "python",
-    runnerStarterCode: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30}\n]\n\n# Add a git session with 15 minutes, then print a result line.\nprint(sessions)",
-    runnerTestCode: "assert isinstance(sessions, list), 'sessions must be a list'\nassert len(sessions) == 2, 'The sessions list must contain exactly two records.'\nassert sessions[0] == {'topic': 'python', 'minutes': 30}, 'First session record should match'\nassert sessions[1] == {'topic': 'git', 'minutes': 15}, 'Second session record should match'\nprint('python git records passed')",
+    runnerStarterCode: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30}\n]\n\n# Add a git session with 15 minutes, then print its topic.\nprint(sessions)",
+    runnerTestCode: "assert isinstance(sessions, list), 'sessions must be a list'\nassert len(sessions) == 2, 'The sessions list must contain exactly two records.'\nassert sessions[0] == {'topic': 'python', 'minutes': 30}, 'First session record should match'\nassert sessions[1] == {'topic': 'git', 'minutes': 15}, 'Second session record should match'",
+    runnerExpectedExact: "git",
     hiddenTests: [
       {
         id: "sessions-share-required-keys",
@@ -421,7 +442,7 @@ export const level2Lessons: Lesson[] = [
     id: "lesson-python-decisions",
       curriculum: {
         level: 2,
-        sequence: 4,
+        sequence: 5,
         version: "1.0.0",
         teaches: ["py.if_else", "py.comparison", "py.indentation.block"],
         requires: ["py.variable.assignment"],
@@ -459,13 +480,13 @@ export const level2Lessons: Lesson[] = [
     objective: "Write an if/else decision that labels a study session from its minutes.",
     whyItMatters: "Useful tools make decisions: accept or reject input, mark work complete or incomplete, and choose the right message for the user.",
     coreConcept: "A condition is a true-or-false question written in code, such as minutes >= 30. The colon starts the block. Indentation matters: the indented lines under if run when the condition is true, and the indented lines under else run when it is false.",
-    workedExample: "if minutes >= 30: label = 'focus' else: label = 'quick' turns a number into a meaningful category. Written on real lines, label = 'focus' must be indented under the if.",
+    workedExample: "minutes = 30\nif minutes >= 30:\n    label = 'focus'\nelse:\n    label = 'quick'\nprint(label)\nAt exactly 30 the question is true. What happens at 29?",
     guidedExercise: "Use minutes to assign label, then print a sentence that includes the label.",
     missionConnection: "This prepares the CLI Study Tracker to explain sessions instead of only storing raw numbers.",
     reflectionPrompt: "What exact question does your condition ask, and what value would make the else branch run?",
-    practiceStarter: "minutes = 30\nlabel = \"\"\n\n# If minutes is 30 or more, label should be focus. Otherwise it should be quick.\nprint(label)",
+    practiceStarter: "minutes = 30\n# Include exactly 30 in the focus group. Fix the comparison.\nif minutes > 30:\n    label = \"focus\"\nelse:\n    label = \"quick\"\nprint(f\"{label} session planned\")",
     practiceExpected: "focus session planned",
-    practiceCheck: "If the output is blank, your if/else did not assign label. If it says quick for 30 minutes, read minutes >= 30 as a question: is 30 greater than or equal to 30?",
+    practiceCheck: "If the first word is missing, your if/else did not assign label. If it says quick for 30 minutes, read minutes >= 30 as a question: is 30 greater than or equal to 30?",
     practiceReps: pythonDecisionPracticeReps,
     miniTitle: "Label a study session",
     miniGoal: "Create a Python decision that labels a study session as focus when it is 30 minutes or longer.",
@@ -477,13 +498,14 @@ export const level2Lessons: Lesson[] = [
     requiredCodeIncludes: ["if", "else", "minutes", "label"],
     requiredOutputIncludes: ["focus", "session", "planned"],
     runnerLanguage: "python",
-    runnerStarterCode: "minutes = 30\nlabel = \"\"\n\n# If minutes is 30 or more, label should be focus. Otherwise it should be quick.\nprint(label)",
-    runnerTestCode: "assert minutes == 30, 'minutes should be 30'\nassert label == 'focus', 'label should be focus'\nprint('focus session planned passed')",
+    runnerStarterCode: "minutes = 30\n# Include exactly 30 in the focus group. Fix the comparison.\nif minutes > 30:\n    label = \"focus\"\nelse:\n    label = \"quick\"\nprint(f\"{label} session planned\")",
+    runnerTestCode: "assert minutes == 30, 'Try 29 in Practice. For this check, start at exactly 30.'\nassert label == 'focus', 'At 30 the rule includes the boundary. Check the equals sign in >=.'",
+    runnerExpectedExact: "focus session planned",
     hiddenTests: [
       {
         id: "label-is-a-known-category",
         name: "Label stays in the expected categories",
-        code: "assert label in {'focus', 'quick'}\nassert isinstance(label, str)"
+        code: "assert isinstance(label, str), 'Use a word for the label.'"
       }
     ]
   }),
@@ -491,11 +513,11 @@ export const level2Lessons: Lesson[] = [
     id: "lesson-python-loops",
       curriculum: {
         level: 2,
-        sequence: 5,
-        version: "1.0.0",
+        sequence: 6,
+        version: "2.0.0",
         teaches: ["py.for_loop", "py.accumulator", "py.loop_body"],
         requires: ["py.record.list_of_dicts"],
-        usesButDoesNotTeach: ["py.assertion"]
+        usesButDoesNotTeach: ["py.assertion", "py.function.def", "py.return"]
       },
     codeShape: [
       "# Start the total before the loop so it can grow.",
@@ -512,7 +534,7 @@ export const level2Lessons: Lesson[] = [
     slug: "python-loops",
     title: "Loops Turn Records Into Totals",
     summary: "Use a for loop to add study minutes across multiple session records.",
-    bodyMarkdown: "A loop repeats the same careful action for each item. In for session in sessions:, session is a temporary name for the current record, and Python changes it on each pass through the list.",
+    bodyMarkdown: "Imagine putting 30 coins in a jar and then adding 15. You keep the first 30. A running total works the same way. A loop visits each record once. Each time, the indented line adds that record’s minutes to the number already in the jar.",
     estimatedMinutes: 9,
     difficulty: "foundation",
     skillIds: ["skill-python-basics", "skill-testing-debugging"],
@@ -523,35 +545,40 @@ export const level2Lessons: Lesson[] = [
     tools: ["Python 3", "terminal", "for loops"],
     synopsis: "You are learning how Python repeats a small action across records, which is the bridge from beginner syntax to useful automation.",
     prerequisites: ["Know that sessions can be a list of dictionaries.", "Know that minutes should be stored as numbers if you want to add them."],
-    testingFocus: "You will test that the loop produces the exact total for known records and that the total starts outside the loop.",
+    testingFocus: "The check tries your calculation on several lists, including an empty one. It checks the total rather than the wording of your print line.",
     objective: "Use a for loop to total minutes from a list of study-session dictionaries.",
     whyItMatters: "Most real scripts process many records. A loop lets the same rule run for each record without duplicating code.",
     coreConcept: "A for loop gives you one item at a time from a list. A running total is a number you start before the loop, then update inside the indented loop body. If you restart the total inside the loop, you erase the work from earlier passes.",
-    workedExample: "for session in sessions: total_minutes = total_minutes + session['minutes'] adds each record's minutes to the same total.",
-    guidedExercise: "Start total_minutes at 0, loop through sessions, and add each session's minutes.",
-    missionConnection: "This prepares the grouping function in the next lesson, where loops become reusable logic.",
+    workedExample: "Start at 0. The first record adds 30, giving 30. The next adds 15, giving 45. Predict the next total if a third record adds 20.",
+    guidedExercise: "In Practice, find total_minutes + 0. Replace only that last 0 with session[\"minutes\"]. Leave the starting 0 alone. The supplied def and return lines let the checker reuse your loop. You will write those lines in the functions lessons.",
+    missionConnection: "The tracker will count long sessions as well as adding the minutes.",
     reflectionPrompt: "What value changes on each loop pass, and what would the total be if you added a third 20-minute session?",
-    practiceStarter: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30},\n    {\"topic\": \"git\", \"minutes\": 15},\n]\ntotal_minutes = 0\n\n# Use a for loop to add each session's minutes.\nprint(total_minutes)",
-    practiceExpected: "total minutes: 45",
-    practiceCheck: "Your own output should show the total is 45. If it is 15 or 30, your loop is only counting one record. If it is 0, the addition never happened.",
+    practiceStarter: loopStarter,
+    practiceExpected: "45",
+    practiceCheck: "0 means nothing was added. 15 suggests the total restarted on every pass. Once you see 45, add a 20-minute record inside the list and try again. Expect 65.",
     practiceReps: pythonLoopPracticeReps,
     miniTitle: "Total study minutes",
-    miniGoal: "Create the first automation slice by looping over study sessions and calculating total minutes.",
-    miniSteps: ["Start with two session dictionaries", "Initialize total_minutes before the loop", "Use a for loop to add each minutes value"],
-    miniDeliverables: ["Python loop code", "Output showing total minutes: 45", "One note explaining why total_minutes starts before the loop"],
+    miniGoal: "Use the same loop to total any list of sessions.",
+    miniSteps: ["Keep the supplied count_minutes wrapper", "Add the current record’s minutes inside the loop", "Add another record and predict the new total"],
+    miniDeliverables: ["A loop that adds each record’s minutes", "45 for the original list or 65 after adding 20", "An explanation of why the total starts before the loop"],
     verifierCommand: "python total_minutes.py",
-    expectedEvidence: "Terminal output showing total minutes: 45 plus a note describing what the loop does once per session.",
+    expectedEvidence: "Show the total and explain how it changed when a record was added.",
     projectConnection: "This is the stepping stone from raw records to the reusable group_minutes function.",
     requiredCodeIncludes: ["for", "sessions", "total_minutes", "minutes"],
-    requiredOutputIncludes: ["total", "45"],
+    requiredOutputIncludes: ["passed"],
     runnerLanguage: "python",
-    runnerStarterCode: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30},\n    {\"topic\": \"git\", \"minutes\": 15},\n]\ntotal_minutes = 0\n\n# Use a for loop to add each session's minutes.\nprint(total_minutes)",
-    runnerTestCode: "assert total_minutes == 45, 'total_minutes should be 45'\nprint('total 45 passed')",
+    runnerStarterCode: loopStarter,
+    runnerTestCode: "assert 'count_minutes' in globals() and callable(count_minutes), 'Use the current starter. Keep the supplied def and return lines around your loop.'\nassert type(total_minutes) is int, 'Add whole numbers from the minutes field.'\nassert total_minutes == sum(item['minutes'] for item in sessions), 'Start at zero once. Add the current record’s minutes on each pass.'\nprint('total passed')",
     hiddenTests: [
       {
         id: "total-is-numeric",
-        name: "Total is numeric and based on records",
-        code: "assert isinstance(total_minutes, int), 'total_minutes must be an integer'\nassert sum(session['minutes'] for session in sessions) == total_minutes, 'total_minutes should sum up all session minutes'"
+        name: "One rule for short, long and empty lists",
+        code: [
+          "for values in ([], [10], [0, 0], [30, 15], [30, 15, 20], [7, 2, 4, 3]):",
+          "    records = [{'topic': 'practice', 'minutes': n} for n in values]",
+          "    result = count_minutes(records)",
+          "    assert type(result) is int and result == sum(values), 'Use each record once. The same loop must also work with a different number of records.'"
+        ].join("\n")
       }
     ]
   }),
@@ -559,7 +586,7 @@ export const level2Lessons: Lesson[] = [
     id: "lesson-python-foundation-capstone",
       curriculum: {
         level: 2,
-        sequence: 6,
+        sequence: 7,
         version: "1.0.0",
         teaches: [],
         requires: ["py.for_loop", "py.if_else", "py.accumulator"],
@@ -618,7 +645,8 @@ export const level2Lessons: Lesson[] = [
     requiredOutputIncludes: ["3 sessions", "70 minutes", "1 focus"],
     runnerLanguage: "python",
     runnerStarterCode: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30},\n    {\"topic\": \"git\", \"minutes\": 15},\n    {\"topic\": \"python\", \"minutes\": 25},\n]\ntotal_minutes = 0\nfocus_count = 0\nsummary = \"\"\n\n# Loop over sessions, calculate totals, then build summary.\nprint(summary)",
-    runnerTestCode: "assert len(sessions) == 3, 'sessions list must have exactly three records'\nassert total_minutes == 70, 'total_minutes should be 70'\nassert focus_count == 1, 'focus_count should be 1'\nassert summary == '3 sessions, 70 minutes, 1 focus session', 'summary should match'\nprint('tracker slice 70 minutes passed')",
+    runnerTestCode: "assert len(sessions) == 3, 'sessions list must have exactly three records'\nassert total_minutes == 70, 'total_minutes should be 70'\nassert focus_count == 1, 'focus_count should be 1'\nassert summary == '3 sessions, 70 minutes, 1 focus session', 'summary should match'",
+    runnerExpectedExact: "3 sessions, 70 minutes, 1 focus session",
     hiddenTests: [
       {
         id: "tracker-summary-matches-data",
@@ -631,7 +659,7 @@ export const level2Lessons: Lesson[] = [
     id: "lesson-python-strings-cleanup",
       curriculum: {
         level: 2,
-        sequence: 7,
+        sequence: 4,
         version: "1.0.0",
         teaches: [],
         requires: ["py.variable.assignment"],
@@ -684,7 +712,8 @@ export const level2Lessons: Lesson[] = [
     requiredOutputIncludes: ["python basics", "python-basics"],
     runnerLanguage: "python",
     runnerStarterCode: "raw_topic = \"  Python Basics  \"\nclean_topic = \"\"\nslug = \"\"\n\n# Clean raw_topic and create a slug.\nprint(clean_topic)\nprint(slug)",
-    runnerTestCode: "assert clean_topic == 'python basics', 'clean_topic should be python basics'\nassert slug == 'python-basics', 'slug should be python-basics'\nprint('python basics slug passed')",
+    runnerTestCode: "assert clean_topic == 'python basics', 'clean_topic should be python basics'\nassert slug == 'python-basics', 'slug should be python-basics'",
+    runnerExpectedExact: "python basics\npython-basics",
     hiddenTests: [
       {
         id: "cleanup-removes-edge-space",
@@ -696,12 +725,11 @@ export const level2Lessons: Lesson[] = [
   proofLesson({
     id: "lesson-python-module-guard",
       curriculum: {
-        level: 2,
-        sequence: 8,
+        level: 5,
+        sequence: 1,
         version: "1.0.0",
         teaches: ["py.module.guard"],
-        requires: ["py.if_else", "py.f_string", "py.for_loop", "py.print.variable"],
-        usesButDoesNotTeach: ["py.assertion", "py.function.def", "py.return"]
+        requires: ["py.if_else", "py.f_string", "py.for_loop", "py.print.variable", "py.function.def", "py.return", "py.import"]
       },
     codeShape: [
       'def reusable_function():',
@@ -818,11 +846,11 @@ level2Lessons[0].depth = {
   guidedEdits: [
     {
       id: "g-list-1",
-      instruction: "Add a fourth topic 'sql' to the topics list and print index 3.",
+      instruction: "Add git and sql after python. Print the second topic using index 1.",
       conceptIds: ["py.list.literal"],
-      targetCodeFragment: 'topics = ["python", "git", "html"]',
-      expectedObservation: "The output shows 'sql' when accessing index 3.",
-      wrongTurnHint: "Add 'sql' inside the list brackets separated by a comma."
+      targetCodeFragment: "topics = ['python']",
+      expectedObservation: "The output shows git.",
+      wrongTurnHint: "Keep the three quoted topics inside the brackets, separated by commas."
     }
   ],
   errorClinic: [
@@ -840,7 +868,7 @@ level2Lessons[0].depth = {
     usesConcepts: ["py.list.literal"],
     learnerOwns: ["topics"],
     checkerOwns: ["topics-have-items"],
-    runExpectation: "prints passed"
+    runExpectation: "git"
   },
   understandingProofPrompt: "Why does Python start list indices at 0 instead of 1?",
   exitTicket: [
@@ -886,11 +914,11 @@ level2Lessons[1].depth = {
   guidedEdits: [
     {
       id: "g-dict-1",
-      instruction: "Add a 'completed' field set to False in the session dictionary.",
+      instruction: "Add a minutes field set to 30. Print the topic using its key.",
       conceptIds: ["py.dict.literal"],
-      targetCodeFragment: 'session = {"topic": "python", "minutes": 30}',
-      expectedObservation: "The printed output shows three key-value pairs including completed: False.",
-      wrongTurnHint: "Assign session['completed'] = False on a new line after creating the dictionary."
+      targetCodeFragment: 'session = {"topic": "python"}',
+      expectedObservation: "The printed output shows python.",
+      wrongTurnHint: "Assign session['minutes'] = 30 on a new line. Then use session['topic'] in print."
     }
   ],
   errorClinic: [
@@ -908,7 +936,7 @@ level2Lessons[1].depth = {
     usesConcepts: ["py.dict.literal"],
     learnerOwns: ["session"],
     checkerOwns: ["session-has-fields"],
-    runExpectation: "prints passed"
+    runExpectation: "python"
   },
   understandingProofPrompt: "Why do we use key names instead of positions to access dictionary values?",
   exitTicket: [
@@ -946,20 +974,29 @@ level2Lessons[2].depth = {
   guidedEdits: [
     {
       id: "g-rec-1",
-      instruction: "Add a second dictionary with topic 'git' and minutes 15 inside the sessions list.",
+      instruction: "Add a second dictionary with topic git and minutes 15. Print its topic.",
       conceptIds: ["py.record.list_of_dicts"],
       targetCodeFragment: 'sessions = [\n    {"topic": "python", "minutes": 30}\n]',
-      expectedObservation: "The printed output shows both python and git dictionaries in the list.",
+      expectedObservation: "After changing print to read the second topic, the output shows git.",
       wrongTurnHint: "Separate the two dictionary curly brace blocks with a comma."
     }
   ],
-  errorClinic: [],
+  errorClinic: [
+    {
+      id: "e-record-fields",
+      conceptIds: ["py.record.list_of_dicts"],
+      brokenExample: 'sessions = [{"topic": "python"}, {"topic": "git"}]\nprint(sessions["topic"])',
+      symptom: "TypeError says list indices must be integers or slices.",
+      likelyCause: "The program tried to look up a field before choosing a record.",
+      fixStrategy: "Choose a position first. sessions[1]['topic'] reads the second record’s topic."
+    }
+  ],
   codeLabBridge: {
     story: "Define a sessions list containing two study records (python 30 and git 15).",
     usesConcepts: ["py.record.list_of_dicts"],
     learnerOwns: ["sessions"],
     checkerOwns: ["sessions-have-two-records"],
-    runExpectation: "prints passed"
+    runExpectation: "git"
   },
   understandingProofPrompt: "Why do we prefer using a list of dictionaries over separate variable names for multiple records?",
   exitTicket: [
@@ -1033,7 +1070,7 @@ level2Lessons[3].depth = {
   guidedEdits: [
     {
       id: "g-dec-1",
-      instruction: "Change minutes to 15 in the script.",
+      instruction: "In Practice, try 15. Restore 30 before checking and make sure exactly 30 counts as focus.",
       conceptIds: ["py.if_else"],
       targetCodeFragment: "minutes = 30",
       expectedObservation: "The print statement prints quick session planned.",
@@ -1063,7 +1100,7 @@ level2Lessons[3].depth = {
     usesConcepts: ["py.if_else"],
     learnerOwns: ["label"],
     checkerOwns: ["minutes-produce-focus-label"],
-    runExpectation: "prints passed"
+    runExpectation: "focus session planned"
   },
   understandingProofPrompt: "Why does Python enforce indentation blocks instead of using curly braces for bodies?",
   exitTicket: [
@@ -1089,7 +1126,7 @@ level2Lessons[4].depth = {
     },
     {
       conceptId: "py.accumulator",
-      definition: "A variable initialized before a loop and updated inside to maintain a running total.",
+      definition: "A number that keeps what you already counted. Start it once before the loop. Update it on each pass.",
       mentalModel: "Think of an accumulator as a piggy bank where you add coins one at a time to build savings.",
       syntaxShape: "total = total + value",
       tinyExample: "total_minutes = total_minutes + session['minutes']",
@@ -1140,7 +1177,7 @@ level2Lessons[4].depth = {
       instruction: "Add a third session dictionary with minutes 20 to the list.",
       conceptIds: ["py.for_loop"],
       targetCodeFragment: 'sessions = [\n    {"topic": "python", "minutes": 30},\n    {"topic": "git", "minutes": 15},\n]',
-      expectedObservation: "The terminal prints total minutes: 65.",
+      expectedObservation: "The terminal prints 65.",
       wrongTurnHint: "Add the third record dict inside list brackets separated by a comma."
     }
   ],
@@ -1157,11 +1194,11 @@ level2Lessons[4].depth = {
   codeLabBridge: {
     story: "Calculate the total minutes by iterating over the sessions list.",
     usesConcepts: ["py.for_loop", "py.accumulator"],
-    learnerOwns: ["total_minutes"],
-    checkerOwns: ["loop-totals-minutes"],
-    runExpectation: "prints passed"
+    learnerOwns: ["the addition inside the loop"],
+    checkerOwns: ["the supplied count_minutes wrapper", "new lists of records"],
+    runExpectation: "45 with two records, 65 after adding 20 minutes"
   },
-  understandingProofPrompt: "Why does declaring accumulator variables inside loops cause errors?",
+  understandingProofPrompt: "Why would starting at zero inside the loop leave only the final record’s minutes?",
   exitTicket: [
     "I can use for loops to iterate across list records.",
     "I understand the accumulator pattern for totals."
@@ -1207,7 +1244,7 @@ level2Lessons[5].depth = {
   guidedEdits: [
     {
       id: "g-cap-1",
-      instruction: "Change the git session minutes to 35 in the list.",
+      instruction: "In Practice, try 35 minutes for git. Restore 15 before the graded check.",
       conceptIds: ["py.for_loop"],
       targetCodeFragment: '{"topic": "git", "minutes": 15}',
       expectedObservation: "The output updates to 2 focus sessions and 90 minutes.",
@@ -1229,7 +1266,7 @@ level2Lessons[5].depth = {
     usesConcepts: ["py.for_loop", "py.accumulator", "py.if_else"],
     learnerOwns: ["total_minutes", "focus_count", "summary"],
     checkerOwns: ["tracker-slice-summary"],
-    runExpectation: "prints passed"
+    runExpectation: "3 sessions, 70 minutes, 1 focus session"
   },
   understandingProofPrompt: "Describe the three logical parts of our capstone script: data, logic, and presentation.",
   exitTicket: [
@@ -1275,10 +1312,10 @@ level2Lessons[6].depth = {
   guidedEdits: [
     {
       id: "g-clean-1",
-      instruction: "Change raw_topic to '  SQL Basics  ' in the script.",
+      instruction: "In Practice, try '  SQL Basics  '. Restore '  Python Basics  ' before the check.",
       conceptIds: ["py.string"],
       targetCodeFragment: 'raw_topic = "  Python Basics  "',
-      expectedObservation: "The terminal prints sql basics and sql-basics.",
+      expectedObservation: "With SQL, the lines are sql basics and sql-basics. Restore the Python example for Code Lab.",
       wrongTurnHint: "Assign the new string with spaces inside the quotes."
     }
   ],
@@ -1297,7 +1334,7 @@ level2Lessons[6].depth = {
     usesConcepts: ["py.string"],
     learnerOwns: ["clean_topic", "slug"],
     checkerOwns: ["cleans-topic-and-slug"],
-    runExpectation: "prints passed"
+    runExpectation: "python basics followed by python-basics"
   },
   understandingProofPrompt: "Why does Python return copy results for string methods instead of editing the string directly?",
   exitTicket: [

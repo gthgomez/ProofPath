@@ -1,3 +1,7 @@
+import { Coach, IndependentPractice } from "@/ui/python-coach";
+import { PythonTrace } from "@/components/PythonTrace";
+import { introductions } from "@/content/python/teaching";
+import { currentLabAttempt, needsFreshProof } from "@/domain/lab-language";
 import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -223,14 +227,16 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
     ? quiz?.questions.find((question, index) => latestQuizAttempt.selectedChoiceIndexes[index] !== question.correctChoiceIndex)
     : undefined;
   const firstOpen = quiz?.questions.findIndex((_, i) => selectedChoiceIndexes[i] === undefined);
-  const latestCodeRun = progress.codeRunAttempts.find((attempt) => attempt.lessonId === lesson.id);
-  const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id);
-  const latestPassingCheckRun = progress.codeRunAttempts.find((attempt) => (
+  const opening = lesson.id.startsWith("lesson-python-") ? introductions[lesson.id.slice("lesson-python-".length)] : undefined;
+  const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id && currentLabAttempt(attempt));
+  const latestCodeRun = lessonCodeRunHistory[0];
+  const latestPassingCheckRun = lessonCodeRunHistory.find((attempt) => (
     attempt.lessonId === lesson.id
     && !attempt.importedAt
     && attempt.runMode === "run_checks"
     && attempt.passed
   ));
+  const historicalOnly = lessonDone && needsFreshProof(lesson.id) && !latestPassingCheckRun;
   // Auto-captured Code Lab proofs have ids prefixed `evidence-proof-`; a saved
   // portfolio artifact is a separate, learner-authored evidence record.
   const portfolioEvidenceSaved = progress.evidenceItems.some((item) => (
@@ -238,6 +244,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
   ));
   const autoProofRecorded = progress.evidenceItems.some((item) => (
     !item.importedAt && item.linkedLessonId === lesson.id && item.id.startsWith("evidence-proof-")
+    && (!needsFreshProof(lesson.id) || (item.proofArtifact && currentLabAttempt(item.proofArtifact)))
   ));
   const allQuestionsAnswered = quiz ? quiz.questions.every((_, index) => selectedChoiceIndexes[index] !== undefined) : false;
   const answeredCount = quiz ? quiz.questions.filter((_, index) => selectedChoiceIndexes[index] !== undefined).length : 0;
@@ -250,6 +257,11 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
     ? moduleLessonIds.slice(0, lessonPosition).find(id => !isLessonSatisfied(progress, id)) : undefined;
   const previousLesson = previousLessonId ? findLesson(contentPack, previousLessonId) : undefined;
   const hasUnfinishedPrerequisites = Boolean(previousLessonId);
+  const prerequisite = opening && lesson.curriculum?.requires.length
+    ? moduleLessonIds.slice(0, Math.max(lessonPosition, 0)).reverse()
+        .map(id => findLesson(contentPack, id))
+        .find(item => item?.curriculum?.teaches.some(concept => lesson.curriculum?.requires.includes(concept)))
+    : undefined;
   const fluencyRepTone = opensBeginnerPythonSupport ? "green" : "teal";
   const fluencyRepLabel = opensBeginnerPythonSupport ? "guided reps" : "optional reps";
 
@@ -395,7 +407,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
           <Row>
             <Badge tone="teal">{lesson.estimatedMinutes} min</Badge>
             <Badge>{lesson.workshop.language}</Badge>
-            {lessonDone ? <Badge tone="green">Lesson complete</Badge> : null}
+            {historicalOnly ? <Badge tone="amber">Earlier achievement · Python check pending</Badge> : lessonDone ? <Badge tone="green">Lesson complete</Badge> : null}
           </Row>
           <SectionTitle>{lesson.workshop.objective}</SectionTitle>
           {pilot ? (
@@ -408,10 +420,12 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
             </>
           ) : (
             <>
+              {opening && lesson.curriculum?.level !== 0 ? <BodyText>{opening}</BodyText> : null}
               <BodyText>{lesson.bodyMarkdown}</BodyText>
               <Text selectable style={styles.codeBlock}>{lesson.workshop.workedExample.replace(/```\w*\n?/g, "")}</Text>
             </>
           )}
+          <PythonTrace lessonId={lesson.id} />
           {isPreview ? (
             <MutedText>You are previewing a sample lesson</MutedText>
           ) : hasUnfinishedPrerequisites && previousLesson ? (
@@ -436,6 +450,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
               {lesson.workshop.prerequisites.map(item => <MutedText key={item}>• {item}</MutedText>)}
             </>
           ) : null}
+          {opening && <Coach lesson={lesson} instructor />}
         </Panel>
       )}
 
@@ -492,6 +507,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
           ) : copyState === "busy" ? (
             <MutedText accessibilityRole="alert">Your draft is unavailable. Try again or open Code Lab to check your work.</MutedText>
           ) : null}
+          {opening && <Coach lesson={lesson} previous={prerequisite ?? previousLesson} />}
           {practiceOutputs.main?.output ? (
             <View accessibilityLiveRegion="polite">
               <SectionTitle>Starter output</SectionTitle>
@@ -516,6 +532,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
             </>
           ) : null}
 
+          {opening && <IndependentPractice lessonId={lesson.id} />}
           {lesson.workshop.practiceReps && lesson.workshop.practiceReps.length > 0 ? (
             <SubPanel style={styles.repsPanel}>
               <Row>
@@ -741,7 +758,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
           <Panel>
             <Row style={{ flexWrap: "wrap", gap: spacing.xs }}>
               <Badge tone="blue">Step 5</Badge>
-              <Badge tone={lessonDone ? "green" : "blue"}>{lessonDone ? "Lesson achievement complete" : "Lesson in progress"}</Badge>
+              <Badge tone={historicalOnly ? "amber" : lessonDone ? "green" : "blue"}>{historicalOnly ? "Earlier achievement · Python check pending" : lessonDone ? "Lesson achievement complete" : "Lesson in progress"}</Badge>
               <Badge tone={portfolioEvidenceSaved ? "green" : "amber"}>
                 {portfolioEvidenceSaved
                   ? "Portfolio evidence saved"

@@ -65,7 +65,7 @@ export async function runLessonSandbox(
     runtimeMs: 12,
     testResults: [
       {
-        id: "mock-check",
+        id: spec.visibleTests[0]?.id ?? "mock-check",
         name: "Mock visible check",
         passed,
         visible: true,

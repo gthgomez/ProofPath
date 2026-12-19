@@ -4,6 +4,7 @@ import { TextInput } from "react-native";
 import { contentPack } from "@/content/seed";
 import { getContentForRole } from "@/domain/role-routing";
 import { getReviewCards } from "@/domain/review-queue";
+import { getReviewConnection } from "@/domain/review-connections";
 import { reviewKey } from "@/domain/review";
 import type { ReviewRating } from "@/domain/types";
 import { Badge, BodyText, ButtonShell, MutedText, Panel, Row, Screen, SectionTitle } from "@/ui/primitives";
@@ -21,10 +22,12 @@ const reviewRatings: Array<{ rating: ReviewRating; label: string }> = [
 export default function ReviewQueueScreen() {
   const { isSaving, progress, markReviewHint, recordRecallReview, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
-  const cards = getReviewCards(getContentForRole(contentPack, roleTarget.id), progress);
+  const content = getContentForRole(contentPack, roleTarget.id);
+  const cards = getReviewCards(content, progress);
   const due = cards.filter(card => card.isDue);
   const upcoming = cards.filter(card => !card.isDue).slice(0, 5);
   const card = due[0];
+  const connection = card && getReviewConnection(content, progress, card);
   const key = card && reviewKey(card.item.targetType, card.item.targetId);
   const [hintFor, setHintFor] = useState<string>();
   const [lastRated, setLastRated] = useState<string>();
@@ -49,6 +52,12 @@ export default function ReviewQueueScreen() {
           </Row>
           <SectionTitle>{card.title}</SectionTitle>
           <BodyText>{card.recallPrompt}</BodyText>
+          {connection ? (
+            <>
+              <MutedText>Bring back an earlier skill · {connection.title}</MutedText>
+              <BodyText>{connection.prompt}</BodyText>
+            </>
+          ) : null}
           <TextInput
             multiline
             accessibilityLabel="Recall scratchpad"
@@ -61,6 +70,7 @@ export default function ReviewQueueScreen() {
             <>
               <Badge tone="amber">Assisted recall</Badge>
               <BodyText accessibilityLiveRegion="polite">{card.answerHint}</BodyText>
+              {connection ? <BodyText accessibilityLiveRegion="polite">{connection.hint}</BodyText> : null}
               <MutedText>Try again tomorrow without a hint. This review won’t extend the interval.</MutedText>
             </>
           ) : (
@@ -76,8 +86,11 @@ export default function ReviewQueueScreen() {
               Reveal hint · records help
             </ButtonShell>
           ) : null}
-          {card.item.lapses > 0 ? <MutedText>{card.repairPrompt}</MutedText> : null}
+          {card.item.lapses > 0 && card.item.repetitions === 0 ? <MutedText>{card.repairPrompt}</MutedText> : null}
           <SectionTitle>How did recall feel?</SectionTitle>
+          {connection ? (
+            <MutedText>Rate both tasks together. Only this lesson is rescheduled.{assisted ? "" : " If you used notes, reveal the hint first to record help."}</MutedText>
+          ) : null}
           <MutedText>Choose Again if you couldn’t recall it. Your rating sets the next review. It’s a self-report.</MutedText>
           <Row>
             {reviewRatings.map(({ rating, label }) => (

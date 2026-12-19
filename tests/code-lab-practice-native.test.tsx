@@ -133,3 +133,20 @@ it("uses full Python when an ungraded edit exceeds the beginner interpreter", as
   expect(finish).toHaveBeenCalledTimes(1);
   expect(graded).not.toHaveBeenCalled();
 });
+
+it("opens Python without loading or overwriting the old JavaScript draft on native", async () => {
+  const lessonId = "lesson-python-portfolio-proof";
+  const js = "const readme = 'keep';";
+  await saveEditorDraft(lessonId, js);
+  render(<CodeLab lessonId={lessonId} isSaving={false} onRunPassed={vi.fn()}
+    runnerSpec={{
+      language: "python", instructions: "Write a README.", starterCode: "readme = ''",
+      timeoutMs: 1000, allowNetwork: false, expectedOutput: [], visibleTests: [], hiddenTests: []
+    }} />);
+  const editor = await screen.findByDisplayValue("readme = ''");
+  fireEvent.click(await screen.findByRole("button", { name: "Show previous JavaScript draft" }));
+  expect(screen.getByText(js)).toBeInTheDocument();
+  fireEvent.change(editor, { target: { value: "readme = 'current'" } });
+  expect(await getEditorDraft(lessonId)).toEqual({ status: "draft", code: js });
+  expect(await getEditorDraft(lessonId + ":python")).toEqual({ status: "draft", code: "readme = 'current'" });
+});

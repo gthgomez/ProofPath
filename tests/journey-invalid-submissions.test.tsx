@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CURRENT_SANDBOX_DISCLOSURE_VERSION } from "@/domain/code-run";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Platform } from "react-native";
@@ -133,12 +134,16 @@ describe("invalid submissions", () => {
     }
   });
 
-  it("prefills the evidence form from a passing Code Lab run", async () => {
+  it.each([
+    { lessonId: LESSON_ID, language: "python", current: true },
+    { lessonId: "lesson-python-env-config", language: "javascript", current: false }
+  ] as const)("prefills evidence only for a current Code Lab pass ($language)", async ({ lessonId, language, current }) => {
     seedStoredProgress({
       codeRunAttempts: [{
         id: "code-run-seeded",
-        lessonId: LESSON_ID,
-        language: "python",
+        sandboxDisclosureVersion: CURRENT_SANDBOX_DISCLOSURE_VERSION,
+        lessonId,
+        language,
         runMode: "run_checks",
         command: "verify",
         codeSnapshot: "print(\"py\")",
@@ -147,7 +152,7 @@ describe("invalid submissions", () => {
         passed: true,
         score: 100,
         runtimeMs: 10,
-        testResults: [],
+        testResults: [{ id: "python-zero-files-folders-v2-visible-check", visible: true, name: "Output", message: "Passed", passed: true }],
         hiddenCheckSummary: { total: 1, passed: 1, failed: 0 },
         diagnostics: [],
         terminalTranscript: [],
@@ -155,7 +160,13 @@ describe("invalid submissions", () => {
       }]
     });
 
-    renderEvidenceScreen({ lessonId: LESSON_ID, prefill: "codelab" });
+    renderEvidenceScreen({ lessonId, prefill: "codelab" });
+    if (!current) {
+      expect(await screen.findByLabelText("Evidence title")).toHaveValue("");
+      expect(screen.getByLabelText("Evidence note")).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Save evidence" })).toBeDisabled();
+      return;
+    }
 
     await waitFor(() => {
       expect((screen.getByLabelText("Evidence title") as HTMLInputElement).value).toContain("proof");
