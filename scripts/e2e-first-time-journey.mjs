@@ -165,6 +165,58 @@ async function checkNavigation(browser) {
   }
 }
 
+async function checkPythonTeaching(browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    const choose = name => page.getByRole("button", { name, exact: true }).click();
+    page.setDefaultTimeout(15000);
+    await page.goto(BASE);
+    await page.getByRole("button", { name: /Open dashboard/ }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("proofpath.progress.v1") || "{}").profile?.onboardingCompletedAt);
+    await page.goto(BASE + "/lesson/lesson-python-loops");
+    await choose("Teaching guide");
+    await waitForText(page, "Independent exit check", 5000);
+    await choose("Close teaching guide");
+    await choose("Show worked trace");
+    await choose("Predict 60");
+    for (let i = 0; i < 9; i++) await choose("Next line");
+    await waitForText(page, "You predicted it", 5000);
+    await choose("Continue to Practice");
+    await choose("I need a hint");
+    await choose("Why might that happen?");
+    await choose("Show a repair");
+    await choose("Hide help");
+    await choose("Start from scratch · Game rewards");
+    const editor = page.getByLabel("Independent practice editor");
+    if (await editor.inputValue()) throw new Error("A new challenge should begin empty");
+    await choose("Give me a clue");
+    await choose("Show a similar example");
+    await choose("Hide the example");
+    await editor.fill("coins = 0\nprint(coins)");
+    await choose("Check practice code");
+    await waitForText(page, "CHECKS FAILED");
+    await editor.fill("coins = 0\nfor turn in range(1, 5):\n    coins += turn\nprint(coins)");
+    await choose("Check practice code");
+    await waitForText(page, "Practice passed");
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem("proofpath.progress.v1")).codeRunAttempts.length)) {
+      throw new Error("A challenge incorrectly earned credit");
+    }
+    await choose("Continue to Code Lab");
+    const lab = page.getByLabel("python code editor");
+    const original = await lab.inputValue();
+    if (!original.includes("total_minutes + 0")) throw new Error("The graded starter was overwritten");
+    await lab.fill(original.replace("total_minutes + 0", 'total_minutes + session["minutes"]').replace("\n]", '\n    {"topic":"sql","minutes":20},\n]'));
+    await choose("Run checks");
+    await waitForText(page, "Check passed");
+    await page.reload();
+    await choose("Code Lab step");
+    await waitForText(page, "Check passed", 15000);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
@@ -178,6 +230,8 @@ async function main() {
 
   const results = {};
   try {
+    await checkPythonTeaching(browser);
+    results.pythonTeaching = "Predicted, stepped, repaired, solved independently and retained a graded 65-minute total";
     await checkNavigation(browser);
     results.navigation = "Placement in view and keyboard traversal safe";
     // 1. Empty storage -> onboarding.

@@ -93,13 +93,13 @@ const professionalPytestPracticeReps: LessonPracticeBlock[] = [
   {
     starterCode: "fixtures = ['clean_rows']\ntests = ['test_summary_totals']\nverification_commands = ['python -m pytest']\nprint(fixtures, tests, verification_commands)",
     expectedOutput: "clean_rows, test_summary_totals, and python -m pytest are listed.",
-    checkYourAnswer: "Same idea with the happy-path fixture. It proves the command and behavior name are reproducible.",
+    checkYourAnswer: "Same idea with the happy-path fixture. This is a plan. Running the tests provides evidence.",
     tier: "replicate"
   },
   {
     starterCode: "fixtures = ['messy_rows']\ntests = ['test_rejected_report']\nverification_commands = []\nprint(fixtures, tests)",
     expectedOutput: "messy_rows and test_rejected_report cover rejected input.",
-    checkYourAnswer: "Failure rep: if there is no messy fixture, the test suite does not protect the bad-input behavior.",
+    checkYourAnswer: "Identify the missing verification command. A list of names alone does not test rejection behavior.",
     tier: "diagnose"
   },
   {
@@ -883,9 +883,9 @@ const pytestCiLesson = proofLesson({
   id: "lesson-python-pytest-ci",
   moduleId: "module-python-professional",
   slug: "python-pytest-ci",
-  title: "Prove It With Pytest and CI Commands",
-  summary: "Organize repeatable tests with fixtures, parametrized cases, and exception assertions a reviewer can run.",
-  bodyMarkdown: "Professional project proof is repeatable. A reviewer should see the fixtures, test cases, parametrized input combinations, and exact commands that prove the utility still works after changes. Use @pytest.mark.parametrize to run one test across many input pairs, and pytest.raises() to assert that invalid input raises the expected exception.",
+  title: "Write Tests That Detect Regressions",
+  summary: "Check a working function, then prove your test notices a change in its behavior.",
+  bodyMarkdown: "A useful test runs the code and compares its result with an independently known answer. If a report should total 30 and 15, check that it returns 45. In Code Lab, plain Python functions call a supplied summary function. The checker also tries versions with deliberately broken behavior.\n\nOn desktop, use pytest fixtures for reusable data, @pytest.mark.parametrize to run multiple examples and pytest.raises for expected exceptions. Run python -m pytest and record its actual output separately.",
   estimatedMinutes: 16,
   difficulty: "portfolio",
   skillIds: ["skill-python-professional", "skill-testing-debugging", "skill-portfolio-evidence"],
@@ -894,50 +894,92 @@ const pytestCiLesson = proofLesson({
   evidencePrompt: "Record the fixture names, test names, exact commands, and final passing output.",
   language: "Python testing",
   tools: ["pytest", "fixtures", "CI-style commands"],
-  synopsis: "You are learning how professional Python projects prove behavior with repeatable tests and exact verification commands. Repeatable means a reviewer can run the same command and inspect the same kind of result.",
+  synopsis: "Write two checks that distinguish a correct report from a broken one.",
   prerequisites: [
     "Have parser and report behavior to test.",
     "Know why clean and messy inputs both matter."
   ],
-  testingFocus: "You will test that fixture names, test names, and verification commands cover clean rows, messy rows, and CLI smoke behavior.",
-  objective: "Create repeatable pytest evidence for the professional utility.",
+  testingFocus: "The sandbox calls your test functions with working and broken summaries. It does not run pytest or the command-line app.",
+  objective: "Write tests that catch wrong totals and ignored rejections.",
   whyItMatters: "Manual runs are useful, but professional projects need a verifier that runs the same way for every reviewer and future change.",
   coreConcept: "A fixture is reusable sample data for tests. Tests name behavior. Verification commands document how to run the proof from a clean checkout.",
-  workedExample: "A clean_rows fixture can support test_summary_totals, while messy_rows can support test_rejected_report.",
-  guidedExercise: "Define fixture names, test names, and verification commands for the tracker.",
+  workedExample: "def test_single(summary):\n    assert summary([12])['total'] == 12",
+  guidedExercise: "Call summary on [30, 15] and [20, None]. Assert the total in the first case and the number of rejected entries in the second.",
   missionConnection: "This turns the professional utility into a portfolio-ready artifact with reviewer-grade proof.",
   reflectionPrompt: "Which behavior would break first if a future change damaged parsing, and which test would catch it?",
-  practiceStarter: "fixtures = []\ntests = []\nverification_commands = []\n\n# Add professional pytest fixtures, test names, and commands.\nprint(fixtures)\nprint(tests)\nprint(verification_commands)",
-  practiceExpected: "clean_rows\nmessy_rows\ntest_summary_totals\ntest_rejected_report\npython -m pytest",
-  practiceCheck: "If your commands do not include python -m pytest, a reviewer may not know how to reproduce the test proof exactly. A smoke command is a quick run that proves the CLI still starts.",
+  practiceStarter: "def summary(rows):\n    return {'total': sum(rows)}\n\ndef test_single(summary):\n    assert summary([12])['total'] == 12\n\ntest_single(summary)\nprint('one check passed')",
+  practiceExpected: "one check passed",
+  practiceCheck: "Change sum(rows) to 0. The assertion should fail. Restore it and add a second input.",
   practiceReps: professionalPytestPracticeReps,
-  miniTitle: "Create professional verification evidence",
-  miniGoal: "Define the pytest fixtures, test cases, and verification commands that prove the utility works.",
-  miniSteps: ["Name fixtures for clean and messy input", "Name tests for totals and rejected reports", "Document pytest and CLI smoke commands"],
-  miniDeliverables: [
-    "Fixture plan",
-    "Test plan",
-    "Verification command list"
-  ],
+  miniTitle: "Catch two broken summaries",
+  miniGoal: "Write two test functions with assertions. A test should fail only when the behavior it checks is wrong.",
+  miniSteps: ["Call the supplied summary function with sample rows", "Assert the total for clean rows", "Assert the rejection count when a value is None"],
+  miniDeliverables: ["Test for totals", "Test for rejected rows", "Explanation of the failures they catch"],
   verifierCommand: "python -m pytest && python study_tracker.py --input sessions.csv --output summary.txt",
-  expectedEvidence: "Passing pytest output plus a CLI smoke command that proves the packaged utility still runs.",
+  expectedEvidence: "Code Lab checks plain Python assertions. Separately, capture pytest and CLI output from your desktop project.",
   projectConnection: "This is the verification standard for the Professional Python Utility mission.",
-  requiredCodeIncludes: ["clean_rows", "messy_rows", "test_summary_totals", "test_rejected_report", "python -m pytest"],
-  requiredOutputIncludes: ["pytest", "summary", "passed"],
+  requiredCodeIncludes: ["test_summary_totals", "test_rejected_report"],
+  requiredOutputIncludes: ["summary checks passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "# TODO: name a fixture for clean rows and one for messy rows.\nfixtures = []\n# TODO: name one test for summary totals and one for the rejected report.\ntests = []\n# TODO: document 'python -m pytest' plus a CLI smoke command that runs\n#   study_tracker.py with --input sessions.csv and --output summary.txt.\nverification_commands = []\nprint(fixtures)\nprint(tests)\nprint(verification_commands)",
-  runnerTestCode: "assert 'clean_rows' in fixtures\nassert 'messy_rows' in fixtures\nassert 'test_summary_totals' in tests\nassert 'test_rejected_report' in tests\nassert 'python -m pytest' in verification_commands\nassert any('study_tracker.py --input sessions.csv --output summary.txt' in command for command in verification_commands)\nprint('pytest summary passed')",
+  runnerStarterCode: `# The checker supplies summary(rows). Each integer is a duration.
+# None is rejected. For [10, None] the result is {'total': 10, 'rejected': 1}.
+# Call summary and use assert in each test. No pytest import is needed.
+def test_summary_totals(summary):
+    # Use [30, 15] and check the total.
+    pass
+
+def test_rejected_report(summary):
+    # Use [20, None] and check the rejected count.
+    pass`,
+  runnerTestCode: `def report(rows):
+    return {'total': sum(x for x in rows if x is not None), 'rejected': rows.count(None)}
+
+def check_test(test, field):
+    test(report)
+    def broken(rows):
+        result = report(rows)
+        result[field] = 0
+        return result
+    try:
+        test(broken)
+    except AssertionError:
+        return
+    raise AssertionError(f'Your test missed a {field} of zero. Call summary and assert the expected value.')
+
+check_test(test_summary_totals, 'total')
+check_test(test_rejected_report, 'rejected')
+print('summary checks passed')`,
   hiddenTests: [
     {
-      id: "pytest-ci-plan-covers-cli-smoke",
-      name: "Verification plan includes CLI smoke proof",
-      code: "assert any(command.startswith('python study_tracker.py') for command in verification_commands)"
+      id: "summary-detects-mutations",
+      name: "Detect off-by-one totals and rejections",
+      code: `def report(rows):
+    return {'total': sum(x for x in rows if x is not None), 'rejected': rows.count(None)}
+
+for test, field, sample in [(test_summary_totals, 'total', [30, 15]), (test_rejected_report, 'rejected', [20, None])]:
+    seen = []
+    def tracked(rows):
+        seen.append(list(rows))
+        return report(rows)
+    test(tracked)
+    assert sample in seen
+    for delta in [-1, 1]:
+        def off_by_one(rows):
+            result = report(rows)
+            if rows == sample:
+                result[field] += delta
+            return result
+        try:
+            test(off_by_one)
+        except AssertionError:
+            continue
+        raise AssertionError('Test missed an incorrect result')`
     }
   ],
   curriculum: {
     level: 6,
     sequence: 5,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "run_file",
     teaches: ["py.pytest.fixtures", "py.pytest.smoke", "py.pytest.parametrize", "py.pytest.raises"],
     requires: ["py.dataclass.model"],
@@ -1031,11 +1073,11 @@ pytestCiLesson.depth = {
   guidedEdits: [
     {
       id: "g-pc-1",
-      instruction: "Add 'test_rejected_report' to the tests array.",
+      instruction: "Check a clean pair with an assertion.",
       conceptIds: ["py.pytest.fixtures"],
-      targetCodeFragment: "tests = ['test_summary_totals']",
-      expectedObservation: "The test list includes coverage for rejections reporting.",
-      wrongTurnHint: "Append 'test_rejected_report' to the tests list."
+      targetCodeFragment: "def test_summary_totals(summary):",
+      expectedObservation: "A broken result of zero fails the assertion.",
+      wrongTurnHint: "Use summary([30, 15])['total'] to read the computed value."
     }
   ],
   errorClinic: [
@@ -1049,11 +1091,11 @@ pytestCiLesson.depth = {
     }
   ],
   codeLabBridge: {
-    story: "Assertions in comments are easily ignored. Package tests as fixtures and commands so that anyone can repeat the proof.",
+    story: "A list of test names cannot detect a bug. Run each assertion against a working report and a deliberately broken one.",
     usesConcepts: ["py.pytest.fixtures", "py.pytest.smoke"],
-    learnerOwns: ["fixtures", "tests", "verification_commands"],
-    checkerOwns: ["pytest-ci-plan-covers-cli-smoke"],
-    runExpectation: "prints pytest summary passed"
+    learnerOwns: ["test_summary_totals", "test_rejected_report"],
+    checkerOwns: ["summary-detects-mutations"],
+    runExpectation: "prints summary checks passed"
   },
   understandingProofPrompt: "Why does pytest require matching function argument names to locate registered fixtures?",
   exitTicket: [
@@ -1688,13 +1730,13 @@ const professionalReviewLesson = proofLesson({
     "Have completed the Professional Python Utility lessons.",
     "Have proof commands for pytest and the installed CLI."
   ],
-  testingFocus: "You will test that every professional quality area has specific evidence and one improvement.",
+  testingFocus: "Code Lab checks for evidence entries and documented commands. A desktop run is still needed to demonstrate that the package works.",
   objective: "Review the professional utility as a maintainable package.",
   whyItMatters: "A maintainer needs more than feature proof. They need to know how the package is structured, installed, configured, tested, and debugged.",
   coreConcept: "A professional review matrix maps each quality area to evidence: structure, metadata, command, config, errors/logs, and tests.",
   workedExample: "pyproject proves metadata, study-tracker --help proves entrypoint, pytest proves behavior, and config tests prove defaults.",
-  guidedExercise: "Build a review matrix that proves the utility is maintainable, not just functional.",
-  missionConnection: "This review gate confirms readiness for Python Integration Depth.",
+  guidedExercise: "Create one row per area with an area name and evidence. In the command row include the installed study-tracker command.",
+  missionConnection: "Include the commands and their observed results in the integration handoff.",
   reflectionPrompt: "Which proof would fail first if the package could not be installed on a clean machine?",
   practiceStarter: "review_matrix = []\ncommands = []\nimprovement = ''\n\n# Add evidence rows for structure, metadata, command, config, logging, and tests.\nprint(review_matrix)\nprint(commands)\nprint(improvement)",
   practiceExpected: "structure, metadata, command, config, logging, tests, improvement",
@@ -1710,12 +1752,12 @@ const professionalReviewLesson = proofLesson({
   ],
   verifierCommand: "python -m pytest && study-tracker --help && pre-commit run --all-files",
   expectedEvidence: "A matrix showing structure, metadata, installed CLI, config, logging, and test proof, plus one improvement decision.",
-  projectConnection: "This review gate confirms readiness for Python Integration Depth.",
+  projectConnection: "Use this checklist to identify which project results still need a real run or independent review.",
   requiredCodeIncludes: ["structure", "metadata", "command", "config", "logging", "tests"],
   requiredOutputIncludes: ["metadata", "command", "config", "tests", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "# TODO: build one review row per quality area with real evidence from the\n#   lessons: structure, metadata, command, config, logging, tests.\nreview_matrix = []\n# TODO: list the verification commands ('python -m pytest', 'study-tracker --help').\ncommands = []\n# TODO: name one concrete improvement (at least 20 characters).\nimprovement = ''\nprint(review_matrix)\nprint(commands)\nprint(improvement)",
-  runnerTestCode: "areas = {row['area'] for row in review_matrix}\nassert {'structure', 'metadata', 'command', 'config', 'logging', 'tests'}.issubset(areas)\nassert all(row.get('evidence') for row in review_matrix)\nassert any('python -m pytest' in command for command in commands)\nassert any('study-tracker --help' in command for command in commands)\nassert len(improvement) >= 20\nprint('metadata command config tests passed')",
+  runnerStarterCode: "# TODO: build one review row per quality area with real evidence from the\n#   lessons: structure, metadata, command, config, logging, tests.\n# Each row has area and evidence keys. Name study-tracker in command evidence.\nreview_matrix = []\n# TODO: list the verification commands ('python -m pytest', 'study-tracker --help').\ncommands = []\n# TODO: name one concrete improvement (at least 20 characters).\nimprovement = ''\nprint(review_matrix)\nprint(commands)\nprint(improvement)",
+  runnerTestCode: "areas = {row['area'] for row in review_matrix}\nassert {'structure', 'metadata', 'command', 'config', 'logging', 'tests'}.issubset(areas), 'Include all six quality areas.'\nassert all(row.get('evidence', '').strip() for row in review_matrix), 'Provide an evidence note for every area.'\nassert any('python -m pytest' in command for command in commands), 'Include python -m pytest.'\nassert any('study-tracker --help' in command for command in commands), 'Include study-tracker --help.'\nassert len(improvement.strip()) >= 20, 'Describe one improvement in at least 20 characters.'\nprint('metadata command config tests passed')",
   hiddenTests: [
     {
       id: "professional-review-names-installability",
@@ -1804,8 +1846,8 @@ professionalReviewLesson.depth = {
   codeLabBridge: {
     story: "A reviewer needs inspectable evidence to trust package maintainability. Auditing each area keeps code reliable.",
     usesConcepts: ["py.gate.professional", "py.gate.matrix"],
-    learnerOwns: [],
-    checkerOwns: [],
+    learnerOwns: ["review_matrix"],
+    checkerOwns: ["professional-review-names-installability"],
     runExpectation: "prints metadata command config tests passed"
   },
   understandingProofPrompt: "Why does the review matrix separate structural proof from functional test results?",

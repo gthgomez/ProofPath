@@ -133,12 +133,15 @@ describe("invalid submissions", () => {
     }
   });
 
-  it("prefills the evidence form from a passing Code Lab run", async () => {
+  it.each([
+    { lessonId: LESSON_ID, language: "python", current: true },
+    { lessonId: "lesson-python-env-config", language: "javascript", current: false }
+  ] as const)("prefills evidence only for a current Code Lab pass ($language)", async ({ lessonId, language, current }) => {
     seedStoredProgress({
       codeRunAttempts: [{
         id: "code-run-seeded",
-        lessonId: LESSON_ID,
-        language: "python",
+        lessonId,
+        language,
         runMode: "run_checks",
         command: "verify",
         codeSnapshot: "print(\"py\")",
@@ -155,7 +158,13 @@ describe("invalid submissions", () => {
       }]
     });
 
-    renderEvidenceScreen({ lessonId: LESSON_ID, prefill: "codelab" });
+    renderEvidenceScreen({ lessonId, prefill: "codelab" });
+    if (!current) {
+      expect(await screen.findByLabelText("Evidence title")).toHaveValue("");
+      expect(screen.getByLabelText("Evidence note")).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Save evidence" })).toBeDisabled();
+      return;
+    }
 
     await waitFor(() => {
       expect((screen.getByLabelText("Evidence title") as HTMLInputElement).value).toContain("proof");

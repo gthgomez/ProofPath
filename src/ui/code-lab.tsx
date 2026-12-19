@@ -1,3 +1,5 @@
+import { labDraftId } from "@/domain/lab-language";
+import { PreviousLabDraft } from "@/ui/previous-lab-draft";
 import type { ReactElement } from "react";
 import { useImperativeHandle, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -36,7 +38,10 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], practiceAction, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory: attempts = [], practiceAction, historicalAchievement = false, isSaving, latestRun: lastAttemptForLesson, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+  const draftId = labDraftId(lessonId, runnerSpec.language);
+  const latestRun = lastAttemptForLesson?.language === runnerSpec.language ? lastAttemptForLesson : undefined;
+  const attemptHistory = attempts.filter(attempt => attempt.language === runnerSpec.language);
   // A fresh run can put the result below the fold on a short screen.
   // Hydration and edits must never force a scroll back to a historical result.
   const statusRef = useRef<View>(null);
@@ -73,7 +78,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     // Load the durable draft before exposing an editor or any run action.
     // An explicit reset takes precedence over the last executed snapshot.
     setDraftStatus(null);
-    void getEditorDraft(lessonId)
+    void getEditorDraft(draftId)
       .then((state) => {
         if (cancelled || editedRef.current) {
           return;
@@ -101,7 +106,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       // Invalidate any in-flight sandbox so a late result cannot update unmounted UI.
       runGenerationRef.current += 1;
     };
-  }, [runnerSpec.starterCode, lessonId]);
+  }, [runnerSpec.starterCode, draftId]);
 
   const invalidateRun = (): void => {
     runGenerationRef.current += 1;
@@ -113,7 +118,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   const persistDraft = (nextCode: string): void => {
     editedRef.current = true;
-    void saveEditorDraft(lessonId, nextCode).then((result) => {
+    void saveEditorDraft(draftId, nextCode).then((result) => {
       setDraftStatus(
         result === "saved"
           ? null
@@ -269,6 +274,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   return (
     <View style={styles.codeLab}>
       <BodyText>{runnerSpec.instructions}</BodyText>
+      {draftId !== lessonId ? <PreviousLabDraft key={lessonId} lessonId={lessonId} /> : null}
       <SyntaxHighlightedEditor
         accessibilityLabel={practiceLabel ?? `${runnerSpec.language} code editor`}
         diagnostics={diagnostics}
@@ -313,7 +319,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
             editedRef.current = true;
             // Persist a reset tombstone so a remount does not resurrect the old
             // executed snapshot via `latestRun.codeSnapshot`.
-            void resetEditorDraft(lessonId).then((result) => {
+            void resetEditorDraft(draftId).then((result) => {
               setDraftStatus(
                 result === "saved"
                   ? null

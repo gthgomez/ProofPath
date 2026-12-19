@@ -227,7 +227,6 @@ export const contentPack: ContentPack = {
         "lesson-python-decisions",
         "lesson-python-loops",
         "lesson-python-foundation-capstone",
-        "lesson-python-module-guard",
         // Level 3 — Functions (micro-lessons)
         "lesson-python-why-functions",
         "lesson-python-def-call",
@@ -246,6 +245,7 @@ export const contentPack: ContentPack = {
         "lesson-python-debugging-capstone",
         // Level 5+ — Import, files, parser, CLI, portfolio
         "lesson-python-import",
+        "lesson-python-module-guard",
         "lesson-python-file-input",
         "lesson-python-parser-tests",
         "lesson-python-cli-arguments",

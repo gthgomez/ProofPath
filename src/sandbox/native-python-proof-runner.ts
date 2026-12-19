@@ -53,11 +53,23 @@ function unsupportedLearnerLineError(line: string, lineNumber: number): Error {
   return new Error(`File "<string>", line ${lineNumber}\nSyntaxError: invalid syntax`);
 }
 
+// Only route the small expression grammar the offline evaluator understands.
+// Collection literals, indexing, method calls and edits that introduce Python
+// control flow must use the full interpreter, even in a beginner lesson.
 function isSupportedLearnerLine(line: string): boolean {
-  return !line
-    || line.startsWith("#")
-    || /^print\(([\s\S]*)\)$/.test(line)
-    || /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.test(line);
+  if (!line || line.startsWith("#")) return true;
+  const expression = /^print\((.*)\)$/.exec(line)?.[1]
+    ?? /^[A-Za-z_]\w*\s*=\s*(.+)$/.exec(line)?.[1];
+  if (!expression) return false;
+  const parts = splitTopLevel(expression, "+");
+  return parts.every(part => {
+    if (/^(?:[A-Za-z_]\w*|-?\d+)$/.test(part)) return true;
+    // Preserve the deliberately missing quote in the first syntax-error lesson.
+    if (/^"[^"]*$/.test(part) || /^'[^']*$/.test(part)) return true;
+    if (!/^f?(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')$/.test(part)) return false;
+    if (parts.length > 1) return false;
+    return !part.startsWith("f") || !/[{}]/.test(part.replace(/\{[A-Za-z_]\w*\}/g, ""));
+  });
 }
 
 function isSupportedVerifierLine(line: string): boolean {
@@ -82,13 +94,18 @@ function isSupportedVerifierLine(line: string): boolean {
     || /^print\(([\s\S]*)\)$/.test(line);
 }
 
-export function canRunNativePythonProof(spec: LessonRunnerSpec): boolean {
+export function canRunNativePythonProof(spec: LessonRunnerSpec, source = spec.starterCode): boolean {
+  // Blank-editor challenges have no constrained starter. Their checks can
+  // depend on Python features outside this interpreter's expression grammar.
+  if (spec.language !== "python" || !spec.starterCode.trim()) return false;
   const learnerLines = spec.starterCode.split(/\r?\n/).map((line) => line.trim());
   const verifierLines = [...spec.visibleTests, ...spec.hiddenTests].flatMap((test) => (
     test.code.split(/\r?\n/).map((line) => line.trim())
   ));
 
-  return learnerLines.every(isSupportedLearnerLine) && verifierLines.every(isSupportedVerifierLine);
+  return learnerLines.every(isSupportedLearnerLine)
+    && verifierLines.every(isSupportedVerifierLine)
+    && (source === spec.starterCode || source.split(/\r?\n/).every(line => isSupportedLearnerLine(line.trim())));
 }
 
 function normalizeOutput(value: PythonValue): string {
@@ -214,7 +231,8 @@ function evaluateExpression(expression: string, scope: PythonScope): PythonValue
     if (evaluated.every((part) => typeof part === "number")) {
       return evaluated.reduce<number>((total, part) => total + Number(part), 0);
     }
-    return evaluated.map(normalizeOutput).join("");
+    if (evaluated.every(part => typeof part === "string")) return evaluated.join("");
+    throw new Error("TypeError: add two numbers or join two strings. Convert mixed types first.");
   }
 
   if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)) {

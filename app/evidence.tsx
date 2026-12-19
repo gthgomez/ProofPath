@@ -1,3 +1,4 @@
+import { currentLabAttempt } from "@/domain/lab-language";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -97,7 +98,9 @@ export default function EvidenceLogScreen(): ReactElement {
   useEffect(() => {
     if (isCheckingOnboarding || prefill !== "codelab" || !lessonId || prefilled.current === lessonId) return;
     const lesson = findLesson(contentPack, lessonId);
-    const latest = progress.codeRunAttempts.find(attempt => attempt.lessonId === lessonId && attempt.runMode === "run_checks");
+    const latest = progress.codeRunAttempts.find(attempt => attempt.lessonId === lessonId
+      && currentLabAttempt(attempt) && attempt.language === lesson?.workshop.miniProject.runnerSpec.language
+      && attempt.runMode === "run_checks");
     prefilled.current = lessonId;
     if (lesson && latest?.passed && !latest.importedAt) {
       setTitle(`${lesson.title} proof`);

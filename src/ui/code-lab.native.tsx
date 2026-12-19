@@ -1,3 +1,5 @@
+import { labDraftId } from "@/domain/lab-language";
+import { PreviousLabDraft } from "@/ui/previous-lab-draft";
 import type { ReactElement } from "react";
 import { useImperativeHandle, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -55,7 +57,10 @@ function formatVisibleTestExpectation(expectedOutputIncludes?: string[]): string
   return parts.length ? ` - ${parts.join("; ")}` : "";
 }
 
-export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory = [], practiceAction, historicalAchievement = false, isSaving, latestRun, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange, attemptHistory: attempts = [], practiceAction, historicalAchievement = false, isSaving, latestRun: lastAttemptForLesson, lessonId, onRunPassed, runnerSpec }: CodeLabProps): ReactElement {
+  const draftId = labDraftId(lessonId, runnerSpec.language);
+  const latestRun = lastAttemptForLesson?.language === runnerSpec.language ? lastAttemptForLesson : undefined;
+  const attemptHistory = attempts.filter(attempt => attempt.language === runnerSpec.language);
   const runGenerationRef = useRef(0);
   const [draftLoad, setDraftLoad] = useState<"loading" | "ready" | "unavailable">("loading");
   const webViewRef = useRef<React.ElementRef<typeof WebView>>(null);
@@ -69,6 +74,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
   const latestRunRef = useRef(latestRun);
   latestRunRef.current = latestRun;
   const [code, setCode] = useState(runnerSpec.starterCode);
+  const nativeCheckReady = canRunNativePythonProof(runnerSpec, code);
   const [isBridgeReady, setIsBridgeReady] = useState(false);
   const [isRuntimeWarm, setIsRuntimeWarm] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -91,7 +97,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
     // Load the durable draft before exposing an editor or any run action.
     // An explicit reset takes precedence over the last executed snapshot.
     setDraftStatus(null);
-    void getEditorDraft(lessonId)
+    void getEditorDraft(draftId)
       .then((state) => {
         if (cancelled || editedRef.current) {
           return;
@@ -117,7 +123,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       cancelled = true;
       runGenerationRef.current += 1;
     };
-  }, [runnerSpec.starterCode, lessonId]);
+  }, [runnerSpec.starterCode, draftId]);
 
   const invalidateRun = (): void => {
     runGenerationRef.current += 1;
@@ -137,7 +143,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
 
   const persistDraft = (nextCode: string): void => {
     editedRef.current = true;
-    void saveEditorDraft(lessonId, nextCode).then((result) => {
+    void saveEditorDraft(draftId, nextCode).then((result) => {
       setDraftStatus(
         result === "saved"
           ? null
@@ -287,7 +293,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       return;
     }
 
-    if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)) {
+    if (nativeCheckReady) {
       setActivePhaseIndex(1);
       try {
         await waitForRunPhase(160);
@@ -442,8 +448,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
       // Practice edits can outgrow a beginner lesson's restricted interpreter.
       // Keep the instant path for supported examples and let full Python
       // handle unfamiliar expressions and report real interpreter errors.
-      if (runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)
-        && canRunNativePythonProof({ ...runnerSpec, starterCode: source })) {
+      if (canRunNativePythonProof(runnerSpec, source)) {
         const attempt = runNativePythonFile(`${lessonId}-practice`, source);
         if (attempt.passed) {
           finish(attempt.stdout);
@@ -575,6 +580,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
         style={styles.runnerFrame}
       />
       <BodyText>{runnerSpec.instructions}</BodyText>
+      {draftId !== lessonId ? <PreviousLabDraft key={lessonId} lessonId={lessonId} /> : null}
       <SyntaxHighlightedEditor
         accessibilityLabel={practiceLabel ?? `${runnerSpec.language} code editor`}
         diagnostics={diagnostics}
@@ -619,7 +625,7 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
             editedRef.current = true;
             // Persist a reset tombstone so a remount or app restart does not
             // resurrect the last executed snapshot.
-            void resetEditorDraft(lessonId).then((result) => {
+            void resetEditorDraft(draftId).then((result) => {
               setDraftStatus(
                 result === "saved"
                   ? null
@@ -704,8 +710,8 @@ export function CodeLab({ afterStatus, practiceLabel, footerAction, onBusyChange
         <Badge tone="amber">{runnerSpec.timeoutMs}ms limit</Badge>
         <Badge tone="teal">network off</Badge>
         {runnerSpec.language === "typescript" ? <Badge tone="ink">{runtimeCapabilities.workflowLabel}</Badge> : null}
-        <Badge tone={(runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec)) || isBridgeReady ? "green" : "amber"}>
-          {runnerSpec.language === "python" && canRunNativePythonProof(runnerSpec) ? "native check ready" : isBridgeReady ? "native ready" : "native starting"}
+        <Badge tone={nativeCheckReady || isBridgeReady ? "green" : "amber"}>
+          {nativeCheckReady ? "native check ready" : isBridgeReady ? "native ready" : "native starting"}
         </Badge>
       </Row>
       {runtimeCapabilities.beginnerNote ? <MutedText>{runtimeCapabilities.beginnerNote}</MutedText> : null}

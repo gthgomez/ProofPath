@@ -198,8 +198,7 @@ const pythonImportLesson = proofLesson({
   synopsis: "You are learning how to borrow pre-written code using Python's import statement so you do not have to reimplement everything yourself.",
   prerequisites: [
     "Understand how a Python script runs top-to-bottom.",
-    "Know the difference between defining a function and calling it.",
-    "Complete or understand the module guard lesson."
+    "Know the difference between defining a function and calling it."
   ],
   testingFocus: "You will test that an import resolves without error and that the imported module's function produces the expected output.",
   objective: "Use import to access Python's standard library modules and call their functions.",
@@ -247,7 +246,7 @@ const pythonImportLesson = proofLesson({
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.import"],
-    requires: ["py.module.guard"],
+    requires: ["py.function.def"],
     usesButDoesNotTeach: ["py.assertion", "py.json", "py.csv"],
     visibleCodeConcepts: ["py.import"],
     quizConcepts: ["py.import"],
@@ -430,7 +429,7 @@ print(rejected)`,
   ],
   curriculum: {
     level: 5,
-    sequence: 1,
+    sequence: 2,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.file.input", "py.parser.separation"],
@@ -595,7 +594,7 @@ print("2 checks passed")`,
   ],
   curriculum: {
     level: 5,
-    sequence: 2,
+    sequence: 3,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.test.assertions", "py.test.failures"],
@@ -764,7 +763,7 @@ print(parsed)
   ],
   curriculum: {
     level: 5,
-    sequence: 3,
+    sequence: 4,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.cli.arguments", "py.argparse.parser"],
@@ -947,7 +946,7 @@ print(len(sessions), "sessions")`,
   ],
   curriculum: {
     level: 5,
-    sequence: 4,
+    sequence: 5,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.cli.file_backed", "py.cli.integration"],
@@ -1158,7 +1157,7 @@ else:
   ],
   curriculum: {
     level: 5,
-    sequence: 5,
+    sequence: 6,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.cli.help_defaults", "py.cli.constraints"],
@@ -1328,7 +1327,7 @@ const outputFileLesson = proofLesson({
   ],
   curriculum: {
     level: 5,
-    sequence: 6,
+    sequence: 7,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.file.output", "py.cli.artifacts"],
@@ -1490,7 +1489,7 @@ for error in rejected:
   ],
   curriculum: {
     level: 5,
-    sequence: 7,
+    sequence: 8,
     version: "1.0.0",
     lessonKind: "run_file",
     teaches: ["py.report.rejections", "py.report.row_numbers"],
@@ -1603,32 +1602,32 @@ const portfolioProofLesson = proofLesson({
     "Have a small Python script or mission repo.",
     "Have at least one command that runs or tests the work."
   ],
-  testingFocus: "You will test the project by recording exact run or test output, then explain known limits instead of only saying it works.",
+  testingFocus: "The lab checks the shape of a sample README. The desktop task asks for actual run evidence.",
   objective: "Package a Python practice script so a reviewer can inspect it quickly.",
   whyItMatters: "Portfolio proof is not the code alone; it is code plus setup, verification, and honest scope.",
   coreConcept: "A README is the project note a reviewer reads first. A reviewer-friendly README answers what the project does, how to run it, how it was verified, and what remains unfinished.",
   workedExample: "README sections: Problem, Run, Verify, Sample Output, Known Gaps.",
-  guidedExercise: "Update one Python mission README and record the exact check output in ProofPath evidence.",
+  guidedExercise: "In the lab, document a sample project whose two tests pass. Separately, record your own command and actual results.",
   missionConnection: "This unlocks mission completion for CLI Study Tracker and improves readiness through evidence quality.",
   reflectionPrompt: "What would a reviewer still be unable to verify from your README?",
-  practiceStarter: "// Edit this Markdown preview to document your own project.\n// Replace the sample output with a result you actually observed.\nconst readme = `## Verify\npython -m pytest\nExpected result in this example: 2 passed\n\n## Known gaps\n- Sample data is small.\n- No date-range filtering yet.`;\nconsole.log(readme);",
+  practiceStarter: "# Edit this Markdown preview to document your own project.\n# Replace the sample output with a result you actually observed.\nreadme = '''## Verify\npython -m pytest\nExpected result in this example: 2 passed\n\n## Known gaps\n- Sample data is small.\n- No date-range filtering yet.'''\nprint(readme)",
   practiceExpected: "The README tells a reviewer what command to run, what result to expect, and what limitation is still honest.",
   practiceCheck: "Your proof is ready when someone can run the command without asking you what file, input, or output to inspect. Known gaps are not a weakness; they show honest scope.",
   practiceReps: [
     {
-      starterCode: "const readme = `## Study Tracker\nA CLI tool that reads CSV session logs and prints summary reports.\n\n## Run\npython study_tracker.py --input sessions.csv\n\n## Verify\npython -m pytest\n\n## Known gaps\n- No date range filtering\n- Sample data is small\n`;\nconsole.log(readme);",
+      starterCode: "readme = '''## Study Tracker\nA CLI tool that reads CSV session logs and prints summary reports.\n\n## Run\npython study_tracker.py --input sessions.csv\n\n## Verify\npython -m pytest\n\n## Known gaps\n- No date range filtering\n- Sample data is small\n'''\nprint(readme)",
       expectedOutput: "README with Run, Verify, and Known gaps sections clearly separated.",
       checkYourAnswer: "A good README tells the reviewer what the project does and exactly how to verify it. If any section is missing, the reviewer has to guess.",
       tier: "replicate"
     },
     {
-      starterCode: "const readme = `## Study Tracker\nA CLI tool.\n\n## Run\npython study_tracker.py\n\n## Verify\nThe code works.`;\nconst problems = [];\nif (!readme.includes(\"## Known gaps\")) problems.push(\"Missing known gaps section\");\nif (!readme.includes(\"sessions.csv\")) problems.push(\"Missing example command with input file\");\nconsole.log(problems);",
+      starterCode: "readme = '''## Study Tracker\nA CLI tool.\n\n## Run\npython study_tracker.py\n\n## Verify\nThe code works.'''\nproblems = []\nif '## Known gaps' not in readme: problems.append('Missing known gaps section')\nif 'sessions.csv' not in readme: problems.append('Missing example command with input file')\nprint(problems)",
       expectedOutput: "Missing known gaps section and Missing example command with input file. Fix both, then check the Verify section yourself.",
       checkYourAnswer: "Saying 'The code works' is not a verify command. A reviewer needs the exact command and expected output to confirm the project functions correctly.",
       tier: "diagnose"
     },
     {
-      starterCode: "// Write Markdown inside the backticks. Add the purpose,\n// a run command with sample input, observed verification\n// output and one honest limitation.\nconst readme = `## Study Tracker\n\n## Run\n\n## Verify\n\n## Known gaps\n`;\nconsole.log(readme);",
+      starterCode: "# Write Markdown inside the triple quotes. Add the purpose,\n# a run command with sample input, observed verification\n# output and one honest limitation.\nreadme = '''## Study Tracker\n\n## Run\n\n## Verify\n\n## Known gaps\n'''\nprint(readme)",
       expectedOutput: "A coherent README with run instructions, verify steps, and a known gap that helps the reviewer understand the project boundaries.",
       checkYourAnswer: "The README should let someone who has never seen the project run it successfully on the first try. If the command is missing the --input flag, the reviewer will get errors.",
       tier: "synthesize"
@@ -1643,18 +1642,40 @@ const portfolioProofLesson = proofLesson({
     "Known-gaps note"
   ],
   verifierCommand: "python -m pytest",
-  expectedEvidence: "README excerpt plus the exact check output recorded in ProofPath evidence.",
+  expectedEvidence: "The lab checks sample documentation only. For your project, keep the command, observed output and limitations together.",
   projectConnection: "This upgrades CLI Study Tracker or Study Data Cleaner toward portfolio readiness.",
-  requiredCodeIncludes: ["## Verify", "## Known gaps"],
-  requiredOutputIncludes: ["passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: "// TODO: under ## Verify, add the exact check command AND its expected output\n// (the expected output must contain the word 'passed').\n// TODO: under ## Known gaps, name at least one honest limitation.\nconst readme = `## My Project\n\n## Verify\n\n## Known gaps\n`;",
-  runnerTestCode: "if (!readme.includes('## Verify')) throw new Error('missing Verify section');\nif (!readme.includes('## Known gaps')) throw new Error('missing Known gaps section');\nif (!readme.includes('passed')) throw new Error('missing passing output');\nconsole.log('passed README proof');",
-  hiddenTests: [],
+  requiredCodeIncludes: ["readme"],
+  requiredOutputIncludes: ["sample documentation passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `# Sample only. Under Verify write python -m pytest on one line
+# and the sample result 2 passed on the next. Add one limitation
+# under Known gaps. Never claim this example as your own test result.
+readme = """## My Project
+
+## Verify
+
+## Known gaps
+"""
+print(readme)`,
+  runnerTestCode: `lines = [line.strip() for line in readme.splitlines() if line.strip()]
+assert '## Verify' in lines and '## Known gaps' in lines, 'Keep both headings.'
+start = lines.index('## Verify') + 1
+assert lines[start:start+2] == ['python -m pytest', '2 passed'], 'Use the sample command and result on separate lines.'
+print('sample documentation passed')`,
+  hiddenTests: [
+    {
+      id: "readme-sections",
+      name: "Include a limitation under its own heading",
+      code: `lines = [line.strip() for line in readme.splitlines() if line.strip()]
+gap = lines[lines.index('## Known gaps') + 1:]
+assert gap and not gap[0].startswith('#') and gap[0].strip('-* ').strip()
+assert gap[0] not in ('python -m pytest', '2 passed')`
+    }
+  ],
   curriculum: {
     level: 5,
-    sequence: 8,
-    version: "1.0.0",
+    sequence: 9,
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["py.proof.readme", "py.proof.gaps"],
     requires: ["py.cli.file_backed"],
@@ -1714,7 +1735,7 @@ portfolioProofLesson.depth = {
       id: "g-pr-1",
       instruction: "Add a paragraph under Problem explaining who the tool is for: 'A local CLI for student study sessions.'",
       conceptIds: ["py.proof.readme"],
-      targetCodeFragment: "const readme =",
+      targetCodeFragment: "readme = ",
       expectedObservation: "The target audience statement appears in the README.",
       wrongTurnHint: "Insert the sentence at the top of the readme string."
     }
@@ -1732,9 +1753,9 @@ portfolioProofLesson.depth = {
   codeLabBridge: {
     story: "A reviewer evaluates many projects. A readme that makes commands copy-pasteable gets reviewed first.",
     usesConcepts: ["py.proof.readme", "py.proof.gaps"],
-    learnerOwns: [],
-    checkerOwns: [],
-    runExpectation: "prints passed README proof"
+    learnerOwns: ["readme"],
+    checkerOwns: ["readme-sections"],
+    runExpectation: "prints sample documentation passed"
   },
   understandingProofPrompt: "How does declaring known gaps in your project documentation improve your credibility as an engineer?",
   exitTicket: [
@@ -1767,12 +1788,12 @@ const coreReviewLesson = proofLesson({
     "Have completed the core Python CLI lessons.",
     "Have at least one command and one failure case to inspect."
   ],
-  testingFocus: "You will test that your review includes architecture, commands, failure diagnosis, and one improvement. Failure diagnosis means naming what went wrong and what evidence showed it.",
+  testingFocus: "Code Lab checks the shape of the review, including commands, failure notes and a suggested improvement. Run the actual CLI separately and keep the output.",
   objective: "Review the core tracker as a working beginner CLI project.",
   whyItMatters: "A professor would not pass the module only because each lesson was tapped. You should be able to explain the project, run it, inspect failure behavior, and improve one weak spot.",
   coreConcept: "A good review note has four parts: architecture, commands, failure inspection, and improvement. Architecture means the main parts of the project and what each part is responsible for.",
   workedExample: "Architecture: CLI parses flags, parser reads rows, reports format output. Commands: --help and --input. Failure: bad minutes are rejected with a reason.",
-  guidedExercise: "Build a review checklist that proves the core module is ready for professional restructuring.",
+  guidedExercise: "Read the sample review, then name a change to the parser or tests and explain which failure it would prevent.",
   missionConnection: "This is the transition checkpoint before Professional Python Utility.",
   reflectionPrompt: "Which part of your tracker would a reviewer understand fastest, and which part would they question first?",
   practiceStarter: "review = {\n    'architecture': '',\n    'commands': [],\n    'failure_inspection': '',\n    'improvement': '',\n}\nprint(review)",
@@ -1780,7 +1801,7 @@ const coreReviewLesson = proofLesson({
   practiceCheck: "If the review could describe any project, it is too vague. Include specific tracker commands, specific output, and specific failure behavior.",
   practiceReps: pythonCoreReviewPracticeReps,
   miniTitle: "Complete the Core Proof Review",
-  miniGoal: "Create a review artifact that proves the core Python module is understood, runnable, and improvable.",
+  miniGoal: "Describe how the program works, what failed and what you would improve. Code Lab checks the structure of this note.",
   miniSteps: ["Explain the tracker architecture", "List proof commands and outputs", "Inspect one failure case", "Choose one improvement with a reason"],
   miniDeliverables: [
     "Architecture explanation",
@@ -1790,12 +1811,12 @@ const coreReviewLesson = proofLesson({
   ],
   verifierCommand: "python study_tracker.py --help && python study_tracker.py --input sessions.csv --output summary.txt",
   expectedEvidence: "A review note containing concrete commands, output, one failure explanation, and one improvement decision.",
-  projectConnection: "This review gate confirms readiness for the Professional Python Utility module.",
+  projectConnection: "Use this checklist to identify which project results still need a real run or independent review.",
   requiredCodeIncludes: ["architecture", "commands", "failure_inspection", "improvement"],
   requiredOutputIncludes: ["architecture", "commands", "failure", "improvement", "passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "review = {\n    'architecture': 'CLI coordinates, parser splits rows, report prints stats.',\n    'commands': ['python study_tracker.py --help', 'python study_tracker.py --input sessions.csv'],\n    'failure_inspection': 'Invalid minutes are rejected with an error key.',\n    'improvement': '',  # Describe a concrete parser or test improvement in 20+ characters\n}\nprint(review)",
-  runnerTestCode: "assert 'CLI' in review['architecture'] or 'parser' in review['architecture']\nassert any('--help' in command for command in review['commands'])\nassert any('--input' in command for command in review['commands'])\nassert len(review['failure_inspection']) >= 20\nassert len(review['improvement']) >= 20\nprint('architecture commands failure improvement passed')",
+  runnerStarterCode: "review = {\n    'architecture': 'CLI coordinates, parser splits rows, report prints stats.',\n    'commands': ['python study_tracker.py --help', 'python study_tracker.py --input sessions.csv'],\n    'failure_inspection': 'Invalid minutes are rejected with an error key.',\n    'improvement': '',  # Name a parser, report, CLI, test or error improvement in 20+ characters\n}\nprint(review)",
+  runnerTestCode: "assert 'CLI' in review['architecture'] or 'parser' in review['architecture'], 'Mention the CLI or parser in the architecture note.'\nassert any('--help' in command for command in review['commands']), 'Include a command with --help.'\nassert any('--input' in command for command in review['commands']), 'Include a command with --input.'\nassert len(review['failure_inspection'].strip()) >= 20, 'Describe the failure in at least 20 characters.'\nassert len(review['improvement'].strip()) >= 20, 'Explain an improvement in at least 20 characters.'\nprint('architecture commands failure improvement passed')",
   hiddenTests: [
     {
       id: "core-review-improvement-is-specific",
@@ -1805,7 +1826,7 @@ const coreReviewLesson = proofLesson({
   ],
   curriculum: {
     level: 5,
-    sequence: 9,
+    sequence: 10,
     version: "1.0.0",
     lessonKind: "concept_only",
     teaches: ["py.gate.review", "py.gate.architecture"],
@@ -1884,8 +1905,8 @@ coreReviewLesson.depth = {
   codeLabBridge: {
     story: "A review gate ensures you look back at the path before moving forward. Explain the design before modularizing it.",
     usesConcepts: ["py.gate.review", "py.gate.architecture"],
-    learnerOwns: [],
-    checkerOwns: [],
+    learnerOwns: ["review"],
+    checkerOwns: ["core-review-improvement-is-specific"],
     runExpectation: "prints architecture commands failure improvement passed"
   },
   understandingProofPrompt: "Why does explaining your project's architecture make it easier to modularize the code into separate files later?",

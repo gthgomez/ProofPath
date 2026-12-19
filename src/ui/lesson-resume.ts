@@ -1,3 +1,4 @@
+import { labDraftId } from "@/domain/lab-language";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { contentPack } from "@/content/seed";
@@ -9,8 +10,12 @@ import { editorDraftStore } from "@/storage/draft-store";
 /** Drafts take priority among unfinished activities, preserving path order. */
 export function chooseActivity(lessons: Lesson[], progress: UserProgress, draftIds: string[]) {
   const pending = lessons.filter(item => !isLessonSatisfied(progress, item.id));
-  const draft = pending.find(item => draftIds.includes(item.id));
-  return { next: draft ?? pending[0], resume: Boolean(draft), draftIds };
+  const stored = new Set(draftIds);
+  const activeIds = lessons.filter(lesson =>
+    stored.has(labDraftId(lesson.id, lesson.workshop.miniProject.runnerSpec.language))
+  ).map(lesson => lesson.id);
+  const draft = pending.find(item => activeIds.includes(item.id));
+  return { next: draft ?? pending[0], resume: Boolean(draft), draftIds: activeIds };
 }
 
 export function useLessonResume(progress: UserProgress, active: boolean) {

@@ -1,3 +1,4 @@
+import { visibleCheckId } from "../../domain/lab-language";
 import { transferQuestions } from "../transfer-questions";
 import type { CurriculumMetadata, Difficulty, Lesson, LessonMiniProject, LessonMiniProjectTester, LessonMisconceptionCheck, LessonPracticeBlock, LessonRecallCard, LessonRunnerSpec, LessonWorkshop, MissionEvidenceRequirements, Quiz, QuizQuestion, RunnerLanguage } from "@/domain/types";
 
@@ -345,7 +346,7 @@ export function proofLesson(input: ProofLessonInput): Lesson {
           setupCode: input.runnerSetupCode,
           visibleTests: [
             {
-              id: `${input.slug}-visible-check`,
+              id: visibleCheckId(input.id, input.slug),
               name: `${input.title} visible check`,
               code: input.runnerTestCode,
               expectedOutputIncludes: input.requiredOutputIncludes,

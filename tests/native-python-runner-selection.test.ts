@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { challenges, independentSpec } from "@/content/python/independent";
 import { contentPack } from "@/content/seed";
 import { canRunNativePythonProof, runNativePythonProof } from "@/sandbox/native-python-proof-runner";
 import type { LessonRunnerSpec } from "@/domain/types";
@@ -11,12 +12,7 @@ import type { LessonRunnerSpec } from "@/domain/types";
  * every check timed out (observed three consecutive 24000ms timeouts on an
  * offline Android emulator, 2026-10-11).
  *
- * Scope note: the gate rejects exactly the verifier forms the regex evaluator
- * cannot parse (`assert ... is ...`/`assert ... is not ...`). It does not
- * guarantee the evaluator can evaluate every accepted assertion — gate-accepted
- * `==` operands can still reference method chains the evaluator cannot
- * evaluate; those fail honestly (the lesson-python-strings hidden check is a
- * known case, tracked separately).
+ * Both the authored starter and edited source must fit the offline grammar.
  */
 describe("native python runner selection", () => {
   // Lessons whose specs deliberately require the WebView Pyodide runner:
@@ -27,6 +23,10 @@ describe("native python runner selection", () => {
   const WEBVIEW_PYTHON_LESSONS = new Set([
     "lesson-python-literals",
     "lesson-python-strings",
+    "lesson-python-lists",
+    "lesson-python-dicts",
+    "lesson-python-decisions",
+    "lesson-python-ci-precommit",
     "lesson-python-list-of-dicts",
     "lesson-python-loops",
     "lesson-python-foundation-capstone",
@@ -74,7 +74,13 @@ describe("native python runner selection", () => {
     "lesson-python-api-retry",
     "lesson-python-rate-limiting",
     "lesson-python-api-caching",
-    "lesson-python-circuit-breaker"
+    "lesson-python-circuit-breaker",
+    "lesson-python-portfolio-proof",
+    "lesson-python-env-config",
+    "lesson-python-ci-workflow",
+    "lesson-python-secrets-management",
+    "lesson-python-deployment-strategies",
+    "lesson-python-monitoring-basics"
   ]);
 
   it("selects the offline regex runner for every runnable python lesson at level 0", () => {
@@ -131,6 +137,30 @@ describe("native python runner selection", () => {
 
     const fixed = runNativePythonProof(spec, lesson!.id, 'print("fixed syntax")', "2026-10-11T12:00:00.000Z");
     expect(fixed.passed).toBe(true);
+  });
+
+  it.each(Object.entries(challenges))("uses the full interpreter for open-ended %s challenges", (key, task) => {
+    expect(canRunNativePythonProof(independentSpec(key), task.example)).toBe(false);
+  });
+
+  it("checks edited code even when the original lesson fits the fast path", () => {
+    const spec = contentPack.lessons.find(l => l.id === "lesson-python-zero-first-script")!.workshop.miniProject.runnerSpec;
+    expect(canRunNativePythonProof(spec, 'print("first run")')).toBe(true);
+    expect(canRunNativePythonProof(spec, 'print("[hello]")')).toBe(true);
+    for (const source of [
+      'values = [1, 2]', 'row = {"minutes": 30}', 'print(values[0])',
+      'print("FIRST RUN".lower())', 'print(int("5"))', 'print(f"{1 + 2}")',
+      'if True:\n    print("first run")', 'for item in values:\n    print(item)'
+    ]) {
+      expect(canRunNativePythonProof(spec, source), source).toBe(false);
+    }
+  });
+
+  it("identifies the type error in the starter and lets full Python handle int conversion", () => {
+    const lesson = contentPack.lessons.find(l => l.id === "lesson-python-typeerror")!;
+    const spec = lesson.workshop.miniProject.runnerSpec;
+    expect(runNativePythonProof(spec, lesson.id, spec.starterCode).stderr).toContain("TypeError");
+    expect(canRunNativePythonProof(spec, spec.starterCode.replace("minutes_str +", "int(minutes_str) +"))).toBe(false);
   });
 
   it("routes lesson-python-strings to the WebView runner because its checks use method chains", () => {

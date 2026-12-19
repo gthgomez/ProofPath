@@ -7,118 +7,108 @@ import { proofLesson } from "./shared";
 
 const pythonEnvConfigPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "// Read API_KEY and DB_PATH from a simulated environment.\nconst env = { API_KEY: 'REPLACE_ME', DB_PATH: 'tracker.db' };\nconst apiKey = env.API_KEY || '';\nconst dbPath = env.DB_PATH || 'tracker.db';\nconsole.log('api_key: ' + (apiKey ? '***' : 'missing'));\nconsole.log('db_path: ' + dbPath);",
-    expectedOutput: "api_key: *** (masked) and db_path: tracker.db",
-    checkYourAnswer: "Repeat the env-read pattern with new variable names. Sensitive values should be masked in output, not printed in plain text.",
+    starterCode: "env = {'DB_PATH': 'school.db'}\nprint('Database path:', env.get('DB_PATH', 'tracker.db'))",
+    expectedOutput: "Database path: school.db",
+    checkYourAnswer: "Remove the DB_PATH entry and predict the fallback.",
     tier: "replicate"
   },
   {
-    starterCode: "// API_KEY is not set in this simulated environment.\nconst env = {};\nconst apiKey = env.API_KEY;\nif (!apiKey) {\n  console.log('missing API_KEY');\n}",
-    expectedOutput: "missing API_KEY printed when the environment variable is not set.",
-    checkYourAnswer: "This failure rep proves missing env vars produce visible errors, not silent undefined values that crash later.",
+    starterCode: "env = {'API_KEY': ''}\nprint('API key status:', 'configured' if env.get('API_KEY') else 'missing')",
+    expectedOutput: "API key status: missing",
+    checkYourAnswer: "A key can exist with an empty value. Check its value before using it.",
     tier: "diagnose"
   },
   {
-    starterCode: "const env = { API_KEY: 'REPLACE_ME', DB_PATH: 'tracker.db' };\nconst config = {\n  apiKey: env.API_KEY ? '***' : null,\n  dbPath: env.DB_PATH || 'tracker.db'\n};\n// Environment reads happen once here; the rest of the app uses this config object.\nconsole.log(config);",
-    expectedOutput: "A config object with the key masked as '***' and dbPath set to tracker.db, keeping environment reads at the startup boundary.",
-    checkYourAnswer: "Project-shaped config: environment reads happen once at startup, and the rest of the app uses the config object.",
+    starterCode: "env = {'API_KEY': 'sample'}\nprint('Database path:', env.get('DB_PATH', 'tracker.db'))\nprint('***' if env.get('API_KEY') else 'missing')",
+    expectedOutput: "Database path: tracker.db\n***",
+    checkYourAnswer: "Add an optional path. What can a reviewer learn without seeing the key?",
     tier: "synthesize"
-  }
+  },
 ];
 
 const pythonCiWorkflowPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "const ciSteps = [\n  { name: 'Checkout code' },\n  { name: 'Set up Python' },\n  { name: 'Run lint' },\n  { name: 'Run tests' }\n];\n// Add lint and test steps to complete the workflow.\nconsole.log(ciSteps);",
-    expectedOutput: "The workflow includes checkout, Python setup, lint, and test steps.",
-    checkYourAnswer: "Repeat the CI pattern with new lint and test step names. A CI workflow should declare all verification steps explicitly.",
+    starterCode: "events = ['push', 'pull_request']\nprint('Triggers on push:', 'push' in events)",
+    expectedOutput: "Triggers on push: True",
+    checkYourAnswer: "Try a new event name. Does the new name match an existing trigger?",
     tier: "replicate"
   },
   {
-    starterCode: "const ciSteps = [\n  { name: 'Deploy' },\n  { name: 'Notify' }\n];\n// These run before lint and tests. Mark this as wrong.\nconsole.log(ciSteps);",
-    expectedOutput: "This workflow is wrong because deploy runs before tests and lint, which could ship broken code.",
-    checkYourAnswer: "This failure rep shows the wrong order. Tests and lint should gate deployment, not run after it.",
+    starterCode: "steps = ['pytest', 'checkout']\nprint('Checkout first:', steps.index('checkout') < steps.index('pytest'))",
+    expectedOutput: "Checkout first: False",
+    checkYourAnswer: "The files need to exist before tests can read them. Reverse the order.",
     tier: "diagnose"
   },
   {
-    starterCode: "const ciTriggers = ['push', 'pull_request'];\nconst ciJobs = ['lint', 'test', 'deploy'];\nconsole.log(ciTriggers);\nconsole.log(ciJobs);",
-    expectedOutput: "push and pull_request triggers, with lint, test, and deploy jobs in that order.",
-    checkYourAnswer: "Project-shaped CI: the workflow file should specify which events trigger it and what jobs run in what order.",
+    starterCode: "jobs = {'lint': [], 'test': ['lint']}\nprint('Test needs lint:', 'lint' in jobs['test'])",
+    expectedOutput: "Test needs lint: True",
+    checkYourAnswer: "Add a report job that depends on test. Explain how that changes the sequence.",
     tier: "synthesize"
-  }
+  },
 ];
-
-// ---- Secrets Management Practice Reps ----
 
 const pythonSecretsPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "// Read DB_PASSWORD and API_KEY from a simulated environment, never hardcode.\nconst env = { DB_PASSWORD: 'REPLACE_ME', API_KEY: 'REPLACE_ME' };\nconst dbPassword = env.DB_PASSWORD || null;\nconst apiKey = env.API_KEY || null;\nconsole.log('db configured: ' + Boolean(dbPassword));\nconsole.log('api configured: ' + Boolean(apiKey));",
-    expectedOutput: "db configured: true and api configured: true when the simulated env vars are set.",
-    checkYourAnswer: "Repeat the pattern with new secret names. Secrets should always come from the environment, not from hardcoded source code.",
+    starterCode: "env = {'DB_PASSWORD': 'sample'}\nprint('Password supplied:', bool(env.get('DB_PASSWORD')))",
+    expectedOutput: "Password supplied: True",
+    checkYourAnswer: "Try an empty string. A boolean tells us if the value exists without displaying it.",
     tier: "replicate"
   },
   {
-    starterCode: "const env = { API_KEY: 'REPLACE_ME' };\n// This prints the actual API key in logs.\nconst apiKey = env.API_KEY || 'fallback';\nconsole.log('Connecting with key ' + apiKey);",
-    expectedOutput: "The printed output contains the API_KEY value in plain text, exposing the secret to anyone viewing logs or terminal output.",
-    checkYourAnswer: "This failure rep shows the risk of printing secret values. Logged secrets can be exposed in CI logs, terminal history, and support tickets.",
+    starterCode: "env = {'API_KEY': '   '}\nprint('Nonblank API key:', bool(env['API_KEY'].strip()))",
+    expectedOutput: "Nonblank API key: False",
+    checkYourAnswer: "A space counts as a character. Strip it before checking for a blank value.",
     tier: "diagnose"
   },
   {
-    starterCode: "class Secrets {\n  constructor(dbPassword, apiKey) {\n    this.dbPassword = dbPassword;\n    this.apiKey = apiKey;\n  }\n\n  static fromEnv(env) {\n    if (!env.DB_PASSWORD) {\n      throw new Error('DB_PASSWORD is required');\n    }\n    if (!env.API_KEY) {\n      throw new Error('API_KEY is required');\n    }\n    return new Secrets(env.DB_PASSWORD, env.API_KEY);\n  }\n}\n\n// Load secrets at the startup boundary with placeholder values.\nconst secrets = Secrets.fromEnv({ DB_PASSWORD: 'REPLACE_ME', API_KEY: 'REPLACE_ME' });\nconsole.log('Secrets loaded: ' + Boolean(secrets.dbPassword));",
-    expectedOutput: "Secrets loaded: true, proving the secrets boundary loads values at startup without exposing them in output.",
-    checkYourAnswer: "Project-shaped secrets: load all secrets at a single startup boundary into a typed Secrets class. The rest of the app never reads the environment directly.",
+    starterCode: "env = {'API_KEY': 'sample'}\nfor name in ['API_KEY', 'DB_PASSWORD']:\n    if not env.get(name):\n        print('Settings check:', 'missing', name)",
+    expectedOutput: "Settings check: missing DB_PASSWORD",
+    checkYourAnswer: "Add a dummy DB_PASSWORD. Why should an error report the name alone?",
     tier: "synthesize"
-  }
+  },
 ];
-
-// ---- Deployment Strategies Practice Reps ----
 
 const pythonDeploymentPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "// Deployment strategies define how new code reaches production.\nconst strategies = ['blue-green', 'canary', 'rolling'];\nconst rollbackPlan = 'revert to previous version';\nconsole.log(strategies);\nconsole.log(rollbackPlan);",
-    expectedOutput: "blue-green, canary, rolling deployment strategies plus a rollback plan.",
-    checkYourAnswer: "Repeat the pattern with your own deployment keywords. Every deployment should name a strategy and a rollback approach.",
+    starterCode: "plan = {'strategy': 'canary'}\nprint('Release strategy:', plan['strategy'])",
+    expectedOutput: "Release strategy: canary",
+    checkYourAnswer: "A canary starts with a small share of traffic. Compare this to switching all at once.",
     tier: "replicate"
   },
   {
-    starterCode: "// This deployment skips health checks and rollback.\nconst deploy = { strategy: 'rolling', healthCheck: false, rollback: false };\nconsole.log('Deploy strategy: ' + deploy.strategy);\nconsole.log('Safe to deploy: ' + (deploy.healthCheck && deploy.rollback));",
-    expectedOutput: "Safe to deploy: false because healthCheck and rollback are not set up.",
-    checkYourAnswer: "This failure rep proves deployment readiness requires health checks and rollback plans. Skipping them means broken code can reach users undetected.",
+    starterCode: "plan = {'rollback_command': ''}\nprint('Rollback ready:', bool(plan['rollback_command']))",
+    expectedOutput: "Rollback ready: False",
+    checkYourAnswer: "What would you do if the release failed? Add an undo step as text.",
     tier: "diagnose"
   },
   {
-    starterCode: "// Deployment runbook for the Study Tracker.\nconst runbook = {\n  strategy: 'blue-green',\n  healthCheckEndpoint: '/health',\n  rollbackCommand: 'kubectl rollout undo deployment/study-tracker',\n  monitorWindow: '10 minutes'\n};\nconsole.log('Strategy: ' + runbook.strategy);\nconsole.log('Health check: ' + runbook.healthCheckEndpoint);\nconsole.log('Rollback: ' + runbook.rollbackCommand);",
-    expectedOutput: "Strategy: blue-green, Health check: /health, and Rollback: kubectl rollout undo deployment/study-tracker.",
-    checkYourAnswer: "Project-shaped deployment: a runbook documents the strategy, how to verify success, and how to rollback. Every deploy should be repeatable from these instructions.",
+    starterCode: "plan = {'health_check_endpoint': '/health', 'rollback_command': 'route to blue'}\nprint('All entries filled:', all(plan.values()))",
+    expectedOutput: "All entries filled: True",
+    checkYourAnswer: "Empty one value. Test whether the check also notices an absent field.",
     tier: "synthesize"
-  }
+  },
 ];
-
-// ---- Monitoring Basics Practice Reps ----
 
 const pythonMonitoringPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "// Basic health check for the Study Tracker.\nconst health = { status: 'ok', timestamp: '2026-06-21T10:00:00Z', version: '1.0.0' };\nconsole.log(JSON.stringify(health));",
-    expectedOutput: "A JSON health check response with status, timestamp, and version.",
-    checkYourAnswer: "Repeat the pattern with extra fields like uptime or database_connected. A health check endpoint should return structured JSON for monitoring tools to parse.",
+    starterCode: "connected = True\nprint('Application status:', 'ok' if connected else 'degraded')",
+    expectedOutput: "Application status: ok",
+    checkYourAnswer: "Before you toggle the connection flag, predict the new status.",
     tier: "replicate"
   },
   {
-    starterCode: "// This health check always returns 'ok' even when the database is disconnected.\nconst health = { status: 'ok', database: 'disconnected' };\nconsole.log('Reported: ' + health.status);\nconsole.log('Database: ' + health.database);",
-    expectedOutput: "Reported: ok but Database: disconnected — the status field is misleading because it does not reflect the actual database state.",
-    checkYourAnswer: "This failure rep shows a dishonest health check. The status field should aggregate sub-check results, not always report 'ok'.",
+    starterCode: "connected = False\nstatus = 'ok'\nprint('Reported status is:', status)",
+    expectedOutput: "Reported status is: ok",
+    checkYourAnswer: "The report is misleading. Use the connection flag when selecting a status.",
     tier: "diagnose"
   },
   {
-    starterCode: "// Structured logging with JSON format.\nconst logEntry = {\n  event: 'session_added',\n  topic: 'python',\n  minutes: 30,\n  severity: 'info'\n};\nconsole.log(JSON.stringify(logEntry));\nconsole.log('Monitoring configured');",
-    expectedOutput: "A JSON log entry with event, topic, minutes, and severity fields, followed by Monitoring configured.",
-    checkYourAnswer: "Project-shaped monitoring: structured JSON logs let monitoring tools parse and alert on specific fields. Log levels (info, warning, error) help filter signal from noise.",
+    starterCode: "latency_ms = 550\nlog = {'event': 'read', 'slow': latency_ms > 500}\nprint('Above threshold:', log['slow'])",
+    expectedOutput: "Above threshold: True",
+    checkYourAnswer: "Try 500 ms. Which side of the alert threshold includes the exact boundary?",
     tier: "synthesize"
-  }
+  },
 ];
-
-// ---------------------------------------------------------------------------
-// Lesson 1 — Load Config From Environment Variables (concept_only)
-// ---------------------------------------------------------------------------
 
 const envConfigLesson = proofLesson({
   id: "lesson-python-env-config",
@@ -126,82 +116,68 @@ const envConfigLesson = proofLesson({
   slug: "python-env-config",
   title: "Load Config From Environment Variables",
   summary: "Keep secrets out of source code by loading configuration from environment variables.",
-  bodyMarkdown: `> **🏗️ Concept Lab** — This lesson uses a JavaScript sandbox to demonstrate the pattern because real \`os.environ\` and GitHub Actions workflows require a Python runtime with OS access that the mobile sandbox cannot provide. Focus on understanding the concept and pattern — you'll apply these in your own Python environment.\n\nHardcoding API keys, database paths, and other secrets in Python files is unsafe. A .env file keeps configuration separate from code, and python-dotenv loads it into environment variables at runtime. (Note: this concept-only lesson uses a JavaScript sandbox to demonstrate the pattern since the real os.environ requires a Python runtime.)`,
+  bodyMarkdown: "**Python simulation** • An environment variable gives your program a setting at startup. Use a dictionary of made-up values here. On a desktop, os.environ gives you the same lookup pattern. Never enter a real key.\n\nChoose Run checks to test your Python model offline. The desktop task describes a separate project exercise.",
   estimatedMinutes: 11,
   difficulty: "applied",
   skillIds: ["skill-python-professional", "skill-secret-handling", "skill-testing-debugging"],
   quizId: "quiz-python-env-config",
   desktopTask: "Create a config loader that reads API_KEY and DB_PATH from environment variables with a fallback for DB_PATH.",
   evidencePrompt: "Record the config loader function, the masked key output, and the missing-key error case.",
-  language: "Python configuration",
+  language: "Python simulation",
   tools: ["os.environ", "python-dotenv", "config dictionary"],
   synopsis: "You are learning how to keep secrets out of source code by loading configuration from environment variables. An environment variable is a named value stored outside the program, typically set in a .env file or the shell.",
   prerequisites: [
     "Know that API keys should not be hardcoded in source files.",
     "Know that a .env file stores key=value pairs."
   ],
-  testingFocus: "You will test that the config loader reads expected values, masks secrets in output, and reports missing required variables clearly.",
+  testingFocus: "The checks vary the database path and require a clear error for missing or empty keys.",
   objective: "Load API configuration from environment variables instead of hardcoded values.",
-  whyItMatters: "Hardcoded secrets in source code are the most common beginner security mistake. Environment variables keep credentials out of version control.",
+  whyItMatters: "A configuration change should not require editing source code.",
   coreConcept: "Environment variables store configuration outside the program. os.environ.get('KEY', default) reads a value with an optional fallback. python-dotenv loads variables from a .env file so they are available in os.environ at runtime.",
-  workedExample: "os.environ.get('API_KEY', '') reads the API_KEY variable, returning empty string as fallback if not set.",
-  guidedExercise: "Write a config loader that reads API_KEY and DB_PATH from environment, masks the key in output, and raises a clear error if API_KEY is missing.",
+  workedExample: "env.get('DB_PATH', 'tracker.db') chooses a default when the database path is absent.",
+  guidedExercise: "Read the fake API_KEY from env. Raise ValueError('missing API_KEY') for an empty or missing key. Return a summary containing the path and a mask.",
   missionConnection: "This prepares professional-grade credential handling before the CI/CD and deployment lessons.",
   reflectionPrompt: "Which configuration values should be required (no default), and which should have safe fallback defaults?",
-  practiceStarter: "// Sandbox simulation of environment variables: JS has no OS-level environment here.\nconst env = { API_KEY: '', DB_PATH: 'tracker.db' };\nconst apiKey = env.API_KEY || null;\nconst dbPath = env.DB_PATH || 'tracker.db';\nconsole.log('Config: db_path=' + dbPath);\nif (!apiKey) {\n  console.log('Error: API_KEY is not set');\n}",
-  practiceExpected: "Config output shows db_path and an error if API_KEY is missing.",
-  practiceCheck: "If the code prints the actual API_KEY value in plain text, secrets are at risk. Mask or validate required keys before using them.",
+  practiceStarter: "env = {}\nprint(env.get('DB_PATH', 'tracker.db'))",
+  practiceExpected: "tracker.db",
+  practiceCheck: "Try setting DB_PATH. A missing key uses the fallback.",
   practiceReps: pythonEnvConfigPracticeReps,
-  miniTitle: "Create an env-based config loader",
-  miniGoal: "Build a config dictionary that reads API_KEY and DB_PATH from environment variables.",
+  miniTitle: "Summarize a configuration safely",
+  miniGoal: "Return a masked summary of a simulated environment.",
   miniSteps: ["Read API_KEY with no default", "Read DB_PATH with a default of tracker.db", "Mask the API_KEY in output", "Error if API_KEY is missing"],
   miniDeliverables: ["Config dictionary", "Masked output", "Missing-key error case"],
-  verifierCommand: "API_KEY=secret python -c 'import os; print(os.environ.get(\"API_KEY\"))'",
-  expectedEvidence: "Command output showing the API_KEY is loaded from the environment, plus proof that omitting API_KEY produces a clear error.",
+  verifierCommand: "Run checks with fake values only. On desktop, test the loader with and without a dummy key.",
+  expectedEvidence: "Show a masked summary and the missing-key error. This check only models a settings lookup.",
   projectConnection: "This adds professional credential handling to the integration utility.",
-  requiredCodeIncludes: ["os.environ.get", "API_KEY", "DB_PATH"],
-  requiredOutputIncludes: ["config", "api", "passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: `// Concept Lab sandbox: this environment has no OS-level variables, so we
-// simulate one with a plain object below. This is a sandbox simulation only --
-// it never reads or writes real credentials. Use a non-secret placeholder such
-// as 'REPLACE_ME' for any example value.
-const config = {
-  dotenv: true,
-  simulatedEnv: { API_KEY: 'REPLACE_ME' },
-  loadFromEnv: function(vars) {
-    // TODO: return one entry per {key, fallback} pair in vars.
-    //   Read this.simulatedEnv[key]. When it is missing or empty, use the
-    //   provided fallback, or null when no fallback was given.
-    return {};
-  },
-  maskSecrets: function(cfg, secretKeys) {
-    // TODO: return a copy of cfg where every key listed in secretKeys is
-    //   replaced with '***' when it has a value. Leave other keys unchanged
-    //   and do not mutate the original cfg object.
-    return {};
-  }
-};
+  requiredCodeIncludes: ["load_config"],
+  requiredOutputIncludes: ["config simulation passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `def load_config(env):
+    # Missing or empty API_KEY? Raise ValueError naming the field.
+    # Return {'api_key': '***', 'db_path': ...}. Default to tracker.db.
+    return {}
 
-// TODO: load API_KEY (fallback '') and DB_PATH (fallback 'tracker.db') into
-//   loaded, then print 'config loaded' so the config boundary is visible.
-const loaded = config.loadFromEnv([
-  {key: 'API_KEY', fallback: ''},
-  {key: 'DB_PATH', fallback: 'tracker.db'}
-]);
-console.log('config loaded');`,
-  runnerTestCode: "const cfg = config.loadFromEnv([\n  {key: 'API_KEY', fallback: ''},\n  {key: 'DB_PATH', fallback: 'tracker.db'}\n]);\nif (typeof cfg.API_KEY !== 'string') throw new Error('API_KEY should be a string');\nif (cfg.DB_PATH !== 'tracker.db') throw new Error('DB_PATH should default to tracker.db');\nconst masked = config.maskSecrets(cfg, ['API_KEY']);\nif (masked.API_KEY !== '***') throw new Error('secret keys should be masked');\nconsole.log('config api passed');",
+print(load_config({'API_KEY': 'sample'}))`,
+  runnerTestCode: `assert load_config({'API_KEY': 'sample'}) == {'api_key': '***', 'db_path': 'tracker.db'}, 'Check the fallback and mask.'
+assert load_config({'API_KEY': 'demo', 'DB_PATH': 'logs.db'}) == {'api_key': '***', 'db_path': 'logs.db'}, 'Keep a supplied path.'
+print('config simulation passed')`,
   hiddenTests: [
     {
       id: "env-config-missing-key-detection",
-      name: "Config detects missing required keys",
-      code: "const result = config.loadFromEnv([{key: 'REQUIRED_KEY'}]);\nif (result.REQUIRED_KEY) throw new Error('should be null for missing key');\nconsole.log('missing key detected');"
+      name: "Reject absent and empty keys",
+      code: `for env in [{}, {'API_KEY': ''}]:
+    try:
+        load_config(env)
+    except ValueError as error:
+        assert 'API_KEY' in str(error)
+    else:
+        raise AssertionError('Missing key accepted')`
     }
   ],
   curriculum: {
     level: 9,
     sequence: 1,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["py.config.env"],
     requires: ["py.config.loader"],
@@ -249,26 +225,26 @@ envConfigLesson.depth = {
   guidedEdits: [
     {
       id: "g-env-1",
-      instruction: "Read API_KEY from the environment using os.environ.get with no default, and print an error if it is missing.",
+      instruction: "Check env.get(\"API_KEY\") before returning the summary.",
       conceptIds: ["py.config.env"],
-      targetCodeFragment: "api_key = os.environ.get('API_KEY')\ndb_path = os.environ.get('DB_PATH', 'tracker.db')",
-      expectedObservation: "The script reports an error when API_KEY is not set, instead of silently using None.",
-      wrongTurnHint: "Add an if not api_key: check and print an error message before the config summary."
+      targetCodeFragment: "api_key = env.get('API_KEY')",
+      expectedObservation: "A missing key raises ValueError.",
+      wrongTurnHint: "Use if not api_key before returning."
     },
     {
       id: "g-env-2",
-      instruction: "Mask the api_key value in the printed output so secrets are not exposed in logs.",
+      instruction: "Return a mask in the summary.",
       conceptIds: ["py.config.env"],
-      targetCodeFragment: "print(f'Config: db_path={db_path}')",
-      expectedObservation: "The api_key value is replaced with *** in the printed configuration summary.",
-      wrongTurnHint: "Use a conditional: api_key_display = '***' if api_key else 'missing' and print that instead of the raw value."
+      targetCodeFragment: "return {}",
+      expectedObservation: "The summary shows *** in place of the value.",
+      wrongTurnHint: "Use '***' for the api_key field."
     }
   ],
   errorClinic: [
     {
       id: "e-env-1",
       conceptIds: ["py.config.env"],
-      brokenExample: "api_key = 'sk-abc123'\ndb_path = 'tracker.db'",
+      brokenExample: "api_key = 'sample'\ndb_path = 'tracker.db'",
       symptom: "When the code is committed to Git, the API key is visible in the repository history to anyone with access.",
       likelyCause: "Hardcoding the secret directly in the source file instead of reading it from an environment variable.",
       fixStrategy: "Replace hardcoded values with os.environ.get('API_KEY') and store the real key in a .env file listed in .gitignore."
@@ -285,11 +261,11 @@ envConfigLesson.depth = {
   codeLabBridge: {
     story: "The tracker needs an API key to fetch sessions. Hardcoding it in the source would expose the credential. Loading it from the environment keeps the code safe to share.",
     usesConcepts: ["py.config.env"],
-    learnerOwns: ["loadFromEnv", "maskSecrets"],
+    learnerOwns: ["load_config"],
     checkerOwns: ["env-config-missing-key-detection"],
-    runExpectation: "prints config api passed"
+    runExpectation: "prints config simulation passed"
   },
-  understandingProofPrompt: "Why does putting .env in .gitignore protect the secret even when using environment variables correctly?",
+  understandingProofPrompt: "What happens when an environment variable exists but its value is empty?",
   exitTicket: [
     "I know how to read configuration from environment variables with fallback defaults.",
     "I understand why secrets should be masked in output and kept out of version control."
@@ -305,73 +281,73 @@ const ciWorkflowLesson = proofLesson({
   moduleId: "module-python-ops",
   slug: "python-ci-workflow",
   title: "Automate Verification With CI",
-  summary: "Create a GitHub Actions workflow that runs tests and lint on every push.",
-  bodyMarkdown: `> **🏗️ Concept Lab** — This lesson uses a JavaScript sandbox to demonstrate the pattern because real \`os.environ\` and GitHub Actions workflows require a Python runtime with OS access that the mobile sandbox cannot provide. Focus on understanding the concept and pattern — you'll apply these in your own Python environment.\n\nContinuous Integration (CI) runs automated checks every time you push code. A GitHub Actions workflow file declares what events trigger checks, what jobs to run, and what commands verify the project.`,
+  summary: "Model a workflow that checks formatting and tests changes.",
+  bodyMarkdown: "**Python simulation** • Continuous integration (CI) runs checks when code changes. A trigger starts the workflow. A job groups steps. A dependency tells one job to wait for another. Model these relationships in a Python dictionary before translating them into YAML.\n\nChoose Run checks to test your Python model offline. The desktop task describes a separate project exercise.",
   estimatedMinutes: 12,
   difficulty: "applied",
   skillIds: ["skill-python-professional", "skill-ci-release", "skill-testing-debugging"],
   quizId: "quiz-python-ci-workflow",
   desktopTask: "Create a GitHub Actions workflow YAML that runs pytest and lint on push and pull_request events.",
   evidencePrompt: "Record the workflow YAML structure, the trigger events, the job steps, and one improvement you would add next.",
-  language: "CI/CD concepts",
+  language: "Python simulation",
   tools: ["GitHub Actions", "YAML", "pytest", "lint"],
   synopsis: "You are learning how to automate code verification with GitHub Actions. A CI workflow is a YAML file that tells GitHub what commands to run when code is pushed or a pull request is opened.",
   prerequisites: [
     "Know what pytest and lint commands do.",
     "Know the concept of a git push and pull request."
   ],
-  testingFocus: "You will test that the workflow YAML describes correct trigger events, has at least two jobs, and that one job depends on another.",
+  testingFocus: "The checker inspects triggers, ordered job steps and the dependency. It does not run a hosted build.",
   objective: "Design a GitHub Actions workflow that verifies the project on every push.",
   whyItMatters: "Manual verification is unreliable. CI runs the same checks every time so nothing is forgotten before deployment.",
   coreConcept: "A GitHub Actions workflow is a YAML file in .github/workflows/. It defines triggers (push, pull_request), jobs (lint, test, deploy), and steps (checkout, setup, run commands). Jobs can depend on each other.",
   workedExample: "A workflow triggered on push runs 'pip install pytest && python -m pytest' in the test job after checkout and Python setup steps.",
-  guidedExercise: "Write a GitHub Actions workflow YAML that runs lint and test jobs, with test depending on lint passing first.",
+  guidedExercise: "Complete the events list and both jobs. For this exercise, test waits for lint.",
   missionConnection: "This adds automated quality gates to the project, making it ready for professional team workflows.",
   reflectionPrompt: "What would happen if lint failed but tests passed? Should the deploy job still run?",
-  practiceStarter: "// Concept Lab sandbox: build a GitHub Actions workflow as a plain object.\nconst workflow = {\n  name: 'CI',\n  on: ['push', 'pull_request'],\n  jobs: {\n    lint: { steps: ['checkout', 'ruff check .'] },\n    test: { needs: 'lint', steps: ['checkout', 'pytest'] }\n  }\n};\nconsole.log(workflow);",
-  practiceExpected: "A workflow object with a name, on triggers, and separate lint and test jobs where test needs lint.",
-  practiceCheck: "If test does not depend on lint, broken formatting can reach deployment before tests run. Use needs: lint to gate the test job.",
+  practiceStarter: "jobs = {'test': {'needs': 'lint'}}\nprint(jobs['test']['needs'])",
+  practiceExpected: "lint",
+  practiceCheck: "The value names the job that must succeed before testing can start.",
   practiceReps: pythonCiWorkflowPracticeReps,
   miniTitle: "Create a CI workflow file",
-  miniGoal: "Write a GitHub Actions workflow that triggers on push and runs lint then test jobs.",
+  miniGoal: "Represent the two jobs as a dictionary with events and a jobs mapping.",
   miniSteps: ["Name the workflow and set push/pull_request triggers", "Add a lint job with actions/checkout and ruff check", "Add a test job that needs lint and runs pytest"],
   miniDeliverables: ["Workflow YAML content", "Trigger event list", "Job dependency structure"],
-  verifierCommand: "gh workflow run CI && gh run watch",
-  expectedEvidence: "GitHub Actions run output showing lint and test jobs passing for the project.",
+  verifierCommand: "Run checks here. For a real workflow, inspect the run for the matching commit in Actions.",
+  expectedEvidence: "A passing model shows workflow structure only. A separate CI run provides actual job results.",
   projectConnection: "This adds professional CI verification to the tracker project.",
-  requiredCodeIncludes: ["name:", "on:", "push", "pull_request", "jobs:", "lint", "test"],
-  requiredOutputIncludes: ["ci", "workflow", "passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: `// Concept Lab sandbox: this builds a GitHub Actions workflow object only.
-// It is a sandbox simulation -- it never contacts GitHub or runs a CI job.
-function createWorkflow() {
-  return {
-    name: '',            // TODO: use 'CI'
-    on: [],              // TODO: add 'push' and 'pull_request'
-    jobs: {
-      // TODO: add a lint job with at least two steps: a checkout step and a
-      //   run step that checks formatting (for example 'ruff check .').
-      // TODO: add a test job with needs: 'lint' and at least two steps:
-      //   a checkout step and a run step that runs the tests.
+  requiredCodeIncludes: ["workflow"],
+  requiredOutputIncludes: ["workflow model passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `# Include push and pull_request. Each job starts with checkout, then setup-python.
+# End lint with ruff check . and test with python -m pytest.
+workflow = {
+    'events': ['push'],
+    'jobs': {
+        'lint': {'steps': []},
+        'test': {'needs': '', 'steps': []}
     }
-  };
 }
-
-// Build one workflow so "Run file" shows the skeleton runs.
-createWorkflow();
-console.log('ci workflow created');`,
-  runnerTestCode: "const wf = createWorkflow();\nif (wf.name !== 'CI') throw new Error('name should be CI');\nif (!wf.on.includes('push')) throw new Error('should trigger on push');\nif (!wf.on.includes('pull_request')) throw new Error('should trigger on pull_request');\nif (!wf.jobs.lint) throw new Error('should have lint job');\nif (!wf.jobs.test) throw new Error('should have test job');\nif (wf.jobs.test.needs !== 'lint') throw new Error('test should depend on lint');\nconsole.log('ci workflow passed');",
+print(workflow)`,
+  runnerTestCode: `assert {'push', 'pull_request'} <= set(workflow['events']), 'Cover both events.'
+jobs = workflow['jobs']
+assert jobs['test']['needs'] == 'lint', 'For this exercise, test waits for lint.'
+for name, command in [('lint', 'ruff check .'), ('test', 'python -m pytest')]:
+    assert command in jobs[name]['steps'], f'Missing command in {name}'
+print('workflow model passed')`,
   hiddenTests: [
     {
       id: "ci-workflow-has-steps-in-each-job",
-      name: "Each CI job has actionable steps",
-      code: "const wf = createWorkflow();\nif (!wf.jobs.lint.steps || wf.jobs.lint.steps.length < 2) throw new Error('lint job needs steps');\nif (!wf.jobs.test.steps || wf.jobs.test.steps.length < 2) throw new Error('test job needs steps');\nconsole.log('ci steps validated');"
+      name: "Prepare each job before running its command",
+      code: `for name, command in [('lint', 'ruff check .'), ('test', 'python -m pytest')]:
+    steps = workflow['jobs'][name]['steps']
+    assert steps.index('checkout') < steps.index('setup-python') < steps.index(command)
+assert not workflow['jobs']['lint'].get('needs')`
     }
   ],
   curriculum: {
     level: 9,
     sequence: 2,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["ops.ci.github_actions.basic"],
     requires: ["py.ci.workflow"],
@@ -454,11 +430,11 @@ ciWorkflowLesson.depth = {
   codeLabBridge: {
     story: "With test and lint commands ready locally, a CI workflow automates them on every push so nothing is forgotten.",
     usesConcepts: ["ops.ci.github_actions.basic"],
-    learnerOwns: ["createWorkflow", "jobs.lint", "jobs.test"],
+    learnerOwns: ["workflow"],
     checkerOwns: ["ci-workflow-has-steps-in-each-job"],
-    runExpectation: "prints ci workflow passed"
+    runExpectation: "prints workflow model passed"
   },
-  understandingProofPrompt: "Why should the test job depend on lint using needs: lint instead of running both in parallel?",
+  understandingProofPrompt: "When would running checks in parallel give faster feedback? What changes when test depends on lint?",
   exitTicket: [
     "I know how to write a GitHub Actions workflow with triggers and jobs.",
     "I understand why CI workflows should gate deployment behind passing verification jobs."
@@ -475,84 +451,86 @@ const secretsManagementLesson = proofLesson({
   slug: "python-secrets-management",
   title: "Manage Secrets With Environment Variables",
   summary: "Load API keys, database passwords, and other secrets from the environment using a typed boundary.",
-  bodyMarkdown: `> **🏗️ Concept Lab** — This lesson uses a JavaScript sandbox to demonstrate the pattern because real \`os.environ\` requires a Python runtime with OS access that the mobile sandbox cannot provide. Focus on understanding the concept and pattern — you'll apply these in your own Python environment.\n\nHardcoding secrets in source code is the most common security mistake. A secrets boundary loads all credentials at startup from environment variables into a typed dataclass. The rest of the app never touches \`os.environ\` directly. This keeps secrets out of version control and makes the boundary easy to audit.`,
+  bodyMarkdown: "**Python simulation** • Use fake values only. A dataclass groups related fields. Its default representation normally shows values, so use repr=False on secret fields. Check for missing values once when building the object. The rest of your app can then rely on those checks.\n\nChoose Run checks to test your Python model offline. The desktop task describes a separate project exercise.",
   estimatedMinutes: 12,
   difficulty: "applied",
   skillIds: ["skill-python-professional", "skill-secret-handling", "skill-testing-debugging"],
   quizId: "quiz-python-secrets-management",
   desktopTask: "Create a Secrets dataclass that loads DB_PASSWORD and API_KEY from environment variables at startup.",
   evidencePrompt: "Record the Secrets dataclass, the from_env classmethod, and proof that missing secrets raise clear errors.",
-  language: "Python secrets management",
+  language: "Python simulation",
   tools: ["Secrets dataclass", "environment variables", "startup boundary", ".env.example"],
-  synopsis: "You are learning how to keep secrets out of source code by loading them at a single startup boundary. A Secrets dataclass collects all credentials in one place so the rest of the app never handles raw secrets.",
+  synopsis: "Read required values once at startup. Share only the values each component needs.",
   prerequisites: [
     "Know how to load config from environment variables.",
     "Know that hardcoded secrets in git history are exposed to everyone with repo access."
   ],
-  testingFocus: "You will test that the secrets boundary loads expected values, masks secrets in output, and reports missing required credentials clearly.",
+  testingFocus: "The lab checks field assignment, missing values and whether the object representation exposes the fake values.",
   objective: "Create a typed secrets boundary that loads credentials from environment variables at startup.",
-  whyItMatters: "Hardcoded credentials are the #1 cause of leaked secrets in open-source projects. A single startup boundary makes secret handling auditable and safe.",
+  whyItMatters: "A single validation point makes accidental disclosure easier to spot.",
   coreConcept: "A Secrets dataclass with a from_env classmethod loads all credentials at a single startup boundary. Required secrets raise errors immediately if missing. The rest of the app receives the typed Secrets object and never accesses os.environ.",
-  workedExample: "Secrets.from_env() returns Secrets(db_password='...', api_key='...') after reading from environment variables.",
+  workedExample: "Secrets.from_env({'DB_PASSWORD': 'demo', 'API_KEY': 'sample'}) builds an object from dummy values.",
   guidedExercise: "Create a Secrets dataclass with from_env that loads DB_PASSWORD and API_KEY, validates they are present, and raises ValueError if any are missing.",
   missionConnection: "This adds professional secret handling to the deploy pipeline, protecting production credentials.",
   reflectionPrompt: "Should default values ever be provided for secrets like API keys and database passwords, or should they always be required?",
-  practiceStarter: "// Simulate a secrets boundary with placeholder values.\nconst env = { DB_PASSWORD: 'REPLACE_ME', API_KEY: 'REPLACE_ME' };\nconsole.log('Loading secrets at startup boundary...');\nconst secrets = { dbPassword: env.DB_PASSWORD, apiKey: env.API_KEY };\nconsole.log(secrets.dbPassword && secrets.apiKey ? 'Secrets boundary configured' : 'Error: required secret missing');",
-  practiceExpected: "Prints 'Loading secrets at startup boundary...' then confirms the boundary is configured when both placeholder secrets are present.",
-  practiceCheck: "If the code provides default values for secrets (like 'default_password'), those defaults could accidentally be used in production. Required secrets should have no defaults.",
+  practiceStarter: "env = {'API_KEY': 'sample'}\nprint('configured' if env.get('API_KEY') else 'missing')",
+  practiceExpected: "configured",
+  practiceCheck: "Only print the status. Clear the dummy value and repeat.",
   practiceReps: pythonSecretsPracticeReps,
   miniTitle: "Create a typed secrets boundary",
-  miniGoal: "Build a Secrets dataclass that loads credentials from environment variables at startup.",
+  miniGoal: "Complete Secrets.from_env with a dictionary of dummy settings.",
   miniSteps: ["Define Secrets dataclass with db_password and api_key fields", "Implement from_env classmethod", "Validate required secrets are present", "Mask secrets in output and logs"],
   miniDeliverables: ["Secrets dataclass", "from_env classmethod", "Missing-secret error handling"],
-  verifierCommand: "DB_PASSWORD=secret API_KEY=key python -c 'from secrets_config import Secrets; s = Secrets.from_env()'",
-  expectedEvidence: "Command output showing secrets loaded successfully, plus proof that omitting a required secret raises a clear error.",
-  projectConnection: "This protects production credentials before the Study Tracker is deployed to a real server.",
-  requiredCodeIncludes: ["Secrets", "from_env", "db_password", "api_key"],
-  requiredOutputIncludes: ["secrets", "loaded", "passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: `// Concept Lab sandbox: secrets are simulated with a plain object instead of a
-// real OS environment. This is a sandbox simulation only -- never put real
-// credentials in lesson code. Use non-secret placeholders such as 'REPLACE_ME'.
-class Secrets {
-  constructor(env) {
-    // TODO: copy env.DB_PASSWORD into this.dbPassword and env.API_KEY into
-    //   this.apiKey. Do not invent default values for missing secrets.
-    this.dbPassword = null;
-    this.apiKey = null;
-  }
+  verifierCommand: "Run checks with fake values. For desktop evidence, run tests with mock environment variables.",
+  expectedEvidence: "Record test results using only dummy data and the missing-field message.",
+  projectConnection: "Practice handling settings before connecting a real environment.",
+  requiredCodeIncludes: ["Secrets", "from_env"],
+  requiredOutputIncludes: ["settings validation passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `from dataclasses import dataclass, field
 
-  static fromEnv(env) {
-    // TODO: build a Secrets instance from env and fail loudly when a required
-    //   secret is absent. Throw Error('DB_PASSWORD is required') when
-    //   DB_PASSWORD is missing, and Error('API_KEY is required') when API_KEY
-    //   is missing.
-    return new Secrets(env);
-  }
+@dataclass
+class Secrets:
+    db_password: str = field(repr=False)
+    api_key: str = field(repr=False)
 
-  mask() {
-    // TODO: return { dbPassword: '***', apiKey: '***' } for loaded values and
-    //   null for missing values so secrets never appear in output.
-    return { dbPassword: null, apiKey: null };
-  }
-}
+    @classmethod
+    def from_env(cls, env):
+        # For each absent, empty or whitespace-only value, raise ValueError
+        # naming the missing field. Keep the fields hidden in repr().
+        # Return cls(password, key) with the original values.
+        return cls('', '')
 
-// Call the boundary with placeholder values so "Run file" proves the sandbox
-// simulation runs without real credentials.
-Secrets.fromEnv({ DB_PASSWORD: 'REPLACE_ME', API_KEY: 'REPLACE_ME' });
-console.log('secrets loaded');`,
-  runnerTestCode: "const env = { DB_PASSWORD: 'REPLACE_ME', API_KEY: 'REPLACE_ME' };\nconst s = Secrets.fromEnv(env);\nif (!(s instanceof Secrets)) throw new Error('should return Secrets instance');\nconst masked = s.mask();\nif (masked.dbPassword !== '***') throw new Error('db password should be masked');\nif (masked.apiKey !== '***') throw new Error('api key should be masked');\ntry {\n  Secrets.fromEnv({});\n  throw new Error('should throw for missing secrets');\n} catch (e) {\n  if (!e.message.includes('required')) throw new Error('error should mention required');\n}\nconsole.log('secrets management passed');",
+print(Secrets.from_env({'DB_PASSWORD': 'demo', 'API_KEY': 'sample'}))`,
+  runnerTestCode: `for password, key in [('demo', 'sample'), ('trial', 'fixture')]:
+    result = Secrets.from_env({'DB_PASSWORD': password, 'API_KEY': key})
+    assert isinstance(result, Secrets), 'Return an instance using cls.'
+    assert (result.db_password, result.api_key) == (password, key), 'Check field order.'
+    assert password not in repr(result) and key not in repr(result), 'Keep repr=False on both fields.'
+print('settings validation passed')`,
   hiddenTests: [
     {
       id: "secrets-rejects-missing-key",
-      name: "Secrets rejects when API_KEY is missing",
-      code: "try {\n  Secrets.fromEnv({ DB_PASSWORD: 'REPLACE_ME' });\n  throw new Error('should have thrown');\n} catch (e) {\n  if (!e.message.includes('API_KEY')) throw new Error('should mention missing API_KEY');\n  console.log('missing key rejected');\n}"
+      name: "Reject a blank or absent credential by name",
+      code: `for missing in ['DB_PASSWORD', 'API_KEY']:
+    for empty in [None, '', '  ']:
+        env = {'DB_PASSWORD': 'fixture', 'API_KEY': 'fixture'}
+        if empty is None:
+            del env[missing]
+        else:
+            env[missing] = empty
+        try:
+            Secrets.from_env(env)
+        except ValueError as error:
+            assert missing in str(error) and 'fixture' not in str(error)
+        else:
+            raise AssertionError('Blank or absent field accepted')`
     }
   ],
   curriculum: {
     level: 9,
     sequence: 3,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["py.secrets.env"],
     requires: ["py.config.env", "py.file.input"],
@@ -600,19 +578,19 @@ secretsManagementLesson.depth = {
   guidedEdits: [
     {
       id: "g-sec-1",
-      instruction: "Add an api_key: str field to the Secrets dataclass alongside db_password.",
+      instruction: "Hide both fields from the printed representation.",
       conceptIds: ["py.secrets.env"],
-      targetCodeFragment: "@dataclass\nclass Secrets:\n    db_password: str\n    api_key: str",
-      expectedObservation: "The Secrets dataclass holds both db_password and api_key fields.",
-      wrongTurnHint: "Keep the @dataclass decorator and add the new field with a type annotation: api_key: str (no default, because required secrets must not have fallbacks)."
+      targetCodeFragment: "db_password: str = field(repr=False)",
+      expectedObservation: "Printing a Secrets instance shows Secrets().",
+      wrongTurnHint: "Use field(repr=False) on each field."
     },
     {
       id: "g-sec-2",
-      instruction: "Extend from_env to read API_KEY as well as DB_PASSWORD.",
+      instruction: "Check both values before calling cls.",
       conceptIds: ["py.secrets.env"],
-      targetCodeFragment: "return cls(\n            db_password=os.environ['DB_PASSWORD'],\n            api_key=os.environ['API_KEY']\n        )",
-      expectedObservation: "Secrets.from_env() reads DB_PASSWORD and API_KEY from the environment and returns a Secrets instance.",
-      wrongTurnHint: "Use os.environ['KEY'] for required secrets. Have from_env return cls(db_password=os.environ['DB_PASSWORD'], api_key=os.environ['API_KEY'])."
+      targetCodeFragment: "return cls('', '')",
+      expectedObservation: "A blank required value produces a clear error with the field name.",
+      wrongTurnHint: "Use env.get(name, '').strip() for the blank check. Return the original values."
     }
   ],
   errorClinic: [
@@ -636,9 +614,9 @@ secretsManagementLesson.depth = {
   codeLabBridge: {
     story: "The tracker needs database credentials and API keys to run. Hardcoding them would expose secrets. A typed Secrets boundary loads everything at startup from the environment.",
     usesConcepts: ["py.secrets.env"],
-    learnerOwns: ["Secrets", "Secrets.fromEnv", "Secrets.mask"],
+    learnerOwns: ["Secrets", "from_env"],
     checkerOwns: ["secrets-rejects-missing-key"],
-    runExpectation: "prints secrets management passed"
+    runExpectation: "prints settings validation passed"
   },
   understandingProofPrompt: "Why should secrets use os.environ['KEY'] (no default) instead of os.environ.get('KEY', 'default')? What incident could a silent default cause?",
   exitTicket: [
@@ -656,78 +634,73 @@ const deploymentStrategiesLesson = proofLesson({
   moduleId: "module-python-ops",
   slug: "python-deployment-strategies",
   title: "Choose Safe Deployment Strategies",
-  summary: "Deploy the Study Tracker using blue-green, canary, or rolling strategies with health checks and rollback plans.",
-  bodyMarkdown: `> **🏗️ Concept Lab** — This lesson uses a JavaScript sandbox to demonstrate the pattern because real deployment orchestration requires a cloud environment that the mobile sandbox cannot provide. Focus on understanding the concept and pattern — you'll apply these in your own Python environment.\n\nA deployment strategy determines how new code reaches production users. Blue-green deploys a parallel environment and switches traffic. Canary sends a small percentage of users to the new version first. Rolling updates instances gradually. Every deployment needs a health check to verify success and a rollback plan if something goes wrong.`,
+  summary: "Check a release plan before anyone switches traffic.",
+  bodyMarkdown: "**Python simulation** • A runbook is a list of release steps. Blue-green switches between two environments, canary starts with a few users and rolling replaces a few instances at a time. Check the plan before considering a release. No actions are executed.\n\nChoose Run checks to test your Python model offline. The desktop task describes a separate project exercise.",
   estimatedMinutes: 13,
   difficulty: "applied",
   skillIds: ["skill-python-professional", "skill-ci-release", "skill-testing-debugging"],
   quizId: "quiz-python-deployment-strategies",
   desktopTask: "Create a deployment runbook for the Study Tracker with strategy, health check endpoint, and rollback command.",
   evidencePrompt: "Record the deployment strategy names, the health check endpoint, the rollback plan, and one risk per strategy.",
-  language: "Deployment strategies",
+  language: "Python simulation",
   tools: ["blue-green deploy", "canary release", "rolling update", "health check", "rollback plan"],
   synopsis: "You are learning how to deploy code safely. A deployment strategy controls how new software reaches users, minimizing downtime and risk. Each strategy has different trade-offs between speed, safety, and cost.",
   prerequisites: [
     "Know that CI runs automated checks before deployment.",
     "Know the difference between development and production environments."
   ],
-  testingFocus: "You will test that the deployment runbook names a strategy, a health check endpoint, a rollback command, and that missing health checks block deployment.",
+  testingFocus: "The checker compares the strategy with the supported names and looks for blank or missing entries.",
   objective: "Design a safe deployment runbook with strategy, health check, and rollback plan.",
   whyItMatters: "Deploying without a strategy risks downtime for all users. A runbook documents the exact steps to deploy, verify, and rollback so incidents are handled systematically.",
   coreConcept: "A deployment runbook documents: the strategy (blue-green, canary, or rolling), the health check endpoint (e.g., /health), the rollback command, and the monitoring window. Each strategy trades off speed vs safety.",
   workedExample: "A blue-green deploy creates a new environment (green), runs health checks, switches traffic from blue to green, then keeps blue as rollback target.",
-  guidedExercise: "Write a deployment runbook for the Study Tracker that names the strategy, health check endpoint, rollback command, and monitoring window.",
+  guidedExercise: "Check all four fields. A missing or blank value should block the plan.",
   missionConnection: "This prepares the ops workflow for deploying the Study Tracker to a real server.",
   reflectionPrompt: "When would you choose a canary deploy over blue-green? What additional monitoring does a canary need?",
-  practiceStarter: "// Deployment runbook for the Study Tracker.\nconst runbook = {\n  strategy: '',\n  healthCheckEndpoint: '',\n  rollbackCommand: '',\n  monitorWindow: ''\n};\nconsole.log('Define the deployment runbook fields');\nconsole.log(runbook);",
-  practiceExpected: "Prints the empty runbook object and a reminder to define the strategy, health check, rollback command, and monitor window.",
-  practiceCheck: "If the runbook is missing a health check or rollback plan, the deployment is unsafe. Every valid runbook must have all four fields populated.",
+  practiceStarter: "plan = {'rollback_command': ''}\nprint(bool(plan['rollback_command']))",
+  practiceExpected: "False",
+  practiceCheck: "Fill in a rollback step. A completed plan still needs a real rehearsal.",
   practiceReps: pythonDeploymentPracticeReps,
   miniTitle: "Create a deployment runbook",
-  miniGoal: "Write a deployment runbook with strategy, health check, rollback plan, and monitoring window.",
+  miniGoal: "Return a Boolean for whether a proposed runbook has the required details.",
   miniSteps: ["Choose a deployment strategy", "Define the health check endpoint", "Write the rollback command", "Set a monitoring window"],
   miniDeliverables: ["Deployment runbook", "Strategy explanation", "Rollback procedure"],
-  verifierCommand: "cat runbook.md or review the deployment checklist manually.",
-  expectedEvidence: "A runbook document with strategy, health check endpoint, rollback command, and monitoring window.",
+  verifierCommand: "Run checks, then review the separate desktop runbook manually.",
+  expectedEvidence: "Capture a complete plan and one blocked example. This exercise does not deploy software.",
   projectConnection: "This runbook guides the actual deployment of the Study Tracker with professional safety practices.",
-  requiredCodeIncludes: ["strategy", "health_check", "rollback"],
-  requiredOutputIncludes: ["deploy", "strategy", "passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: `// Concept Lab sandbox: orchestration needs a cloud environment, so this lesson
-// only builds the runbook object. It is a sandbox simulation -- it never
-// deploys or rolls back anything for real.
-function createRunbook(strategy, healthEndpoint, rollbackCmd, monitorWindow) {
-  return {
-    // TODO: copy each argument into its matching field, defaulting a missing
-    //   argument to '' : strategy, healthCheckEndpoint, rollbackCommand,
-    //   monitorWindow.
-    strategy: '',
-    healthCheckEndpoint: '',
-    rollbackCommand: '',
-    monitorWindow: '',
-    isReady: function() {
-      // TODO: return true only when all four fields are populated, so an
-      //   incomplete runbook cannot claim to be ready.
-      return false;
-    }
-  };
-}
+  requiredCodeIncludes: ["is_ready"],
+  requiredOutputIncludes: ["runbook model passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `def is_ready(plan):
+    # Accept only blue-green, canary or rolling strategies.
+    # Require nonblank strings for health_check_endpoint,
+    # rollback_command and monitor_window. Missing fields return False.
+    return False
 
-// Build one runbook so "Run file" shows the skeleton runs.
-createRunbook('blue-green', '/health', 'kubectl rollout undo', '10m');
-console.log('deploy runbook created');`,
-  runnerTestCode: "const rb = createRunbook('blue-green', '/health', 'kubectl rollout undo', '10m');\nif (rb.strategy !== 'blue-green') throw new Error('strategy should be blue-green');\nif (rb.healthCheckEndpoint !== '/health') throw new Error('should have health check');\nif (!rb.rollbackCommand) throw new Error('should have rollback command');\nif (!rb.isReady()) throw new Error('complete runbook should be ready');\nconst empty = createRunbook();\nif (empty.isReady()) throw new Error('empty runbook should not be ready');\nconsole.log('deploy strategy passed');",
+print(is_ready({'strategy': 'rolling'}))`,
+  runnerTestCode: `plan = {'strategy': 'blue-green', 'health_check_endpoint': '/health', 'rollback_command': 'route to blue', 'monitor_window': '10m'}
+assert is_ready(plan) is True, 'Check all four fields on a complete plan.'
+assert is_ready({}) is False, 'A missing field must block the plan.'
+print('runbook model passed')`,
   hiddenTests: [
     {
       id: "deploy-requires-rollback",
-      name: "Deploy runbook requires rollback plan",
-      code: "const rb = createRunbook('canary', '/health', '', '');\nif (rb.isReady()) throw new Error('should not be ready without rollback');\nconsole.log('rollback required check passed');"
+      name: "Check supported strategies and each required field",
+      code: `plan = {'strategy': 'rolling', 'health_check_endpoint': '/status', 'rollback_command': 'restore', 'monitor_window': '2m'}
+assert is_ready(plan) is True and is_ready(dict(plan, strategy='canary')) is True
+assert is_ready(dict(plan, strategy='other')) is False
+for name in plan:
+    incomplete = plan.copy()
+    del incomplete[name]
+    assert is_ready(incomplete) is False
+    incomplete[name] = '  '
+    assert is_ready(incomplete) is False`
     }
   ],
   curriculum: {
     level: 9,
     sequence: 4,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["ops.deploy.strategies"],
     requires: ["ops.ci.github_actions.basic"],
@@ -783,11 +756,11 @@ deploymentStrategiesLesson.depth = {
     },
     {
       id: "g-dep-2",
-      instruction: "Make isReady return false when health_check_endpoint is missing.",
+      instruction: "Return False if the endpoint is missing.",
       conceptIds: ["ops.deploy.strategies"],
-      targetCodeFragment: "isReady: function() {\n    return true;\n}",
+      targetCodeFragment: "def is_ready(plan):\n    return False",
       expectedObservation: "The runbook is not ready until health check endpoint is populated.",
-      wrongTurnHint: "Check each field: return !!(this.strategy && this.healthCheckEndpoint && this.rollbackCommand && this.monitorWindow)."
+      wrongTurnHint: "Use plan.get('health_check_endpoint', '').strip() to detect missing or blank paths."
     }
   ],
   errorClinic: [
@@ -811,9 +784,9 @@ deploymentStrategiesLesson.depth = {
   codeLabBridge: {
     story: "With CI passing and secrets configured, the Study Tracker needs a safe deployment strategy. A runbook documents exactly how to deploy, verify, and rollback.",
     usesConcepts: ["ops.deploy.strategies"],
-    learnerOwns: ["createRunbook", "isReady"],
+    learnerOwns: ["is_ready"],
     checkerOwns: ["deploy-requires-rollback"],
-    runExpectation: "prints deploy strategy passed"
+    runExpectation: "prints runbook model passed"
   },
   understandingProofPrompt: "Why is a canary deployment safer than a rolling update for critical changes? What monitoring metrics would make you abort a canary?",
   exitTicket: [
@@ -832,21 +805,21 @@ const monitoringBasicsLesson = proofLesson({
   slug: "python-monitoring-basics",
   title: "Add Monitoring and Health Checks",
   summary: "Set up structured logging, health check endpoints, and alert thresholds for the deployed Study Tracker.",
-  bodyMarkdown: `> **🏗️ Concept Lab** — This lesson uses a JavaScript sandbox to demonstrate the pattern because real monitoring setup requires a running server environment that the mobile sandbox cannot provide. Focus on understanding the concept and pattern — you'll apply these in your own Python environment.\n\nOnce the Study Tracker is deployed, you need to know it is working. Structured JSON logging sends machine-readable events to monitoring tools. Health check endpoints (like /health) let load balancers and orchestration verify the app is responsive. Alert thresholds define when to notify the on-call team.`,
+  bodyMarkdown: "**Python simulation** • A health report answers whether the service can do its job. A structured log records what happened using named fields. A threshold turns a measurement into an alert. Use supplied strings for time and made-up data for this exercise.\n\nChoose Run checks to test your Python model offline. The desktop task describes a separate project exercise.",
   estimatedMinutes: 12,
   difficulty: "applied",
   skillIds: ["skill-python-professional", "skill-ci-release", "skill-testing-debugging"],
   quizId: "quiz-python-monitoring-basics",
   desktopTask: "Create a health check endpoint, structured log format, and alert threshold configuration.",
   evidencePrompt: "Record the health check JSON format, a sample structured log entry, and the alert threshold rules.",
-  language: "Monitoring and observability",
+  language: "Python simulation",
   tools: ["health check endpoint", "structured JSON logging", "alert thresholds", "log levels"],
   synopsis: "You are learning to monitor a deployed application. Monitoring tells you whether the app is healthy, what errors are occurring, and when to alert the team.",
   prerequisites: [
     "Know the difference between info, warning, and error log levels.",
     "Know that a health check endpoint returns the application status."
   ],
-  testingFocus: "You will test that the health check returns all required fields, that structured logs include severity and event name, and that alert thresholds are defined.",
+  testingFocus: "Tests vary the connection, timestamp and latency. The checker reads the dictionaries your functions return.",
   objective: "Set up health checks, structured logging, and alert thresholds for a deployed application.",
   whyItMatters: "Without monitoring, you discover outages when users report them. Health checks and structured logging let you detect problems before users notice.",
   coreConcept: "A health check endpoint returns structured JSON with status, version, timestamp, and dependency status. Structured logging emits JSON objects with event, severity, and context fields. Alert thresholds define when a metric triggers a notification.",
@@ -854,57 +827,51 @@ const monitoringBasicsLesson = proofLesson({
   guidedExercise: "Create a health check response schema, write a sample structured log entry, and define alert thresholds for database errors and high latency.",
   missionConnection: "This completes the ops workflow: deploy the Study Tracker and monitor it in production.",
   reflectionPrompt: "Which metrics are most important to alert on immediately vs track as trends over time?",
-  practiceStarter: "// Health check for the Study Tracker.\nconst health = {\n  status: '',\n  version: '',\n  database: '',\n  timestamp: ''\n};\nconsole.log('Define the health check response shape');\nconsole.log(health);",
-  practiceExpected: "Prints the empty health object and a reminder to define status, version, database, and timestamp.",
-  practiceCheck: "If the health check always returns 'ok' even when dependencies are down, it is misleading. Each dependency should have its own check that contributes to the overall status.",
+  practiceStarter: "connected = False\nprint('ok' if connected else 'degraded')",
+  practiceExpected: "degraded",
+  practiceCheck: "Predict the new status before changing connected to True.",
   practiceReps: pythonMonitoringPracticeReps,
   miniTitle: "Create a health check and monitoring config",
-  miniGoal: "Design a health check endpoint, structured log format, and alert threshold rules.",
+  miniGoal: "Model health, log and alert decisions with three Python functions.",
   miniSteps: ["Define the health check response schema", "Create a sample structured log entry", "Set alert thresholds for error rate and latency"],
   miniDeliverables: ["Health check JSON schema", "Sample structured log", "Alert threshold rules"],
-  verifierCommand: "curl http://study-tracker.example.com/health or review the monitoring configuration manually.",
+  verifierCommand: "Run checks locally. Review sample reports and log entries separately.",
   expectedEvidence: "Health check response, sample log entry, and documented alert thresholds.",
   projectConnection: "This monitoring setup keeps the deployed Study Tracker observable in production.",
-  requiredCodeIncludes: ["health", "status", "version", "timestamp"],
-  requiredOutputIncludes: ["health", "monitor", "passed"],
-  runnerLanguage: "javascript",
-  runnerStarterCode: `// Concept Lab sandbox: health checks and logs are modelled with plain objects.
-// It is a sandbox simulation -- it never contacts a server, a database, or a
-// monitoring service.
-function healthCheck(version, dbConnected) {
-  return {
-    // TODO: status should be 'ok' when dbConnected is true and 'degraded'
-    //   when false. database should be 'connected' or 'disconnected'. version
-    //   should echo the argument and default to 'unknown' when it is missing.
-    //   timestamp should be new Date().toISOString().
-    status: '',
-    version: '',
-    database: '',
-    timestamp: ''
-  };
-}
+  requiredCodeIncludes: ["health_check", "structured_log", "alert"],
+  requiredOutputIncludes: ["monitoring model passed"],
+  runnerLanguage: "python",
+  runnerStarterCode: `def health_check(version, connected, timestamp):
+    # Return version and timestamp, plus database (connected/disconnected)
+    # and status (ok/degraded) based on connected.
+    return {}
 
-function structuredLog(event, severity, data) {
-  // TODO: return JSON.stringify of an object with event, severity, a
-  //   timestamp from new Date().toISOString(), and every field from data.
-  return '';
-}
+def structured_log(event, severity, timestamp, context):
+    # Return a dictionary using the four parameter names as keys.
+    return {}
 
-// Evaluate one health check so "Run file" shows the skeleton runs.
-healthCheck('1.0.0', true);
-console.log('health monitor configured');`,
-  runnerTestCode: "const hc = healthCheck('1.0.0', true);\nif (hc.status !== 'ok') throw new Error('should be ok when db connected');\nif (hc.version !== '1.0.0') throw new Error('version should be 1.0.0');\nif (hc.database !== 'connected') throw new Error('db should be connected');\n\nconst degraded = healthCheck('1.0.0', false);\nif (degraded.status !== 'degraded') throw new Error('should be degraded when db disconnected');\n\nconst log = JSON.parse(structuredLog('session_added', 'info', {topic: 'python', minutes: 30}));\nif (log.event !== 'session_added') throw new Error('log should contain event name');\nif (log.severity !== 'info') throw new Error('log should have severity');\nif (log.topic !== 'python') throw new Error('log should include context');\n\nconsole.log('health monitor passed');",
+def alert(errors, latency_ms):
+    # Return True if errors > 0 or latency_ms > 500, otherwise False.
+    return False
+
+print(health_check('1.0', True, '08:00'))`,
+  runnerTestCode: `assert health_check('1.0', True, '08:00') == {'status': 'ok', 'database': 'connected', 'version': '1.0', 'timestamp': '08:00'}, 'Check the names of all four health fields.'
+assert structured_log('sync', 'info', '08:00', {}) == {'event': 'sync', 'severity': 'info', 'timestamp': '08:00', 'context': {}}, 'Preserve all four log fields.'
+assert alert(0, 500) is False and alert(0, 501) is True, 'Alert above 500 ms.'
+print('monitoring model passed')`,
   hiddenTests: [
     {
       id: "monitor-degraded-status",
-      name: "Health check reports degraded when db is down",
-      code: "const hc = healthCheck('1.0.0', false);\nif (hc.status !== 'degraded') throw new Error('should be degraded');\nif (hc.database !== 'disconnected') throw new Error('should report disconnected');\nconsole.log('degraded status check passed');"
+      name: "Vary dependency status, log details and errors",
+      code: `assert health_check('2', False, '10:00') == {'status': 'degraded', 'database': 'disconnected', 'version': '2', 'timestamp': '10:00'}
+assert structured_log('db', 'error', '10:01', {'count': 1}) == {'event': 'db', 'severity': 'error', 'timestamp': '10:01', 'context': {'count': 1}}
+assert alert(1, 20) is True and alert(0, 50) is False`
     }
   ],
   curriculum: {
     level: 9,
     sequence: 5,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["ops.monitoring.basics", "py.time"],
     requires: [],
@@ -978,19 +945,19 @@ monitoringBasicsLesson.depth = {
   guidedEdits: [
     {
       id: "g-mon-1",
-      instruction: "Add a database field to the health check that reports 'connected' or 'disconnected' based on the dbConnected parameter.",
+      instruction: "Use connected to select the database and status fields.",
       conceptIds: ["ops.monitoring.basics"],
-      targetCodeFragment: "function healthCheck(version, dbConnected) {\n    return {\n        status: 'ok',\n        version: version || 'unknown'\n    };\n}",
+      targetCodeFragment: "def health_check(version, connected, timestamp):",
       expectedObservation: "The health check now reports database status and sets overall status to 'degraded' when disconnected.",
-      wrongTurnHint: "Add a database field: database: dbConnected ? 'connected' : 'disconnected'. Change status to 'degraded' when dbConnected is false."
+      wrongTurnHint: "Try 'connected' if connected else 'disconnected'."
     },
     {
       id: "g-mon-2",
       instruction: "Add event, severity, and context data to the structured log entry.",
       conceptIds: ["ops.monitoring.basics"],
-      targetCodeFragment: "function structuredLog(event, severity, data) {\n    return JSON.stringify({});\n}",
+      targetCodeFragment: "def structured_log(event, severity, timestamp, context):",
       expectedObservation: "The log entry includes event name, severity, timestamp, and context fields.",
-      wrongTurnHint: "Return JSON.stringify({event, severity, timestamp: new Date().toISOString(), ...data})."
+      wrongTurnHint: "Return a dictionary containing the original context under the key 'context'."
     }
   ],
   errorClinic: [
@@ -1014,9 +981,9 @@ monitoringBasicsLesson.depth = {
   codeLabBridge: {
     story: "After deploying the Study Tracker with a safe strategy, monitoring tells you it is healthy. Health checks, structured logs, and alerts keep the deployment observable.",
     usesConcepts: ["ops.monitoring.basics"],
-    learnerOwns: ["healthCheck", "structuredLog"],
+    learnerOwns: ["health_check", "structured_log", "alert"],
     checkerOwns: ["monitor-degraded-status"],
-    runExpectation: "prints health monitor passed"
+    runExpectation: "prints monitoring model passed"
   },
   understandingProofPrompt: "Why should a health check check each dependency individually rather than returning a blanket status? What is the difference between 'degraded' and 'down'?",
   exitTicket: [
