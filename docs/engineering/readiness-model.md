@@ -27,7 +27,7 @@ All five inputs are normalized to 0–100, then combined:
 | Input | Weight | What it measures |
 | --- | --- | --- |
 | Lesson completion | 10% | Satisfied lessons (completed or placed out) as a share of the content pack |
-| Quiz performance | 10% | Satisfied quizzes as a share of the content pack |
+| Quiz performance | 10% | Satisfied quizzes (completed or placed out) as a share of the content pack |
 | Project completion | 40% | Completed proof-required portfolio missions |
 | Evidence hygiene | 30% | Structural quality of saved evidence (see below) |
 | Review cadence | 10% | Recency-weighted active-recall review ratings still within their next-due window |

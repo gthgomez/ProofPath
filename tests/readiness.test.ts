@@ -43,24 +43,24 @@ describe("calculateReadinessScore", () => {
     expect(readiness.label).not.toBe("portfolio-ready");
   });
 
-  it("caps placement-only user score at 59% and does not grant portfolio-ready status", () => {
-    const initialProgress = createInitialProgress("2026-05-04T00:00:00.000Z");
-    const placementProgress = {
-      ...initialProgress,
-      placedOutLessonIds: contentPack.lessons.map((l) => l.id),
-      placedOutQuizIds: contentPack.quizzes.map((q) => q.id)
+  it.each([
+    { lessons: true, quizzes: false, score: 10 },
+    { lessons: false, quizzes: true, score: 10 },
+    { lessons: true, quizzes: true, score: 20 }
+  ])("credits placement without project proof (lessons=$lessons, quizzes=$quizzes)", ({ lessons, quizzes, score }) => {
+    const progress = {
+      ...createInitialProgress("2026-05-04T00:00:00.000Z"),
+      placedOutLessonIds: lessons ? contentPack.lessons.map((lesson) => lesson.id) : [],
+      placedOutQuizIds: quizzes ? contentPack.quizzes.map((quiz) => quiz.id) : []
     };
 
-    const readiness = calculateReadinessScore(contentPack, placementProgress);
+    const readiness = calculateReadinessScore(contentPack, progress);
 
-    // Should have 100% lesson/quiz coverage but no project/evidence
-    expect(readiness.breakdown.lessonCompletion).toBe(100);
-    expect(readiness.breakdown.quizPerformance).toBe(100);
+    expect(readiness.breakdown.lessonCompletion).toBe(lessons ? 100 : 0);
+    expect(readiness.breakdown.quizPerformance).toBe(quizzes ? 100 : 0);
     expect(readiness.breakdown.projectCompletion).toBe(0);
     expect(readiness.breakdown.evidenceHygiene).toBe(0);
-
-    // Hard cap at 59 because projectCompletion is 0
-    expect(readiness.score).toBeLessThanOrEqual(59);
+    expect(readiness.score).toBe(score);
     expect(readiness.label).toBe("starting");
   });
 
@@ -111,8 +111,8 @@ describe("calculateReadinessScore", () => {
     expect(readiness.breakdown.projectCompletion).toBeGreaterThan(0);
     expect(readiness.breakdown.evidenceHygiene).toBeGreaterThan(0);
 
-    // The score should be unblocked and higher than the 59 cap
-    expect(readiness.score).toBeGreaterThan(60);
+    expect(readiness.score).toBeGreaterThanOrEqual(70);
+    expect(readiness.label).toBe("portfolio-ready");
 
     // Ensure we did not mutate completedLessonIds or insert fake evidence
     expect(withEvidence.completedLessonIds).toEqual([]);
