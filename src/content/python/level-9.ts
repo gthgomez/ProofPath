@@ -340,7 +340,7 @@ print('workflow model passed')`,
       name: "Prepare each job before running its command",
       code: `for name, command in [('lint', 'ruff check .'), ('test', 'python -m pytest')]:
     steps = workflow['jobs'][name]['steps']
-    assert steps.index('checkout') < steps.index('setup-python') < steps.index(command)
+    assert steps[:2] == ['checkout', 'setup-python'] and steps[-1] == command
 assert not workflow['jobs']['lint'].get('needs')`
     }
   ],
@@ -693,8 +693,9 @@ for name in plan:
     incomplete = plan.copy()
     del incomplete[name]
     assert is_ready(incomplete) is False
-    incomplete[name] = '  '
-    assert is_ready(incomplete) is False`
+    for invalid in ('  ', 2, True, None):
+        incomplete[name] = invalid
+        assert is_ready(incomplete) is False`
     }
   ],
   curriculum: {

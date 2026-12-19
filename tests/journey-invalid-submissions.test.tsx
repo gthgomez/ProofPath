@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CURRENT_SANDBOX_DISCLOSURE_VERSION } from "@/domain/code-run";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Platform } from "react-native";
@@ -140,6 +141,7 @@ describe("invalid submissions", () => {
     seedStoredProgress({
       codeRunAttempts: [{
         id: "code-run-seeded",
+        sandboxDisclosureVersion: CURRENT_SANDBOX_DISCLOSURE_VERSION,
         lessonId,
         language,
         runMode: "run_checks",
@@ -150,7 +152,7 @@ describe("invalid submissions", () => {
         passed: true,
         score: 100,
         runtimeMs: 10,
-        testResults: [],
+        testResults: [{ id: "python-zero-files-folders-v2-visible-check", visible: true, name: "Output", message: "Passed", passed: true }],
         hiddenCheckSummary: { total: 1, passed: 1, failed: 0 },
         diagnostics: [],
         terminalTranscript: [],

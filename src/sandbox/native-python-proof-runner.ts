@@ -56,7 +56,11 @@ function unsupportedLearnerLineError(line: string, lineNumber: number): Error {
 // Only route the small expression grammar the offline evaluator understands.
 // Collection literals, indexing, method calls and edits that introduce Python
 // control flow must use the full interpreter, even in a beginner lesson.
-function isSupportedLearnerLine(line: string): boolean {
+function isSupportedLearnerLine(raw: string): boolean {
+  const line = raw.trim();
+  // This interpreter only supports top-level statements. Python rejects
+  // unexpected indentation even when the statement itself is valid.
+  if (line && !line.startsWith("#") && /^\s/.test(raw)) return false;
   if (!line || line.startsWith("#")) return true;
   const expression = /^print\((.*)\)$/.exec(line)?.[1]
     ?? /^[A-Za-z_]\w*\s*=\s*(.+)$/.exec(line)?.[1];
@@ -98,14 +102,14 @@ export function canRunNativePythonProof(spec: LessonRunnerSpec, source = spec.st
   // Blank-editor challenges have no constrained starter. Their checks can
   // depend on Python features outside this interpreter's expression grammar.
   if (spec.language !== "python" || !spec.starterCode.trim()) return false;
-  const learnerLines = spec.starterCode.split(/\r?\n/).map((line) => line.trim());
+  const learnerLines = spec.starterCode.split(/\r?\n/);
   const verifierLines = [...spec.visibleTests, ...spec.hiddenTests].flatMap((test) => (
     test.code.split(/\r?\n/).map((line) => line.trim())
   ));
 
   return learnerLines.every(isSupportedLearnerLine)
     && verifierLines.every(isSupportedVerifierLine)
-    && (source === spec.starterCode || source.split(/\r?\n/).every(line => isSupportedLearnerLine(line.trim())));
+    && (source === spec.starterCode || source.split(/\r?\n/).every(isSupportedLearnerLine));
 }
 
 function normalizeOutput(value: PythonValue): string {
@@ -228,7 +232,7 @@ function evaluateExpression(expression: string, scope: PythonScope): PythonValue
   const joinedByPlus = splitTopLevel(value, "+");
   if (joinedByPlus.length > 1) {
     const evaluated = joinedByPlus.map((part) => evaluateExpression(part, scope));
-    if (evaluated.every((part) => typeof part === "number")) {
+    if (evaluated.every(part => typeof part === "number" || typeof part === "boolean")) {
       return evaluated.reduce<number>((total, part) => total + Number(part), 0);
     }
     if (evaluated.every(part => typeof part === "string")) return evaluated.join("");

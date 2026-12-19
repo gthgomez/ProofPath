@@ -67,7 +67,7 @@ class Secrets:
     slug: "deployment-strategies",
     solution: `def is_ready(plan):
     return plan.get('strategy') in ('blue-green', 'canary', 'rolling') and all(
-        plan.get(k, '').strip() for k in ('health_check_endpoint', 'rollback_command', 'monitor_window'))`,
+        isinstance(plan.get(k), str) and plan[k].strip() for k in ('health_check_endpoint', 'rollback_command', 'monitor_window'))`,
     wrong: "def is_ready(plan):\n    return bool(plan)"
   },
   {
@@ -150,3 +150,21 @@ improvement = "Check installation on a clean system."`, "Check installation on a
   expect(blank.passed).toBe(false);
   expect(blank.stderr).toContain("at least 20 characters");
 }, 35000);
+
+it("rejects non-text runbook values even if converted to strings", async () => {
+  const {lesson, spec} = lab("deployment-strategies");
+  const solution = cases.find(c => c.slug === "deployment-strategies")!.solution;
+  const wrong = solution.replace("isinstance(plan.get(k), str) and plan[k].strip()", "str(plan.get(k, '')).strip()");
+  const result = await runLessonSandbox(spec, lesson.id, wrong);
+  expect(result.testResults[0].passed).toBe(true);
+  expect(result.passed).toBe(false);
+});
+it.each(["'before', 'checkout', 'setup-python', 'ruff check .'", "'checkout', 'setup-python', 'ruff check .', 'after'"])(
+  "checks the specified job boundaries for %s", async steps => {
+    const {lesson, spec} = lab("ci-workflow");
+    const wrong = cases.find(c => c.slug === "ci-workflow")!.solution.replace("'checkout', 'setup-python', 'ruff check .'", steps);
+    const result = await runLessonSandbox(spec, lesson.id, wrong);
+    expect(result.testResults[0].passed).toBe(true);
+    expect(result.passed).toBe(false);
+  }
+);

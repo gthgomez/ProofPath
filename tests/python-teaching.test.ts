@@ -82,3 +82,17 @@ it.each(["loops", "pytest-ci"])("retains old %s drafts separately and requires a
   expect(currentLabAttempt(createProofArtifactFromAttempt(old)!)).toBe(false);
   expect(labDraftId(lessonId, "python")).not.toEqual(lessonId);
 }, 35000);
+
+it.each(["zero-files-folders", "zero-terminal", "zero-change-rerun", "zero-first-error", "lists", "dicts",
+  "list-of-dicts", "decisions", "foundation-capstone", "strings-cleanup", "return", "core-review",
+  "professional-review", "integration-review"])("keeps %s drafts but requires current results and artifacts", slug => {
+  const lessonId = "lesson-python-" + slug;
+  const spec = lessons.find(l => l.id === lessonId)!.workshop.miniProject.runnerSpec;
+  expect(labDraftId(lessonId, "python")).toBe(lessonId);
+  const run = { lessonId, language: spec.language, runMode: "run_checks", passed: true };
+  for (const current of [false, true]) {
+    const checks = [{ id: current ? spec.visibleTests[0].id : "python-" + slug + "-visible-check", passed: true }];
+    expect(currentLabAttempt({ ...run, testResults: checks })).toBe(current);
+    expect(currentLabAttempt({ ...run, visibleCheckResults: checks })).toBe(current);
+  }
+});

@@ -187,3 +187,12 @@ describe("native python runner selection", () => {
     expect(result.diagnostics.some((d) => d.id === "python-name-error")).toBe(true);
   });
 });
+
+it("defers unexpected indentation and preserves Python boolean arithmetic", () => {
+  const lesson = contentPack.lessons.find(l => l.id === "lesson-python-zero-files-folders")!;
+  const spec = lesson.workshop.miniProject.runnerSpec;
+  expect(canRunNativePythonProof(spec, '    print("py")')).toBe(false);
+  expect(canRunNativePythonProof(spec, '  # comment\nprint("py")')).toBe(true);
+  const result = runNativePythonProof(spec, lesson.id, "print(True + 1)");
+  expect(result.stdout.trim()).toBe("2");
+});

@@ -14,7 +14,7 @@ const convertedLabs = new Set([
 /** Leave the previous key intact so both editions survive portable backup. */
 export function labDraftId(lessonId: string, language: RunnerLanguage): string {
   if (language !== "python") return lessonId;
-  if (revised.has(lessonId)) return lessonId + ":v2";
+  if (changedStarter.has(lessonId)) return lessonId + ":v2";
   return convertedLabs.has(lessonId) ? lessonId + ":python" : lessonId;
 }
 
@@ -24,7 +24,18 @@ export function isCurrentLabLanguage(run: { lessonId: string; language: RunnerLa
 
 // Earlier checks accepted a constant total or a list of test names. Keep
 // those achievements in history without describing them as current proof.
-const revised = new Set(["lesson-python-loops", "lesson-python-pytest-ci"]);
+const changedStarter = new Set(["lesson-python-loops", "lesson-python-pytest-ci"]);
+
+// Keep compatible drafts editable. Every changed same-language grading
+// contract needs a new receipt even when the editor and lesson ID stay put.
+const revised = new Set([
+  ...changedStarter,
+  ...[
+    "zero-files-folders", "zero-terminal", "zero-change-rerun", "zero-first-error",
+    "lists", "dicts", "list-of-dicts", "decisions", "foundation-capstone",
+    "strings-cleanup", "return", "core-review", "professional-review", "integration-review"
+  ].map(slug => "lesson-python-" + slug)
+]);
 
 export function visibleCheckId(lessonId: string, slug: string): string {
   return slug + (revised.has(lessonId) ? "-v2" : "") + "-visible-check";
