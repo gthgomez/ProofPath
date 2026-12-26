@@ -53,24 +53,61 @@ const pythonRateLimitPracticeReps: LessonPracticeBlock[] = [
 
 const pythonCachingPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "class FakeResponse:\n    def __init__(self, status_code, payload=None):\n        self.status_code = status_code\n        self._payload = payload if payload is not None else {}\n    def json(self):\n        return self._payload\n\nclass FakeClient:\n    def __init__(self, responses):\n        self.responses = responses\n        self.call_count = 0\n    def get(self, url, timeout):\n        resp = self.responses[self.call_count]\n        self.call_count += 1\n        return resp\n\ncache = {}\ndef fetch_with_cache(client, url):\n    return []\n\nresponses = [FakeResponse(200, [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}])]\nclient = FakeClient(responses)\nresult1 = fetch_with_cache(client, 'url')\nresult2 = fetch_with_cache(client, 'url')\nprint(client.call_count)",
-    expectedOutput: "call_count is 1 because the second call is served from cache.",
-    checkYourAnswer: "Target behavior: first check cache[url] and return it on a hit, otherwise call the client, store a 200 response's parsed json under the url key, and return it. When implemented, the second call is served from cache and call_count is 1.",
+    starterCode: `saved_at = 7
+ttl = 3
+for now in [7, 9, 10, 11]:
+    print("minute", now, "fresh", now - saved_at < ttl)`,
+    expectedOutput: "minute 7 fresh True\nminute 9 fresh True\nminute 10 fresh False\nminute 11 fresh False",
+    checkYourAnswer: "An entry saved at minute 7 with a three-minute lifetime expires at 10. Change the lifetime to 4 and predict which line changes.",
     tier: "replicate"
   },
   {
-    starterCode: "class FakeResponse:\n    def __init__(self, status_code, payload=None):\n        self.status_code = status_code\n        self._payload = payload if payload is not None else {}\n    def json(self):\n        return self._payload\n\nclass FakeClient:\n    def __init__(self, responses):\n        self.responses = list(responses)\n        self.call_count = 0\n    def get(self, url, timeout=5):\n        resp = self.responses[self.call_count]\n        self.call_count += 1\n        return resp\n\ncache = {}\ndef fetch_with_cache(client, url):\n    response = client.get(url, timeout=5)\n    return response.json()\n\nresponses = [FakeResponse(200, [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}]), FakeResponse(200, [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}])]\nclient = FakeClient(responses)\nresult1 = fetch_with_cache(client, 'url')\nresult2 = fetch_with_cache(client, 'url')\nprint(client.call_count)",
-    expectedOutput: "call_count is 2 because this version never checks or fills the cache, so both identical requests hit the client.",
-    checkYourAnswer: "This failure rep shows the no-cache behavior. If call_count is 2, the cache dictionary was never checked or populated. Add a cache lookup before the client call and store successful responses afterward so the second call skips the network.",
+    starterCode: `saved_at = 12
+ttl = 5
+for now in [16, 17]:
+    if now - saved_at <= ttl:
+        print(now, "reuse")
+    else:
+        print(now, "refresh")`,
+    expectedOutput: "16 reuse\n17 reuse\nAfter repair, the second line should say 17 refresh.",
+    checkYourAnswer: "At minute 17 the age equals the lifetime. Compare with < instead of <= and verify that minute 16 still reuses the response.",
     tier: "diagnose"
   },
   {
-    starterCode: "from functools import lru_cache\n\n@lru_cache(maxsize=32)\ndef fetch_data(url):\n    print(f'fetching {url}')\n    return f'data from {url}'\n\nprint(fetch_data('sessions'))\nprint(fetch_data('sessions'))\nprint(fetch_data('topics'))",
-    expectedOutput: "fetching sessions appears once, data from sessions appears twice, then fetching topics appears once.",
-    checkYourAnswer: "Project-shaped caching: use lru_cache to memoize API calls. The decorator caches based on arguments, so repeated calls with the same URL skip execution.",
+    starterCode: `cache = {"math": (10, 25), "art": (12, 6)}
+now = 13
+ttl = 3
+for topic in ["math", "art", "music"]:
+    if topic in cache and now - cache[topic][0] < ttl:
+        print(topic, cache[topic][1])
+    else:
+        print(topic, "fetch")`,
+    expectedOutput: "math fetch\nart 6\nmusic fetch",
+    checkYourAnswer: "The math entry has expired, art is fresh and music is absent. Add a fresh entry with a value of zero and check that zero is reused.",
     tier: "synthesize"
   }
 ];
+
+// Each check gets a fresh client. A learner can choose timestamps, deadlines
+// or another representation. All observations come from calls and results.
+const cacheClient = `class FakeResponse:
+    def __init__(self, status, payload):
+        self.status_code = status
+        self.payload = payload
+
+    def json(self):
+        return self.payload
+
+class FakeClient:
+    def __init__(self, replies):
+        self.replies = iter(replies)
+        self.calls = []
+
+    def get(self, url, timeout=5):
+        self.calls.append(url)
+        return FakeResponse(*next(self.replies))
+
+`;
 
 // ---- Circuit Breaker Practice Reps ----
 
@@ -399,56 +436,111 @@ const cachingLesson = proofLesson({
   moduleId: "module-python-api-resilience",
   slug: "python-api-caching",
   title: "Cache API Responses to Avoid Redundant Calls",
-  summary: "Add in-memory caching to the API client so repeated requests return cached data without network calls.",
-  bodyMarkdown: "Fetching the same data repeatedly wastes time and API quota. Caching stores a previous response and returns it for identical requests. Python's functools.lru_cache decorator and simple dict-based caches are two ways to add caching to the Study Tracker API client.",
+  summary: "Reuse a recent API reply and fetch new data as soon as the saved reply expires.",
+  bodyMarkdown: "The study dashboard reads the same total several times a minute. Save each successful reply with the time you fetched it. A time to live (TTL) sets how long you may reuse it. At the exact deadline, fetch a new reply. The lab passes in a clock reading so you can test a whole afternoon without waiting.",
   estimatedMinutes: 14,
   difficulty: "applied",
   skillIds: ["skill-python-integration", "skill-api-contracts", "skill-testing-debugging"],
   quizId: "quiz-python-api-caching",
-  desktopTask: "Add a caching layer to the API client that returns cached data for repeated URLs and invalidates after a TTL.",
-  evidencePrompt: "Record the cache implementation, the lru_cache decorator usage, and tests proving cache hits reduce client calls.",
+  desktopTask: "Use a fake clock to test one hit before expiry, a refresh at expiry, and a failed refresh followed by recovery.",
+  evidencePrompt: "Record the clock readings, answers and client calls. Show which refresh failed and what the next request returned.",
   language: "Python caching",
-  tools: ["dict cache", "functools.lru_cache", "TTL", "cache invalidation", "FakeClient"],
-  synopsis: "You are learning to cache API responses so the Study Tracker avoids redundant network calls. Caching stores previous responses keyed by URL and returns them for repeated requests.",
+  tools: ["dictionary", "time to live", "controlled clock", "fake API client"],
+  synopsis: "Use a dictionary to remember a successful answer for each URL. Compare the current minute with the minute when that answer arrived.",
   prerequisites: [
-    "Know how the API client fetches session data.",
-    "Know that Python dicts can store key-value pairs."
+    "Know how an API client checks a status code and reads JSON.",
+    "Know how to use a dictionary to store different values under different keys."
   ],
-  testingFocus: "You will test that the cache returns data without calling the client, that different URLs produce separate cache entries, and that cache invalidation works.",
-  objective: "Cache API responses to eliminate redundant network calls.",
-  whyItMatters: "APIs have rate limits and latency. Caching reduces load on the server, speeds up the app, and prevents unnecessary retries.",
-  coreConcept: "Caching stores previous API responses in memory using a dictionary keyed by URL. functools.lru_cache provides automatic memoization with size limits. A TTL (time-to-live) expires stale entries.",
-  workedExample: "A dict-based cache stores fetch(url) results. The second call with the same URL returns the cached dict without calling the client.",
-  guidedExercise: "Wrap the fetch function with an in-memory cache. Store results by URL, return cached data on repeated calls, and add a TTL invalidation.",
-  missionConnection: "This reduces redundant API calls in the Study Tracker, making it more efficient under heavy use.",
-  reflectionPrompt: "When would a TTL-based cache be better than lru_cache? What data should never be cached?",
-  practiceStarter: "class FakeResponse:\n    def __init__(self, status_code, payload):\n        self.status_code = status_code\n        self._payload = payload\n    def json(self):\n        return self._payload\n\nclass FakeClient:\n    def __init__(self, responses):\n        self.responses = responses\n        self.call_count = 0\n    def get(self, url, timeout):\n        resp = self.responses[self.call_count]\n        self.call_count += 1\n        return resp\n\ncache = {}\ndef fetch_with_cache(client, url):\n    return []",
-  practiceExpected: "First call fetches data, second call returns cached result without calling the client again.",
-  practiceCheck: "If client.call_count is 2 after two calls to the same URL, caching is not working. The cache dict should be checked before calling the client.",
+  testingFocus: "Observe which requests reach the fake client, which reply comes back at the expiry boundary, and what happens after an error.",
+  objective: "Reuse only fresh replies and recover after a failed refresh.",
+  whyItMatters: "A stale total can hide a new study session. Fetching on every display wastes requests. A deadline makes the tradeoff explicit.",
+  coreConcept: "For each URL, an entry is fresh while now minus the fetch time is less than its lifetime. Reading an entry leaves the deadline unchanged.",
+  workedExample: "Save 30 minutes at time 10 with a lifetime of 5. At 14 return 30 without a call. At 15 ask again. If the new answer is 45, return 45 and start a new lifetime.",
+  guidedExercise: "Change the current minute from 14 to 15, then compare the age with the lifetime. Try a zero lifetime and explain why every read must fetch.",
+  missionConnection: "The tracker can bound the staleness of public, read-only data. A real multi-user service also has to isolate accounts and invalidate writes.",
+  reflectionPrompt: "If every read moved the deadline, how long could a busy dashboard keep showing an outdated total?",
+  practiceStarter: `saved_at = 10
+now = 14
+ttl = 5
+print("age", now - saved_at)
+print("reuse", now - saved_at < ttl)`,
+  practiceExpected: "age 4\nreuse True",
+  practiceCheck: "Change now to 15. The new age is 5 and reuse becomes False exactly when the time to live ends.",
   practiceReps: pythonCachingPracticeReps,
-  miniTitle: "Add caching to the API client",
-  miniGoal: "Create a caching wrapper that stores API responses by URL and returns cached data for repeated calls.",
-  miniSteps: ["Check cache dict before calling client", "Store response in cache keyed by URL", "Return cached data on repeated calls", "Add TTL invalidation for stale data"],
-  miniDeliverables: ["fetch_with_cache function", "Cache hit and miss tests", "TTL invalidation test"],
-  verifierCommand: "python -m pytest tests/test_caching.py",
-  expectedEvidence: "Passing tests showing cache hits reduce call_count and TTL invalidation re-fetches stale data.",
-  projectConnection: "This adds caching to the API resilience layer, reducing redundant network calls.",
-  requiredCodeIncludes: ["fetch_with_cache", "cache", "call_count"],
-  requiredOutputIncludes: ["api", "cache", "passed"],
+  miniTitle: "Keep a cached response fresh",
+  miniGoal: "Write fetch_with_cache(client, url, now, ttl). Reuse successful replies by URL until expiry. Raise ApiError for a failed fetch. Use the supplied clock.",
+  miniSteps: ["Compare the entry age with ttl before returning data", "Fetch on a miss or at expiry and check the status", "Save only a 200 reply with its fetch time", "Retry on the next call after an error"],
+  miniDeliverables: ["fetch_with_cache function", "Call log across a deadline", "Failed refresh and recovery example"],
+  verifierCommand: "Run checks here. On desktop, run python -m pytest tests/test_caching.py after writing the tests.",
+  expectedEvidence: "Show the response change at expiry, the number of calls and recovery after an unsuccessful fetch.",
+  projectConnection: "Your tracker avoids repeated reads while keeping a limit on how old its answers can be.",
+  requiredCodeIncludes: ["fetch_with_cache"],
+  requiredOutputIncludes: ["api cache passed"],
   runnerLanguage: "python",
-  runnerStarterCode: "class ApiError(Exception):\n    pass\n\nclass FakeResponse:\n    def __init__(self, status_code, payload=None):\n        self.status_code = status_code\n        self._payload = payload if payload is not None else {}\n    def json(self):\n        return self._payload\n\nclass FakeClient:\n    def __init__(self, responses):\n        self.responses = list(responses)\n        self.call_count = 0\n    def get(self, url, timeout=5):\n        resp = self.responses[self.call_count]\n        self.call_count += 1\n        return resp\n\ncache = {}\ndef fetch_with_cache(client, url):\n    # TODO: if url is already in cache, return cache[url] immediately.\n    # TODO: otherwise call client.get(url, timeout=5).\n    # TODO: when response.status_code == 200, parse response.json(), store it\n    #   in cache[url], and return it (never cache error responses).\n    # TODO: for any other status, raise ApiError(f'HTTP {response.status_code}').\n    raise NotImplementedError('implement the cache check')",
-  runnerTestCode: "# Test 1: Cache miss fetches from client\nresponses1 = [FakeResponse(200, [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}])]\nclient1 = FakeClient(responses1)\nresult1 = fetch_with_cache(client1, 'https://example.test/sessions')\nassert result1 == [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}]\n\n# Test 2: Cache hit does not call client again\nresult2 = fetch_with_cache(client1, 'https://example.test/sessions')\nassert result2 == [{'date': '2026-06-01', 'topic': 'python', 'minutes': 30}]\nassert client1.call_count == 1, f'expected 1 call, got {client1.call_count}'\n\n# Test 3: Different URL is a different cache key\nresponses3 = [FakeResponse(200, [{'date': '2026-06-02', 'topic': 'git', 'minutes': 15}])]\nclient3 = FakeClient(responses3)\nresult3 = fetch_with_cache(client3, 'https://example.test/topics')\nassert result3 == [{'date': '2026-06-02', 'topic': 'git', 'minutes': 15}]\n\nprint('api cache passed')",
+  runnerStarterCode: `class ApiError(Exception):
+    pass
+
+cache = {}
+
+def fetch_with_cache(client, url, now, ttl):
+    # now is the current minute. ttl is a fixed lifetime for this URL.
+    # At age >= ttl, fetch again. A hit must not reset the fetch time.
+    # client.get(url, timeout=5) has .status_code and .json().
+    # Return the payload on 200. Otherwise raise ApiError and leave
+    # any expired answer unusable so a later call can try again.
+    raise NotImplementedError("Add the cache lookup and refresh")`,
+  runnerTestCode: cacheClient + `client = FakeClient([(200, [30]), (200, [45])])
+assert fetch_with_cache(client, "sessions", 10, 5) == [30], "Return the first reply"
+assert fetch_with_cache(client, "sessions", 14, 5) == [30], "A short gap should reuse the reply"
+assert client.calls == ["sessions"], "A hit makes no client call"
+assert fetch_with_cache(client, "sessions", 15, 5) == [45], "At minute 15 the old reply expires"
+assert client.calls == ["sessions", "sessions"], "Fetch once at expiry"
+assert fetch_with_cache(client, "sessions", 16, 5) == [45], "Save the updated reply"
+print("api cache passed")`,
   hiddenTests: [
     {
       id: "cache-handles-client-error",
-      name: "Cache does not store error responses",
-      code: "try:\n    fetch_with_cache(FakeClient([FakeResponse(503, {})]), 'https://example.test/sessions')\nexcept ApiError:\n    pass\n# Cache should not have stored the failed response\nassert 'https://example.test/sessions' not in cache, 'cache should not store errors'"
+      name: "Recover from an unsuccessful refresh",
+      code: cacheClient + `client = FakeClient([(200, 8), (503, 99), (200, 0)])
+assert fetch_with_cache(client, "profile", 0, 3) == 8
+try:
+    fetch_with_cache(client, "profile", 4, 3)
+except ApiError:
+    pass
+else:
+    raise AssertionError("An unsuccessful fetch must raise ApiError")
+assert fetch_with_cache(client, "profile", 4, 3) == 0
+assert fetch_with_cache(client, "profile", 6, 3) == 0
+assert client.calls == ["profile"] * 3
+
+client = FakeClient([(404, "missing"), (200, "ready")])
+try:
+    fetch_with_cache(client, "notes", 17, 4)
+except ApiError:
+    pass
+else:
+    raise AssertionError("A failed first request must also raise ApiError")
+assert fetch_with_cache(client, "notes", 17, 4) == "ready"
+assert client.calls == ["notes", "notes"]`
+    },
+    {
+      id: "cache-freshness",
+      name: "Independent deadlines by URL",
+      code: cacheClient + `client = FakeClient([(200, []), (200, [6]), (200, [9]), (200, [11]), (200, [12])])
+assert fetch_with_cache(client, "a", 3, 7) == []
+assert fetch_with_cache(client, "b", 4, 7) == [6]
+assert fetch_with_cache(client, "a", 9, 7) == []
+assert fetch_with_cache(client, "a", 10, 7) == [9]
+assert fetch_with_cache(client, "b", 10, 7) == [6]
+assert fetch_with_cache(client, "c", 10, 0) == [11]
+assert fetch_with_cache(client, "c", 10, 0) == [12]
+assert client.calls == ["a", "b", "a", "c", "c"]`
     }
   ],
   curriculum: {
     level: 8,
     sequence: 3,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "run_file",
     teaches: ["py.api.cache"],
     requires: ["py.api.retry", "py.import", "py.dict.literal"],
@@ -466,72 +558,72 @@ cachingLesson.depth = {
   conceptCapsules: [
     {
       conceptId: "py.api.cache",
-      definition: "Storing API response data in memory keyed by URL so repeated requests return the stored result without making a real network call.",
-      mentalModel: "Think of caching like a photocopy machine. The first time you request a document, you make a copy (network call). The second time, you hand them the existing copy instead of walking to the file cabinet again.",
-      syntaxShape: "cache = {}\ndef fetch(url):\n    if url in cache:\n        return cache[url]\n    data = client.get(url)\n    cache[url] = data\n    return data",
-      tinyExample: "cache = {}\ndef get_data(url):\n    if url not in cache:\n        cache[url] = fetch(url)\n    return cache[url]",
-      commonMistake: "Storing error responses in the cache, so subsequent calls get stale error data instead of retrying.",
-      repairHint: "Only store successful responses in the cache. Raise or return errors without caching them.",
+      definition: "A cache saves a reply under a key. A time to live (TTL) limits how long that reply can be reused.",
+      mentalModel: "A timetable copied at 10 with a five-minute limit can be read at 14. Reading it does not change when it was copied.",
+      syntaxShape: "if url in cache:\\n    saved_at, data = cache[url]\\n    if now - saved_at < ttl:\\n        return data",
+      tinyExample: "saved_at = 10\\nprint(14 - saved_at < 5)\\nprint(15 - saved_at < 5)",
+      commonMistake: "Renewing the lifetime every time someone reads the answer.",
+      repairHint: "Update the saved time only when a new fetch succeeds.",
       usedIn: ["learn", "practice"]
     }
   ],
   codeWalkthrough: [
     {
       id: "w-cache-1",
-      label: "Cache check before API call",
-      codeFragment: "if url in cache:\n        return cache[url]\nresponse = client.get(url, timeout=5)\nif response.status_code == 200:\n    data = response.json()\n    cache[url] = data\n    return data",
+      label: "Read without renewing",
+      codeFragment: "cache = {'math': (10, 30)}\\nsaved_at, total = cache['math']\\nfor now in [14, 15]:\\n    print(now, now - saved_at < 5)",
       conceptIds: ["py.api.cache"],
-      explanation: "Checks the cache dict first. If the URL is found, returns stored data immediately. Otherwise calls the client and stores the result before returning.",
-      learnerShouldBeAbleToSay: "I check the cache before making the API call, so repeated requests skip the network entirely."
+      explanation: "The tuple holds the minute and the answer. At time 14 the answer is four minutes old. At time 15 the age reaches the limit.",
+      learnerShouldBeAbleToSay: "I can predict both the returned value and whether the client has to run."
     }
   ],
   guidedEdits: [
     {
       id: "g-cache-1",
-      instruction: "Add a cache check that returns cached data before calling the client.",
+      instruction: "Change now to 15. Predict whether the answer is still usable.",
       conceptIds: ["py.api.cache"],
-      targetCodeFragment: "return []",
-      expectedObservation: "A second call with the same URL returns data without increasing call_count.",
-      wrongTurnHint: "Check if url in cache: at the start of the function. If found, return cache[url] immediately."
+      targetCodeFragment: "now = 14",
+      expectedObservation: "The age reaches 5 and reuse becomes False.",
+      wrongTurnHint: "Check whether the age is strictly below the limit."
     },
     {
       id: "g-cache-2",
-      instruction: "Store successful responses in the cache so repeated calls skip the network.",
+      instruction: "Now increase the lifetime to 6. Explain what changed without moving the saved time.",
       conceptIds: ["py.api.cache"],
-      targetCodeFragment: "cache = {}\ndef fetch_with_cache(client, url):\n    if url in cache:\n        return cache[url]\n    response = client.get(url, timeout=5)\n    if response.status_code == 200:\n        data = response.json()\n        cache[url] = data",
-      expectedObservation: "The cache stores validated data from successful responses only.",
-      wrongTurnHint: "Only store in cache after confirming status_code is 200. Do not cache error responses."
+      targetCodeFragment: "ttl = 5",
+      expectedObservation: "The same five-minute-old answer is usable for one more minute.",
+      wrongTurnHint: "Changing saved_at would pretend that the client had fetched new data."
     }
   ],
   errorClinic: [
     {
       id: "e-cache-1",
       conceptIds: ["py.api.cache"],
-      brokenExample: "def fetch_with_cache(client, url):\n    return cache[url] if url in cache else client.get(url, timeout=5).json()",
-      symptom: "The function raises a KeyError on first call before anything is cached, or caches raw error responses.",
-      likelyCause: "No explicit cache population step. The function reads from cache but never writes to it after fetching.",
-      fixStrategy: "Separate the cache read, fetch, validation, and cache write into explicit steps."
+      brokenExample: "if now - saved_at <= ttl:\\n    return data",
+      symptom: "The old total survives exactly one minute too long.",
+      likelyCause: "The comparison includes the expiry instant.",
+      fixStrategy: "Test the minute before the deadline and the deadline itself. Reuse only while age is strictly less than ttl."
     },
     {
       id: "e-cache-2",
       conceptIds: ["py.api.cache"],
-      brokenExample: "cache[url] = response.json()\nreturn cache[url]",
-      symptom: "Error responses with non-200 status are cached, so subsequent calls return bad data without retrying.",
-      likelyCause: "Caching the response before checking the HTTP status code.",
-      fixStrategy: "Check response.status_code == 200 before calling .json() and storing in cache."
+      brokenExample: "cache[url] = (now, response.json())\\nif response.status_code != 200:\\n    raise ApiError()",
+      symptom: "A request after recovery receives yesterday's error payload.",
+      likelyCause: "The code saves the response before validating the status.",
+      fixStrategy: "Raise for a failed response before updating the saved answer. Try a failure followed by a successful response."
     }
   ],
   codeLabBridge: {
-    story: "With retry and rate limiting in place, caching prevents redundant network calls. The same session data might be requested multiple times — caching avoids the unnecessary overhead.",
+    story: "Test the dashboard with a controlled clock. A cached answer must expire even when someone reads the page every minute.",
     usesConcepts: ["py.api.cache"],
     learnerOwns: ["fetch_with_cache"],
-    checkerOwns: ["cache-handles-client-error"],
+    checkerOwns: ["cache-handles-client-error", "cache-freshness"],
     runExpectation: "prints api cache passed"
   },
-  understandingProofPrompt: "When would you want a TTL (time-to-live) on cached data instead of caching indefinitely? What kind of API data becomes stale fastest?",
+  understandingProofPrompt: "Why can a cache fail at the exact deadline even if both an immediate repeat and a much later refresh work?",
   exitTicket: [
-    "I can add an in-memory cache to avoid redundant API calls.",
-    "I understand why error responses should not be cached."
+    "I can explain what happens before, at and after expiry.",
+    "I can demonstrate that a failed refresh never replaces a good answer with an error."
   ]
 };
 

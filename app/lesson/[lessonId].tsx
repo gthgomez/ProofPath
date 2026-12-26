@@ -1,3 +1,5 @@
+import { rehearsals } from "@/content/python/rehearsals";
+import { PythonRehearsal } from "@/ui/python-rehearsal";
 import { Coach, IndependentPractice } from "@/ui/python-coach";
 import { PythonTrace } from "@/components/PythonTrace";
 import { introductions } from "@/content/python/teaching";
@@ -228,6 +230,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
     : undefined;
   const firstOpen = quiz?.questions.findIndex((_, i) => selectedChoiceIndexes[i] === undefined);
   const opening = lesson.id.startsWith("lesson-python-") ? introductions[lesson.id.slice("lesson-python-".length)] : undefined;
+  const rehearsal = opening ? rehearsals[lesson.id.slice("lesson-python-".length)] : undefined;
   const lessonCodeRunHistory = progress.codeRunAttempts.filter((attempt) => attempt.lessonId === lesson.id && currentLabAttempt(attempt));
   const latestCodeRun = lessonCodeRunHistory[0];
   const latestPassingCheckRun = lessonCodeRunHistory.find((attempt) => (
@@ -767,6 +770,7 @@ function Lesson({ lessonId, resume }: { lessonId: string; resume?: string }): Re
                     : "Portfolio evidence not saved"}
               </Badge>
             </Row>
+            {rehearsal && <PythonRehearsal key={lesson.id} id={lesson.id + "-rehearsal"} task={rehearsal} />}
             <SectionTitle>Explain your work</SectionTitle>
             <BodyText>{lesson.workshop.reflectionPrompt}</BodyText>
             <MutedText>Describe the first mistake, what you changed and how you checked the repair.</MutedText>

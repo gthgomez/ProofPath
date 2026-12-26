@@ -641,7 +641,7 @@ const sqlitePersistenceLesson = proofLesson({
   practiceCheck: "The seeded table has python 30 + python 20 and git 15, so the target output is python | 50 and git | 15. GROUP BY topic is required: without it, SUM(minutes) would collapse every session into a single total instead of one total per topic.",
   practiceReps: pythonSqlitePracticeReps,
   miniTitle: "Aggregate study minutes per topic",
-  miniGoal: "Write the read-only aggregate query that reports total minutes per topic from the pre-seeded sessions table.",
+  miniGoal: "Return exactly two columns, topic and total minutes, sorted by topic from A to Z. Use one read-only query on sessions.",
   miniSteps: ["Inspect the pre-seeded rows: python 30, python 20, and git 15", "Write one SELECT with SUM(minutes) and GROUP BY topic", "Add ORDER BY topic and confirm the totals are git 15 and python 50"],
   miniDeliverables: ["The read-only SELECT statement", "Query output showing python | 50 and git | 15", "A one-line note explaining why GROUP BY is required"],
   verifierCommand: "Code Lab check: SELECT topic, SUM(minutes) FROM sessions GROUP BY topic ORDER BY topic;",
@@ -651,13 +651,20 @@ const sqlitePersistenceLesson = proofLesson({
   requiredOutputIncludes: ["python", "50", "git", "15"],
   runnerLanguage: "sql",
   runnerStarterCode: "-- The sessions table already exists and is seeded for you by the lesson\n-- setup (python 30 + python 20, git 15).\n-- TODO: swap the placeholder query for one SELECT that reports total\n-- minutes per topic using SUM and GROUP BY.\nSELECT 1;",
+  runnerExpectedExact: "git | 15\npython | 50",
   runnerTestCode: "-- The SQL runner builds a freshly seeded database for each check, runs this\n-- check's trusted harness SQL (none for the visible check), then re-runs the\n-- learner query and checks its output.",
   hiddenTests: [
     {
       id: "sqlite-session-totals-recheck",
       name: "SQLite depth re-checks totals for a newly seeded topic",
       code: "-- Trusted harness SQL: add a topic the learner has not seen so a hardcoded\n-- UNION cannot pass. The learner query must compute totals from the table.\nINSERT INTO sessions (date, topic, minutes) VALUES ('2026-06-04', 'sql', 45);",
-      expectedOutputIncludes: ["python", "50", "git", "15", "sql", "45"]
+      expectedOutputExact: "git | 15\npython | 50\nsql | 45"
+    },
+    {
+      id: "sqlite-updated-total",
+      name: "An existing topic receives another session",
+      code: "INSERT INTO sessions (date, topic, minutes) VALUES ('2026-06-05', 'git', 8);",
+      expectedOutputExact: "git | 23\npython | 50"
     }
   ],
   curriculum: {

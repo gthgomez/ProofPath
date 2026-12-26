@@ -20,7 +20,7 @@ const whyFunctionsPracticeReps: LessonPracticeBlock[] = [
   },
   {
     starterCode: "# Write a function that applies overhead to any minutes value.\ndef add_overhead(minutes):\n    # Add the overhead (10) to minutes and return the total.\n    return 0\n\nprint(add_overhead(30))\nprint(add_overhead(20))",
-    expectedOutput: "add_overhead(30) returns 40\nadd_overhead(20) returns 30",
+    expectedOutput: "40\n30",
     checkYourAnswer: "The function should return minutes + 10. Once defined, it removes the need to write + 10 at every call site.",
     tier: "synthesize"
   }
@@ -88,20 +88,20 @@ const returnPracticeReps: LessonPracticeBlock[] = [
     tier: "replicate"
   },
   {
-    starterCode: "def total_minutes(sessions):\n    total = 0\n    for s in sessions:\n        total += s[\"minutes\"]\n    return total\n\nprint(f\"total minutes sum: {total_minutes([{'minutes': 30}, {'minutes': 20}])}\")",
+    starterCode: "def total_minutes(sessions):\n    total = 0\n    for s in sessions:\n        total = total + s[\"minutes\"]\n    return total\n\nprint(f\"total minutes sum: {total_minutes([{'minutes': 30}, {'minutes': 20}])}\")",
     expectedOutput: "total minutes sum: 50",
     checkYourAnswer: "The loop accumulates into total. return total at the end sends the accumulated value back to the caller.",
     tier: "replicate"
   },
   {
     starterCode: "# Bug: this function prints instead of returning.\ndef study_minutes(a, b):\n    print(a + b)\n\nresult = study_minutes(15, 25)\nprint(f\"study_minutes returned: {result}\")",
-    expectedOutput: "40\nstudy_minutes returned: None",
+    expectedOutput: "study_minutes returned: 40",
     checkYourAnswer: "study_minutes prints the sum but returns None. Change print(a + b) to return a + b so the caller receives the number.",
     tier: "diagnose"
   },
   {
     starterCode: "# Write a function calc_total that takes a list of minute values and returns their sum.\n# Example: calc_total([10, 20, 15]) should return 45.\ndef calc_total(minutes_list):\n    total = 0\n    # Add each minute value to total.\n    return total\n\nprint(f\"total: {calc_total([10, 20, 15])}\")",
-    expectedOutput: "calc_total returns the correct sum: 45",
+    expectedOutput: "total: 45",
     checkYourAnswer: "Loop through minutes_list, add each value to total, then return total. Without the loop body, total stays 0.",
     tier: "synthesize"
   }
@@ -111,27 +111,44 @@ const printVsReturnPracticeReps: LessonPracticeBlock[] = [
   {
     starterCode: "def bad_total(a, b):\n    print(a + b)\n\nresult = bad_total(30, 20)\nprint(\"bad_total result variable value:\")\nprint(result)",
     expectedOutput: "50\nbad_total result variable value:\nNone",
-    checkYourAnswer: "bad_total prints the sum but returns None. The caller stores None. This is why print inside a function is almost never what you want.",
+    checkYourAnswer: "The first line is visible because bad_total prints it. The caller stores None because this function finishes without returning a value.",
     tier: "replicate"
   },
   {
     starterCode: "def good_total(a, b):\n    return a + b\n\nresult = good_total(30, 20)\nprint(\"good_total result variable value:\")\nprint(result)",
     expectedOutput: "good_total result variable value:\n50",
-    checkYourAnswer: "good_total returns the value. The caller can store, test, or pass it on. Print only shows it — it cannot be reused.",
+    checkYourAnswer: "good_total returns a number. The caller can add to it, test it, or display it later.",
     tier: "replicate"
   },
   {
     starterCode: "# Bug: the function prints the total instead of returning it.\ndef track_total(a, b):\n    print(a + b)\n\nresult = track_total(10, 5)\nprint(f\"result is: {result}\")\nif result == 15:\n    print(\"test passed\")\nelse:\n    print(\"test failed: track_total did not return the total\")",
-    expectedOutput: "15\nresult is: None\ntest failed: track_total did not return the total",
+    expectedOutput: "result is: 15\ntest passed",
     checkYourAnswer: "track_total prints 15 but returns None. The if/else check fails because None is not 15. Change print(a + b) to return a + b so the function returns the value.",
     tier: "diagnose"
   },
   {
-    starterCode: "# Write two functions: one that prints the sum and one that returns it.\n# Call both and show what each gives back to the caller.\ndef print_sum(a, b):\n    pass  # Replace with a print statement.\n\ndef return_sum(a, b):\n    pass  # Replace with a return statement.\n\nresult_p = print_sum(10, 20)\nresult_r = return_sum(10, 20)\nprint(f\"print_sum returned: {result_p}\")\nprint(f\"return_sum returned: {result_r}\")",
+    starterCode: "# Write two functions: one that prints the sum and one that returns it.\n# Call both and show what each gives back to the caller.\ndef print_sum(a, b):\n    pass  # pass does nothing. Replace it with a print statement.\n\ndef return_sum(a, b):\n    pass  # Replace with a return statement.\n\nresult_p = print_sum(10, 20)\nresult_r = return_sum(10, 20)\nprint(f\"print_sum returned: {result_p}\")\nprint(f\"return_sum returned: {result_r}\")",
     expectedOutput: "30\nprint_sum returned: None\nreturn_sum returned: 30",
     checkYourAnswer: "print_sum should print a + b but not return anything. return_sum should return a + b. The final print lines prove the difference.",
     tier: "synthesize"
   }
+];
+
+const summaryNouns = [
+  "def noun(count, word):",
+  "    if count == 1:",
+  "        return word",
+  "    return word + 's'",
+  ""
+];
+
+const summaryExample = [
+  ...summaryNouns,
+  "def format_summary(n, t, f):",
+  "    first = f\"{n} {noun(n, 'session')}\"",
+  "    middle = f\"{t} {noun(t, 'minute')}\"",
+  "    last = f\"{f} focus {noun(f, 'session')}\"",
+  '    return f"{first}, {middle}, {last}"'
 ];
 
 const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
@@ -159,8 +176,7 @@ const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
       "            count += 1",
       "    return count",
       "",
-      "def format_summary(n, t, f):",
-      '    return f"{n} sessions, {t} minutes, {f} focus session"',
+      ...summaryExample,
       "",
       "result = format_summary(",
       "    len(sessions), total_minutes(sessions), focus_sessions(sessions)",
@@ -169,7 +185,7 @@ const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
       "print(parse_row(sessions[0]))",
     ].join("\n"),
     expectedOutput: "3 sessions, 70 minutes, 1 focus session\npython: 30 min",
-    checkYourAnswer: "Each function has one responsibility: parsing a row, summing minutes, counting focus sessions, or formatting the summary. The call site composes functions by passing one function's result to another.",
+    checkYourAnswer: "The first line uses both calculations. The last line tries the row label on its own. Which function would you edit to change only the label? Keep just the first output line for Code Lab.",
     tier: "replicate"
   },
   {
@@ -198,8 +214,7 @@ const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
       "            count += 1",
       "    return count",
       "",
-      "def format_summary(n, t, f):",
-      '    return f"{n} sessions, {t} minutes, {f} focus session"',
+      ...summaryExample,
       "",
       "print(",
       "    format_summary(",
@@ -218,7 +233,8 @@ const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
       "#   parse_row(row)        -> 'topic: minutes min'",
       "#   total_minutes(records)-> sum of all minutes",
       "#   focus_sessions(records)-> count with 30+ minutes",
-      "#   format_summary(n,t,f) -> 'X sessions, Y minutes, Z focus session'",
+      "#   format_summary(n,t,f) -> use a singular noun only for a count of 1.",
+      "# Example: 2 sessions, 65 minutes, 2 focus sessions",
       "# Then print the summary for the sessions below.",
       "",
       "sessions = [",
@@ -232,7 +248,7 @@ const functionsCapstonePracticeReps: LessonPracticeBlock[] = [
       "# Call them to produce: 3 sessions, 70 minutes, 1 focus session",
     ].join("\n"),
     expectedOutput: "3 sessions, 70 minutes, 1 focus session",
-    checkYourAnswer: "Each function owns one piece of logic. total_minutes loops and sums. focus_sessions counts by condition. format_summary composes all three. Decomposition makes each part independently testable.",
+    checkYourAnswer: "Test each helper separately in Practice. In your final call, give format_summary three numbers in order, the number of records, the total minutes and the focus count.",
     tier: "synthesize"
   }
 ];
@@ -280,7 +296,7 @@ const whyFunctionsLesson = proofLesson({
   slug: "python-why-functions",
   title: "Why Functions Exist",
   summary: "Understand what problem functions solve before learning the syntax.",
-  bodyMarkdown: "Without functions, duplicate code forces you to edit the same logic in multiple places. A function packages a reusable step under a name. In programming, 'calling' a function means telling Python to run the code inside that function. You call it by writing its name followed by parentheses, like `add_overhead(30)`. You call it once per session instead of copying and pasting it. Functions also make programs easier to test because you can check one step in isolation.",
+  bodyMarkdown: "Imagine adding ten minutes of setup time to every study session. You copy the addition into two places. Then the rule changes and you edit only one copy. Which result will be wrong?\n\nA function gives one set of instructions a name. Calling it means asking Python to run those instructions. You have already called a supplied function with label_session(30). Next you will define your own.",
   estimatedMinutes: 4,
   difficulty: "foundation",
   skillIds: ["skill-python-functions"],
@@ -291,20 +307,20 @@ const whyFunctionsLesson = proofLesson({
   tools: ["Python 3", "terminal"],
   synopsis: "You are seeing the problem functions solve before touching the syntax.",
   prerequisites: ["Know how to assign variables (Level 1 lessons).", "Understand how variables are named and printed."],
-  testingFocus: "The check compares two calculations. In your own words, explain why one of them could have drifted.",
+  testingFocus: "Code Lab checks the two calculations and the two printed lines. Explain separately how keeping one rule could prevent the mismatch.",
   objective: "State in one sentence what problem a function solves.",
   whyItMatters: "When a rule changes, updating every copy is easy to get wrong.",
   coreConcept: "A function gives a set of instructions a name. You can use that name in many places. If the rule changes, fix it in one place.",
-  workedExample: "Calculating 'minutes + 10' in two places is duplicated. Wrapping it in add_overhead(minutes) means fixing a bug once fixes it everywhere.",
+  workedExample: "# The inputs differ. The allowance should match.\nfirst = 30 + 10\nsecond = 20 + 10\nprint(first)\nprint(second)\n# Where would you need to edit if setup took 5 minutes?",
   guidedExercise: "Identify two lines in a script that do the same thing, then describe what a function would replace.",
   missionConnection: "The CLI Study Tracker has at least three places that inspect session minutes. Functions keep those rules consistent.",
   reflectionPrompt: "Name a real task in your daily life you do the same way every time. How is that like a function?",
   practiceStarter: "# Without a function:\nminutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 10\nprint(f\"session b: {overage_b} minutes\")",
   practiceExpected: "session a: 40 minutes\nsession b: 30 minutes",
-  practiceCheck: "Both blocks are identical except for the variable names. A function would contain the '+ 10' logic once and be called twice.",
+  practiceCheck: "The durations differ. The added allowance should be the same. Try changing only one copy and explain why the other result stays the same.",
   practiceReps: whyFunctionsPracticeReps,
   miniTitle: "Spot the duplicate logic",
-  miniGoal: "Read two code blocks, identify the shared logic, and write one sentence describing what a function would remove.",
+  miniGoal: "Correct the copied calculation so both sessions include ten minutes of setup. Keep the two original labels and print one result per line. Explain which part you would reuse.",
   miniSteps: ["Compare the two calculations", "Fix the allowance so both add 10 minutes", "Describe which instruction you could reuse"],
   miniDeliverables: ["One sentence describing the shared logic", "A sketch of what the function call would look like", "A short reflection note on when copy-paste code should become a function"],
   verifierCommand: "python why_functions.py",
@@ -315,15 +331,20 @@ const whyFunctionsLesson = proofLesson({
   runnerLanguage: "python",
   runnerStarterCode: "# Apply the same 10 minute allowance to both sessions.\nminutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 1\nprint(f\"session b: {overage_b} minutes\")",
   runnerTestCode: [
-    "assert overage_a == 40, 'overage_a should be minutes_a + 10'",
-    "assert overage_b == 30, 'overage_b should be minutes_b + 10'",
-    "print('why-functions passed')"
+    // The offline runner evaluates one comparison per assertion.
+    "assert minutes_a == 30, 'Keep the first session at 30 minutes.'",
+    "assert minutes_b == 20, 'Keep the second session at 20 minutes.'",
+    "assert isinstance(overage_a, int), 'Use a whole number for the first total.'",
+    "assert isinstance(overage_b, int), 'Use a whole number for the second total.'",
+    "assert overage_a == minutes_a + 10, 'Add 10 to the first duration.'",
+    "assert overage_b == minutes_b + 10, 'Check the two copies of the allowance.'"
   ].join("\n"),
+  runnerExpectedExact: "session a: 40 minutes\nsession b: 30 minutes",
   hiddenTests: [],
   curriculum: {
     level: 3,
     sequence: 1,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "concept_only",
     teaches: ["py.function.motivation"],
     requires: ["py.variable.assignment", "py.f_string"],
@@ -374,9 +395,9 @@ whyFunctionsLesson.depth = {
   codeLabBridge: {
     story: "The Study Tracker's minute calculations are duplicated in three places. Identifying them is the first step to writing reusable functions.",
     usesConcepts: ["py.function.motivation"],
-    learnerOwns: [],
-    checkerOwns: [],
-    runExpectation: "prints why-functions passed"
+    learnerOwns: ["the allowance calculation in both copies"],
+    checkerOwns: ["the two example durations and the expected output"],
+    runExpectation: "Print the two session lines, first 40 minutes and then 30 minutes."
   },
   understandingProofPrompt: "Name one calculation in the Study Tracker that is currently duplicated and describe what a function call would look like.",
   exitTicket: [
@@ -395,23 +416,23 @@ const defCallLesson = proofLesson({
   slug: "python-def-call",
   title: "Define and Call a Function",
   summary: "Write your first def block and call it to produce a result.",
-  bodyMarkdown: "The def keyword opens a function definition. The name after def becomes the function's call name. The indented block is the body. You call the function by writing its name followed by ().",
+  bodyMarkdown: "The def line gives a function a name. Empty parentheses mean no inputs are needed. The colon starts the instructions, called the body. Indent those lines by four spaces. Python saves them for later. Back at the left edge, write the name with parentheses to run those instructions. That is the call.",
   estimatedMinutes: 5,
   difficulty: "foundation",
   skillIds: ["skill-python-functions"],
   quizId: "quiz-python-def-call",
-  desktopTask: "Define a function named greet and call it twice to confirm it runs the body each time.",
-  evidencePrompt: "Record the function body, the two call outputs, and what changed between calls.",
+  desktopTask: "Define greet and call it once. In Practice only, add a second call to see which lines repeat.",
+  evidencePrompt: "Show the line that defines the function and the separate line that calls it. Explain what happens if you remove the call.",
   language: "Python",
   tools: ["Python 3", "terminal"],
   synopsis: "You are writing your first def block and calling it to confirm it works.",
   prerequisites: ["Understand why functions exist (previous lesson).", "Know how running scripts produces output in the terminal."],
   testingFocus: "The test calls the function and checks that the function prints expected greeting.",
   objective: "Define a function with def and call it to produce an output.",
-  whyItMatters: "def is the most common Python keyword. Without it, nothing in your program is reusable.",
+  whyItMatters: "A named step lets another part of your program repeat the same action without copying the instructions.",
   coreConcept: "def name(): creates a function named name. The body is indented by four spaces. name() calls it and runs the body. The function ends when the indentation level returns to the left.",
-  workedExample: "def greet(): followed by print('hello') creates a function. greet() runs it and displays 'hello'.",
-  guidedExercise: "Write a function named session_label that prints the string 'study session label', then call it.",
+  workedExample: "def ring():\n    print(\"ding\")\n\nprint(\"ready\")\nring()\n# Predict the order. Which line first runs the indented instruction?",
+  guidedExercise: "Run the greeting. In Practice, remove only the last line and rerun. Then put it back twice and predict the output. Use exactly one call in Code Lab.",
   missionConnection: "Every Study Tracker feature — parsing, grouping, reporting — will be a def block you call once per run.",
   reflectionPrompt: "What happens if you call greet before defining it? Read the error message carefully.",
   practiceStarter: "def greet():\n    print(\"hello learner greeting\")\n\ngreet()",
@@ -419,7 +440,7 @@ const defCallLesson = proofLesson({
   practiceCheck: "The output should show 'hello learner greeting'. If it is empty, the function body was not called or does not print.",
   practiceReps: defCallPracticeReps,
   miniTitle: "Define and call greet",
-  miniGoal: "Write a function that prints one string and confirm the call produces that string.",
+  miniGoal: "Define greet() so every call prints hello learner greeting. Call it once in the script. Code Lab will call it again to try it independently.",
   miniSteps: ["Write def greet():", "Add print('hello learner greeting') in the body", "Call greet()"],
   miniDeliverables: ["Python file with the greet function", "Printed call result showing greeting", "Short reflection note on print vs function body definition"],
   verifierCommand: "python greet.py",
@@ -429,21 +450,20 @@ const defCallLesson = proofLesson({
   requiredOutputIncludes: ["hello"],
   runnerLanguage: "python",
   runnerStarterCode: "def greet():\n    print(\"hello learner greeting\")\n\n# Call the function below so its message appears.\n",
-  runnerTestCode: [
-    "assert callable(greet), 'greet must be a callable function'",
-    "print('def-call passed')"
-  ].join("\n"),
+  runnerTestCode: "assert 'greet' in globals() and callable(greet), 'Keep the function named greet and call it below the definition.'",
+  runnerExpectedExact: "hello learner greeting",
   hiddenTests: [
     {
       id: "def-call-callable",
-      name: "greet is callable",
-      code: "assert callable(greet), 'greet must be a callable function'"
+      name: "Calling greet produces the greeting",
+      code: "assert callable(greet), 'Keep the function named greet.'\ngreet()",
+      expectedOutputExact: "hello learner greeting\nhello learner greeting"
     }
   ],
   curriculum: {
     level: 3,
     sequence: 2,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "run_file",
     teaches: ["py.function.def", "py.function.call"],
     requires: ["py.function.motivation", "py.variable.assignment"],
@@ -484,35 +504,35 @@ defCallLesson.depth = {
     {
       id: "w-dc-1",
       label: "Define the function",
-      codeFragment: "def greet():\n    return \"hello\"",
+      codeFragment: 'def greet():\n    print("hello learner greeting")',
       conceptIds: ["py.function.def"],
-      explanation: "def greet(): starts the definition. The indented return 'hello' is the body. Nothing runs yet.",
+      explanation: "The indented print belongs to greet. Python stores that instruction until you call greet.",
       learnerShouldBeAbleToSay: "def creates the function but does not run it"
     },
     {
       id: "w-dc-2",
       label: "Call the function",
-      codeFragment: "result = greet()",
+      codeFragment: "greet()",
       conceptIds: ["py.function.call"],
-      explanation: "greet() runs the body, evaluates to 'hello', and stores it in result.",
-      learnerShouldBeAbleToSay: "greet() executes the body and returns the value"
+      explanation: "The parentheses tell Python to run the stored print line. A second call repeats it.",
+      learnerShouldBeAbleToSay: "greet() runs the body and displays its message"
     }
   ],
   guidedEdits: [
     {
       id: "g-dc-1",
-      instruction: "Change the returned string to 'study session' and re-run.",
+      instruction: "In Practice, change the message in print to 'study session' and run again.",
       conceptIds: ["py.function.def"],
-      targetCodeFragment: 'return "hello"',
-      expectedObservation: "The call result changes to 'study session'.",
-      wrongTurnHint: "Change only the string inside return, not the def line."
+      targetCodeFragment: 'print("hello learner greeting")',
+      expectedObservation: "The screen now shows study session when greet() runs.",
+      wrongTurnHint: "Keep the function name and the call. Change just the text between the quotes."
     }
   ],
   errorClinic: [
     {
       id: "e-dc-1",
       conceptIds: ["py.function.def"],
-      brokenExample: "def greet()\n    return 'hello'",
+      brokenExample: "def greet()\n    print('hello')",
       symptom: "SyntaxError: expected ':'",
       likelyCause: "Missing colon at the end of the def line.",
       fixStrategy: "Add : after the closing parenthesis: def greet():"
@@ -523,7 +543,7 @@ defCallLesson.depth = {
       brokenExample: "result = greet\nprint(result)",
       symptom: "Prints <function greet at 0x...> instead of 'hello'.",
       likelyCause: "greet without () refers to the function object, not the result of calling it.",
-      fixStrategy: "Add parentheses: result = greet()"
+      fixStrategy: "Call greet() on a line by itself. That already runs the print inside the function."
     }
   ],
   codeLabBridge: {
@@ -531,9 +551,9 @@ defCallLesson.depth = {
     usesConcepts: ["py.function.def", "py.function.call"],
     learnerOwns: ["greet"],
     checkerOwns: ["def-call-callable"],
-    runExpectation: "prints def-call passed"
+    runExpectation: "One call prints hello learner greeting on one line."
   },
-  understandingProofPrompt: "What is the difference between greet and greet()? What does each evaluate to?",
+  understandingProofPrompt: "Which line saves the instructions? What happens if you remove the parentheses from the call?",
   exitTicket: [
     "I can write a def block with an indented body.",
     "I know () is required to call a function."
@@ -550,7 +570,7 @@ const parametersLesson = proofLesson({
   slug: "python-parameters",
   title: "Parameters and Arguments",
   summary: "Give your function inputs using parameters so it works with different data.",
-  bodyMarkdown: "Imagine a name tag with a blank space. The word topic marks the space in the function. That name is a parameter. The actual value you hand it, such as \"python\", is an argument. The name is local to the function. Each call gets its own value.",
+  bodyMarkdown: "A function can reuse its instructions with different inputs. In def describe(topic, minutes), the names inside the parentheses are parameters. The comma separates them. In describe(\"art\", 5), the values \"art\" and 5 are arguments. Python pairs them in order. Inside that call, topic means \"art\" and minutes means 5. A second call gets its own pair.",
   estimatedMinutes: 6,
   difficulty: "foundation",
   skillIds: ["skill-python-functions"],
@@ -565,8 +585,8 @@ const parametersLesson = proofLesson({
   objective: "Write a function with two parameters and call it with two different argument sets.",
   whyItMatters: "The same instructions can describe different sessions when you give them different inputs.",
   coreConcept: "def f(topic, minutes): declares two parameters. When you call f('python', 30), topic gets 'python' and minutes gets 30 for that call. Each call gets fresh parameter values.",
-  workedExample: "def describe(topic, minutes):\n    print(f'{topic}: {minutes} min')\n\ndescribe('python', 30)\nThis prints python: 30 min. Predict what describe('git', 15) will print.",
-  guidedExercise: "Define describe_session with two parameters and call it twice with different data.",
+  workedExample: "def describe(topic, minutes):\n    print(f'{topic}: {minutes} min')\n\ndescribe('art', 5)\ndescribe('music', 20)\n# Which part stays the same on both lines?",
+  guidedExercise: "Change only the second call in Practice. If the first line changes too, check whether the body still uses its two parameters. Restore the original calls in Code Lab.",
   missionConnection: "The Study Tracker's describe_session function will accept any topic and minutes and produce a consistent label.",
   reflectionPrompt: "What happens if you call the function with one argument instead of two? Read the error message.",
   practiceStarter: "def describe_session(topic, minutes):\n    print(f\"session: {topic} took {minutes} min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
@@ -574,7 +594,7 @@ const parametersLesson = proofLesson({
   practiceCheck: "Each call produces a different output from the same function body. If both lines print the same thing, the function may use hardcoded values instead of parameters.",
   practiceReps: parametersPracticeReps,
   miniTitle: "Build describe_session",
-  miniGoal: "Write describe_session(topic, minutes) and confirm it produces different output for different inputs.",
+  miniGoal: "Print one line per describe_session(topic, minutes) call using both inputs. Keep the two given calls. The first should print session: python took 30 min. Match the same pattern for the next session.",
   miniSteps: ["Define the function with two parameters", "Build the print output using both parameters", "Call it twice with different arguments"],
   miniDeliverables: ["Python file with describe_session", "Two different printed output lines", "One reflection note on parameters vs global variables"],
   verifierCommand: "python describe_session.py",
@@ -584,22 +604,31 @@ const parametersLesson = proofLesson({
   requiredOutputIncludes: ["python", "30", "git", "15"],
   runnerLanguage: "python",
   runnerStarterCode: "def describe_session(topic, minutes):\n    # Format the arguments instead of repeating the same session.\n    print(\"session: python took 30 min\")\n\ndescribe_session(\"python\", 30)\ndescribe_session(\"git\", 15)",
-  runnerTestCode: [
-    "assert callable(describe_session), 'describe_session must be a callable function'",
-    "print('parameters passed')"
-  ].join("\n"),
+  runnerTestCode: "assert 'describe_session' in globals() and callable(describe_session), 'Keep the function named describe_session.'",
+  runnerExpectedExact: "session: python took 30 min\nsession: git took 15 min",
   hiddenTests: [
     {
       id: "parameters-different-inputs",
-      name: "Function is callable and takes arguments",
-      code: "assert callable(describe_session), 'describe_session must be a callable function'\ndescribe_session('reading', 23)",
-      expectedOutputIncludes: ["reading", "23"]
+      name: "A new call shows both supplied inputs",
+      code: [
+        "assert callable(describe_session), 'Keep the two input names inside the function.'",
+        "describe_session('reading', 23)",
+        "describe_session('Art Class', 0)",
+        "describe_session('reading', 11)"
+      ].join("\n"),
+      expectedOutputExact: [
+        "session: python took 30 min",
+        "session: git took 15 min",
+        "session: reading took 23 min",
+        "session: Art Class took 0 min",
+        "session: reading took 11 min"
+      ].join("\n")
     }
   ],
   curriculum: {
     level: 3,
     sequence: 3,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "run_file",
     teaches: ["py.parameter", "py.argument"],
     requires: ["py.function.def", "py.function.call", "py.f_string"],
@@ -621,8 +650,8 @@ parametersLesson.depth = {
       mentalModel: "Think of a parameter as a labelled inbox slot: topic is the slot label, and 'python' is what the caller drops in.",
       syntaxShape: "def function(parameter_name):",
       tinyExample: "topic, minutes",
-      commonMistake: "Using the same name as a global variable, causing the function to silently use the global instead of the argument.",
-      repairHint: "Give parameters descriptive names that differ from any global variables.",
+      commonMistake: "Assuming that a name outside the function overrides a parameter with the same name.",
+      repairHint: "Inside the function the parameter refers to the argument for this call. Try passing two different values.",
       usedIn: ["learn", "practice", "code_lab"]
     },
     {
@@ -631,7 +660,7 @@ parametersLesson.depth = {
       mentalModel: "An argument is what you drop into the inbox: the concrete value, not the label.",
       syntaxShape: "function_name(value_1, value_2)",
       tinyExample: '"python", 30',
-      commonMistake: "Passing arguments in the wrong order — Python matches by position, not by name.",
+      commonMistake: "Swapping the order of two positional arguments gives each parameter the other value.",
       repairHint: "Check that argument order matches parameter order in the def line.",
       usedIn: ["learn", "practice"]
     }
@@ -660,7 +689,7 @@ parametersLesson.depth = {
       instruction: "Call describe_session with 'sql' and 45 and predict the output before running.",
       conceptIds: ["py.argument"],
       targetCodeFragment: 'describe_session("python", 30)',
-      expectedObservation: "Output changes to 'sql: 45 min'.",
+      expectedObservation: "The first line becomes session: sql took 45 min. The second line stays the same.",
       wrongTurnHint: "Only change the arguments in the call, not the function body."
     }
   ],
@@ -668,7 +697,7 @@ parametersLesson.depth = {
     {
       id: "e-par-1",
       conceptIds: ["py.parameter"],
-      brokenExample: "def describe_session(topic, minutes):\n    return f\"{topic}: {minutes} min\"\n\ndescribe_session('python')",
+      brokenExample: "def describe_session(topic, minutes):\n    print(f\"session: {topic} took {minutes} min\")\n\ndescribe_session('python')",
       symptom: "TypeError: describe_session() missing 1 required positional argument: 'minutes'",
       likelyCause: "The call passes one argument but the function expects two.",
       fixStrategy: "Provide both arguments: describe_session('python', 30)"
@@ -679,7 +708,7 @@ parametersLesson.depth = {
     usesConcepts: ["py.parameter", "py.argument"],
     learnerOwns: ["describe_session"],
     checkerOwns: ["parameters-different-inputs"],
-    runExpectation: "prints parameters passed"
+    runExpectation: "Display a separate line for each call, using its topic and duration."
   },
   understandingProofPrompt: "Why does calling describe_session('git', 15) produce different output than describe_session('python', 30) even though the function body is identical?",
   exitTicket: [
@@ -698,7 +727,7 @@ const returnLesson = proofLesson({
   slug: "python-return",
   title: "Return Values",
   summary: "Use return to send the function's result back to the caller.",
-  bodyMarkdown: "return ends the function and sends a value back to wherever the function was called. Without return, the function gives back None. The caller can store, test, or pass on the returned value.",
+  bodyMarkdown: "Read result = total(5, 2) from the right. Python jumps into total with 5 and 2. At return, the function stops and hands its answer back. If the answer is 7, Python now assigns 7 to result. Reaching the end of a function without returning a value gives None, a special value for no result.",
   estimatedMinutes: 6,
   difficulty: "foundation",
   skillIds: ["skill-python-functions"],
@@ -713,9 +742,9 @@ const returnLesson = proofLesson({
   objective: "Write a function that returns a value the caller can store and test.",
   whyItMatters: "If a later calculation needs your answer, return gives that calculation a value to work with.",
   coreConcept: "return value sends value back to the caller. Without return the function evaluates to None. The caller does not see any intermediate variables inside the function.",
-  workedExample: "def total(a, b):\n    return a + b\n\nresult = total(30, 20)\nprint(result)\nThe call gives back 50. The last line displays it.",
-  guidedExercise: "Write a function that returns the sum of two minutes values, call it, and print the result.",
-  missionConnection: "The Study Tracker's group_minutes function will return a dictionary that tests can assert against.",
+  workedExample: "def total(a, b):\n    return a + b\n\nresult = total(5, 2)\nprint(result)\nprint(result + 1)\n# Which line actually displays the answer?",
+  guidedExercise: "Replace the temporary zero with the sum of the two inputs. In Practice try a zero in each position separately. Test a third pair and predict the result before you run.",
+  missionConnection: "The tracker will hand the calculated minutes to another function to prepare a report.",
   reflectionPrompt: "What will print(total_minutes(5, 10)) display? Try a different pair and predict the answer.",
   practiceStarter: "def total_minutes(a, b):\n    # Return the sum of a and b.\n    return 0\n\nresult = total_minutes(30, 20)\nprint(f\"total minutes sum is: {result}\")",
   practiceExpected: "total minutes sum is: 50",
@@ -785,21 +814,21 @@ returnLesson.depth = {
     },
     {
       id: "w-ret-2",
-      label: "Assert the returned value",
-      codeFragment: "result = total_minutes(30, 20)\nassert result == 50",
+      label: "Compare the returned value",
+      codeFragment: "result = total_minutes(30, 20)\nprint(result == 50)",
       conceptIds: ["py.return"],
-      explanation: "result stores the returned value. assert proves the value is what we expected.",
-      learnerShouldBeAbleToSay: "asserting the return value is how we test a function"
+      explanation: "The comparison asks whether the returned number is 50. Python prints True if the values match.",
+      learnerShouldBeAbleToSay: "the comparison gives True if the function hands back the expected number"
     }
   ],
   guidedEdits: [
     {
       id: "g-ret-1",
-      instruction: "Change 'return 0' to 'return a + b' and observe the assertion pass.",
+      instruction: "Change return 0 to return a + b. Predict the last number in the printed line.",
       conceptIds: ["py.return"],
       targetCodeFragment: "return 0",
-      expectedObservation: "The assertion passes and 'passed' is printed.",
-      wrongTurnHint: "Only change the return statement. Do not touch the assertion."
+      expectedObservation: "The last number changes from 0 to 50.",
+      wrongTurnHint: "Change the indented return line. The supplied print displays the result for you."
     }
   ],
   errorClinic: [
@@ -807,7 +836,7 @@ returnLesson.depth = {
       id: "e-ret-1",
       conceptIds: ["py.return"],
       brokenExample: "def total_minutes(a, b):\n    print(a + b)",
-      symptom: "Assertion fails with 'None != 50' because the function returns None.",
+      symptom: "You see the sum but the name result holds None. Check how the function ends.",
       likelyCause: "print() displays the value but does not return it.",
       fixStrategy: "Change print(a + b) to return a + b."
     }
@@ -819,7 +848,7 @@ returnLesson.depth = {
     checkerOwns: ["return-value-not-none"],
     runExpectation: "prints return passed"
   },
-  understandingProofPrompt: "What is the return value of a function that has no return statement? Write a one-line test that proves it.",
+  understandingProofPrompt: "If total_minutes only printed the sum, what would the caller receive? Display that value to check.",
   exitTicket: [
     "I know return sends a value back to the caller.",
     "I know a function without return gives back None."
@@ -836,39 +865,39 @@ const printVsReturnLesson = proofLesson({
   slug: "python-print-vs-return",
   title: "Print vs Return",
   summary: "Understand why returning data beats printing it when functions need to cooperate.",
-  bodyMarkdown: "print() sends text to the terminal — useful for humans but invisible to other code. return sends data to the caller — useful for tests, other functions, and any code that needs the result. A function that only prints cannot be tested or composed.",
+  bodyMarkdown: "A greeting is useful because someone sees it. A total is useful because another calculation can use it. print writes to the screen and gives back None, Python’s value for “no result here”. return hands its value to the caller. A function can do both. Here, keep the jobs separate so you can see what each does.",
   estimatedMinutes: 5,
   difficulty: "foundation",
   skillIds: ["skill-python-functions"],
   quizId: "quiz-python-print-vs-return",
-  desktopTask: "Compare a function that prints its result against one that returns it. Write one assertion that only works for the returning version.",
-  evidencePrompt: "Record what the two functions produce and why the test passes for one but not the other.",
+  desktopTask: "Compare two functions that add the same numbers. One prints the sum, the other returns it. Store the result of each call and try adding 5 to each one.",
+  evidencePrompt: "Record the lines you saw, the values each call gave back and which result you could add 5 to.",
   language: "Python",
   tools: ["Python 3", "terminal"],
-  synopsis: "You are learning the most important function design rule: return data, do not print it.",
+  synopsis: "Track two things separately, the lines that appear on your screen and the values stored by the caller.",
   prerequisites: [
     "Know how return works (previous lesson).",
     "Understand how print displays output in the terminal."
   ],
-  testingFocus: "The test shows that a function returning None cannot be tested the same way as one that returns data.",
-  objective: "Explain why a function should return data rather than printing it.",
-  whyItMatters: "Every function in the Study Tracker's core logic will be tested. Testing requires return values, not printed text.",
-  coreConcept: "print() is a side effect: it writes to the terminal and returns None. return hands data to the caller. The caller of a printing function gets None and cannot use the output in further calculations or assertions.",
-  workedExample: "def show(a, b):\n    print(a + b)\n\ndef give_back(a, b):\n    return a + b\n\nx = show(30, 20)\ny = give_back(30, 20)\nThe first call displays 50 and leaves None in x. The second stores 50 in y. Which name can you add 5 to?",
-  guidedExercise: "Run both versions and compare what result holds. Write one assertion that proves only the returning version passes.",
-  missionConnection: "Every CLI Study Tracker function — group_minutes, filter_sessions, format_report — must return data to stay testable.",
+  testingFocus: "Code Lab compares the screen output and the returned values, then tries different inputs.",
+  objective: "Choose between showing a message and returning a reusable answer.",
+  whyItMatters: "A test can compare printed text or returned values. Returning a number makes it easy to use in another calculation.",
+  coreConcept: "A function that displays its answer and then reaches the end returns None. A function that returns a sum hands that number to the caller, which can decide whether to print it.",
+  workedExample: "def show(a, b):\n    print(a + b)\n\ndef give_back(a, b):\n    return a + b\n\nx = show(8, 2)\ny = give_back(8, 2)\nprint(x)\nprint(y)\n# Predict all three lines. Which variable holds a number?",
+  guidedExercise: "Run both versions. Add print(good_result + 5) in Practice. Replace good_result with bad_result and explain the error. Remove the extra line for Code Lab.",
+  missionConnection: "The tracker can display a total or save it to a report when the calculation hands the caller a number.",
   reflectionPrompt: "Can you think of a case where you would legitimately want to print inside a function? Name the case and explain why it is different.",
   practiceStarter: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    return a + b\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
   practiceExpected: "50\nbad_result is: None\ngood_result is: 50",
-  practiceCheck: "bad_result should be None. good_result should be 50. If both are None, neither function has return.",
+  practiceCheck: "bad_result should be None. good_result should be 50. If both are None, check whether good_total reaches a return line that hands back the sum.",
   practiceReps: printVsReturnPracticeReps,
   miniTitle: "Compare print vs return",
-  miniGoal: "Demonstrate that a printing function returns None while a returning function provides usable data.",
-  miniSteps: ["Write bad_total with print", "Write good_total with return", "Assert good_total works and show bad_total returns None"],
+  miniGoal: "Keep bad_total printing the sum with no return value. Change good_total to return the sum silently. Keep both result lines below the calls.",
+  miniSteps: ["Write bad_total with print", "Write good_total with return", "Print both stored results and compare them"],
   miniDeliverables: [
     "Python file containing both bad_total and good_total functions",
     "Terminal output showing the difference between None and 50",
-    "One sentence explanation of why printing fails assertions"
+    "One sentence explaining which result another calculation can use"
   ],
   verifierCommand: "python print_vs_return.py",
   expectedEvidence: "Terminal output showing bad_result is None and good_result is 50, verifying the return differences.",
@@ -878,21 +907,27 @@ const printVsReturnLesson = proofLesson({
   runnerLanguage: "python",
   runnerStarterCode: "def bad_total(a, b):\n    print(a + b)\n\ndef good_total(a, b):\n    # Return a number the caller can use.\n    print(a + b)\n\nbad_result = bad_total(30, 20)\ngood_result = good_total(30, 20)\n\nprint(f\"bad_result is: {bad_result}\")\nprint(f\"good_result is: {good_result}\")",
   runnerTestCode: [
-    "assert bad_total(30, 20) is None, 'bad_total returns None because it only prints'",
-    "assert good_total(30, 20) == 50, 'good_total should return 50'",
-    "print('print-vs-return passed')"
+    "assert bad_result is None, 'Keep bad_total as the version that only prints.'",
+    "assert good_result == 50, 'Use return so the caller receives the sum.'"
   ].join("\n"),
+  runnerExpectedExact: "50\nbad_result is: None\ngood_result is: 50",
   hiddenTests: [
     {
       id: "pvr-returning-function-usable",
-      name: "Returning function result is usable in arithmetic",
-      code: "assert good_total(10, 5) + good_total(5, 5) == 25, 'Returned values can be combined'"
+      name: "Only the display function prints",
+      code: [
+        "for left, right in ((10, 5), (0, 7), (0, 0), (12, 3)):",
+        "    assert bad_total(left, right) is None, 'The display function should only print.'",
+        "    number = good_total(left, right)",
+        "    assert type(number) is int and number == left + right, 'Return the sum of the supplied inputs.'"
+      ].join("\n"),
+      expectedOutputExact: "50\nbad_result is: None\ngood_result is: 50\n15\n7\n0\n15"
     }
   ],
   curriculum: {
     level: 3,
     sequence: 5,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "run_file",
     teaches: ["py.print_vs_return"],
     requires: ["py.return", "py.print.variable"],
@@ -911,7 +946,7 @@ printVsReturnLesson.depth = {
     {
       conceptId: "py.print_vs_return",
       definition: "The distinction between displaying output (print — returns None) and sending data to the caller (return — sends the value).",
-      mentalModel: "print() is like writing on a whiteboard: humans can read it but code cannot grab it. return is like handing someone a document: they can read it, copy it, and pass it on.",
+      mentalModel: "Ask two questions. What appears on the screen? What value comes back to the person calling the function?",
       syntaxShape: "print(val)  # shows it, returns None\nreturn val  # sends it to caller",
       tinyExample: "return totals",
       commonMistake: "Using print inside a function and then being surprised the caller gets None.",
@@ -933,28 +968,28 @@ printVsReturnLesson.depth = {
       label: "Returning version is usable",
       codeFragment: "def good_total(a, b):\n    return a + b\n\nresult = good_total(30, 20)\nprint(result)  # 50",
       conceptIds: ["py.print_vs_return"],
-      explanation: "good_total returns 50. The caller stores 50 and can pass it to assert or another function.",
+      explanation: "good_total returns 50. The caller stores 50 and can pass it to another function.",
       learnerShouldBeAbleToSay: "return makes the value available to any code that calls the function"
     }
   ],
   guidedEdits: [
     {
       id: "g-pvr-1",
-      instruction: "Add assert good_total(30, 20) == 50 and observe it passes. Then add assert bad_total(30, 20) == 50 and observe it fails.",
+      instruction: "In Practice, print good_result + 5. Try the same calculation with bad_result.",
       conceptIds: ["py.print_vs_return"],
       targetCodeFragment: "good_result = good_total(30, 20)",
-      expectedObservation: "The good_total assertion passes. The bad_total assertion raises AssertionError.",
-      wrongTurnHint: "Run both assertions separately and read the error messages."
+      expectedObservation: "The first calculation gives 55. Adding 5 to None raises TypeError because None is not a number.",
+      wrongTurnHint: "Print each variable on its own and find which one holds a number."
     }
   ],
   errorClinic: [
     {
       id: "e-pvr-1",
       conceptIds: ["py.print_vs_return"],
-      brokenExample: "def group_minutes(sessions):\n    print(totals)",
-      symptom: "Test assert group_minutes(sessions) == {'python': 50} fails with None != {'python': 50}.",
+      brokenExample: "def add(a, b):\n    print(a + b)\n\nprint(add(1, 2) + 5)",
+      symptom: "You see 3 and then a TypeError when Python tries to add 5 to None.",
       likelyCause: "The function prints instead of returning.",
-      fixStrategy: "Change print(totals) to return totals."
+      fixStrategy: "Replace print(a + b) with return a + b. The caller now receives 3, and the last line displays 8."
     }
   ],
   codeLabBridge: {
@@ -962,9 +997,9 @@ printVsReturnLesson.depth = {
     usesConcepts: ["py.print_vs_return"],
     learnerOwns: ["good_total"],
     checkerOwns: ["pvr-returning-function-usable"],
-    runExpectation: "prints print-vs-return passed"
+    runExpectation: "Display 50, then show that bad_result is None and good_result is 50."
   },
-  understandingProofPrompt: "Write one sentence explaining why a function that only calls print() cannot be used in an assertion.",
+  understandingProofPrompt: "Which result would you pass to a second calculation, and what would you check to test a printed message?",
   exitTicket: [
     "I know print() returns None and return sends data to the caller.",
     "I can write a function that is testable by using return."
@@ -975,46 +1010,69 @@ printVsReturnLesson.depth = {
 // Micro-lesson 6 — Functions Capstone: Decompose the Tracker (proof_pack)
 // ---------------------------------------------------------------------------
 
+// Reuse the Level 2 example. The learner now owns the functions and the
+// final call. The optional noun helper keeps grammar separate from counting.
+const functionsCapstoneStarter = [
+  "sessions = [",
+  '    {"topic": "python", "minutes": 30},',
+  '    {"topic": "git", "minutes": 15},',
+  '    {"topic": "python", "minutes": 25},',
+  "]",
+  "",
+  "# Supplied helper. noun(1, 'minute') returns 'minute'.",
+  "# noun(0, 'minute') and noun(2, 'minute') both return 'minutes'.",
+  ...summaryNouns,
+  "# Write four functions here. Each returns its answer.",
+  "# parse_row(row) formats a single record like 'python: 30 min'.",
+  "# total_minutes(records) adds every duration, including short sessions.",
+  "# focus_sessions(records) counts durations of at least 30 minutes.",
+  "# format_summary(n, t, f) uses the session count, minutes and focus count.",
+  "# Choose the singular word at 1 only. Try the helper above.",
+  "",
+  "# Use the last three functions to print just this one line for sessions.",
+  "# 3 sessions, 70 minutes, 1 focus session",
+  "# Test parse_row separately in Practice."
+].join("\n");
+
 const functionsCapstoneLesson = proofLesson({
   id: "lesson-python-functions-capstone",
   moduleId: "module-python-core",
   slug: "python-functions-capstone",
   title: "Functions Capstone: Decompose the Tracker",
-  summary: "Take the flat Level 2 capstone script and extract Study Tracker logic into reusable functions: parse_row(), total_minutes(), focus_sessions(), format_summary().",
-  bodyMarkdown: "The Level 2 capstone put sessions, loops, decisions, and output into one flat block. That works for a short script, but real programs need reusable parts. Your job is to decompose that flat script into four focused functions, each with a single responsibility.\n\nYou will create:\n- **parse_row(row)** — format one session dictionary into a readable string\n- **total_minutes(records)** — sum the minutes across all sessions\n- **focus_sessions(records)** — count how many sessions are 30+ minutes\n- **format_summary(n, t, f)** — combine the three numbers into the expected summary line\n\nEach function does ONE thing. The original flat script's logic is preserved, but now it is organized into named, testable pieces that can be called and reused independently.",
+  summary: "Split the study tracker into helpers that can each be checked with a new example.",
+  bodyMarkdown: "Earlier, summarize gave you both numbers at once. Now write the pieces yourself. Give each one a name, inputs and an answer. The word records inside a function means the list that was passed in. Test a second list to catch accidental use of the original sessions.\n\nStart with a single row. parse_row should turn a record with topic 'art' and 10 minutes into 'art: 10 min'. For any list, total_minutes adds every duration and focus_sessions counts those of at least 30 minutes. Both return zero for an empty list. Then format_summary turns the three numbers into a sentence.\n\nYou may see count += 1 in the examples. For this number, that is a shorter way to write count = count + 1. Both work.",
   estimatedMinutes: 18,
   difficulty: "applied",
   skillIds: ["skill-python-basics", "skill-testing-debugging"],
   quizId: "quiz-python-functions-capstone",
-  desktopTask: "Decompose the flat Level 2 capstone script into four named helper functions and verify the output matches the original summary.",
-  evidencePrompt: "Record the four function definitions, the printed summary output, and one line that proves the result matches the Level 2 capstone output.",
+  desktopTask: "Write and test four helpers. Print one summary line for the original records, then test the helpers with a different list.",
+  evidencePrompt: "Record a passing summary, a new example that could have exposed a mistake, and the function you would change to adjust the 30-minute rule.",
   language: "Python",
   tools: ["Python 3", "terminal"],
-  synopsis: "You have four focused Python functions ready to define: parse_row, total_minutes, focus_sessions, and format_summary. Your previous capstone wrote one flat script; this one splits the logic across testable, single-responsibility helpers.",
+  synopsis: "Write the helpers behind the tracker. Check one row, then the totals, then a sentence built from those answers.",
   prerequisites: [
-    "Know how to define, call, parameterize, and return from functions (Level 3 micro-lessons 1-5).",
-    "Understand the Study Tracker flat script from the Level 2 capstone (lesson-python-foundation-capstone)."
+    "Define a function, pass it values and return a result.",
+    "Trace the two counters in the previous tracker exercise."
   ],
-  testingFocus: "The sandbox tests each function in isolation — parse_row on a single row, total_minutes on a list, focus_sessions on the condition edge case, and format_summary on the combined result.",
-  objective: "Decompose a flat tracker script into four single-responsibility functions that produce the same output.",
+  testingFocus: "Each helper runs with new inputs. A repeated record counts again. Keep the supplied example for your printed summary.",
+  objective: "Write and test four small functions that turn study records into a readable summary.",
   whyItMatters: "Real codebases grow beyond one script. Decomposition is how you keep programs maintainable: each function is testable in isolation, debugged once, and reused without copying logic.",
   coreConcept: "Decomposition means splitting one block of code into smaller named pieces, each with one job. The original behavior stays the same, but each piece becomes independently testable and reusable. A well-decomposed function can be understood without reading the rest of the program.",
-  workedExample: "The flat capstone loop that calculates total_minutes AND focus_sessions AND builds the summary is split into three functions. total_minutes(records) only sums. focus_sessions(records) only counts. format_summary(n, t, f) only formats.",
-  guidedExercise: "Start with parse_row, which is the simplest: it takes one dictionary and returns a formatted string. Then write total_minutes using a for-loop accumulator. Then focus_sessions using a conditional counter. Finally write format_summary to compose all three.",
-  missionConnection: "The CLI Study Tracker's aggregation layer will use these exact four functions. Every future feature — filtering, reporting, exporting — will add new single-responsibility helpers in the same pattern.",
+  workedExample: "# The supplied noun helper adds s unless the count is 1.\n# These are the required answers from your format_summary.\n# format_summary(1, 1, 0)\n# 1 session, 1 minute, 0 focus sessions\n# format_summary(2, 75, 2)\n# 2 sessions, 75 minutes, 2 focus sessions\n\n# Use different quotes for the word inside an f-string.\nn = 2\nprint(f\"{n} {noun(n, 'session')}\")  # 2 sessions",
+  guidedExercise: "Use Practice to test parse_row on one record. Write one calculation at a time, running it on an empty list and on two identical records. Use the supplied noun helper separately for each count. Finally, remove extra print calls so only the summary appears.",
+  missionConnection: "Later you will read sessions from a file. A helper that accepts a list can work with those records as well as today’s examples.",
   reflectionPrompt: "Which of the four functions would be hardest to test if it also printed its result? How does returning data instead of printing it make the function more reusable?",
-  practiceStarter: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30},\n    {\"topic\": \"git\", \"minutes\": 15},\n    {\"topic\": \"python\", \"minutes\": 25},\n]\n\n# TODO: Define parse_row, total_minutes, focus_sessions, format_summary\n# Then call them to produce:\n# 3 sessions, 70 minutes, 1 focus session\n\nprint(\"replace this with the function calls\")",
+  practiceStarter: functionsCapstoneStarter,
   practiceExpected: "3 sessions, 70 minutes, 1 focus session",
-  practiceCheck: "If the output is empty or wrong, test each function in isolation. Does total_minutes return the correct sum? Does focus_sessions count correctly? Debug the smallest function first.",
+  practiceCheck: "If the minutes are right but the count is low, try two records of exactly 30 minutes. If the number is right but the words look wrong, try format_summary with zeros and ones. Keep the summary on a single line.",
   practiceReps: functionsCapstonePracticeReps,
   miniTitle: "Decompose the tracker into functions",
-  miniGoal: "Extract four single-responsibility functions from the flat Level 2 capstone script so each piece is independently testable.",
+  miniGoal: "Return a row label, a total, a focus count and a summary from four separate helpers. Use singular words for 1 and plural words for all other counts. Print only the summary for the supplied records.",
   miniSteps: [
-    "Define parse_row to format one session dictionary",
-    "Define total_minutes to sum all minutes",
-    "Define focus_sessions to count 30+ minute sessions",
-    "Define format_summary to build the output line",
-    "Call all four to reproduce the original capstone output"
+    "Check parse_row on a record in Practice",
+    "Sum all durations and count those of at least 30 minutes",
+    "Format the numbers, choosing each noun separately",
+    "Use the last three helpers to print one summary for the supplied records"
   ],
   miniDeliverables: [
     "Python file with four function definitions",
@@ -1027,54 +1085,76 @@ const functionsCapstoneLesson = proofLesson({
   requiredCodeIncludes: ["def parse_row", "def total_minutes", "def focus_sessions", "def format_summary", "return"],
   requiredOutputIncludes: ["3 sessions", "70 minutes", "1 focus"],
   runnerLanguage: "python",
-  runnerStarterCode: "sessions = [\n    {\"topic\": \"python\", \"minutes\": 30},\n    {\"topic\": \"git\", \"minutes\": 15},\n    {\"topic\": \"python\", \"minutes\": 25},\n]\n\n# TODO: Define parse_row, total_minutes, focus_sessions, format_summary\n# Then call them to produce:\n# 3 sessions, 70 minutes, 1 focus session\n\nprint(\"replace this with the function calls\")",
+  runnerStarterCode: functionsCapstoneStarter,
   runnerTestCode: [
-    "assert callable(parse_row), 'parse_row must be a function'",
-    "assert callable(total_minutes), 'total_minutes must be a function'",
-    "assert callable(focus_sessions), 'focus_sessions must be a function'",
-    "assert callable(format_summary), 'format_summary must be a function'",
-    "assert total_minutes(sessions) == 70, 'total_minutes should return 70'",
-    "assert focus_sessions(sessions) == 1, 'focus_sessions should return 1'",
-    "assert format_summary(3, 70, 1) == '3 sessions, 70 minutes, 1 focus session', 'format_summary must match expected'",
-    "print('functions-capstone passed')"
+    "assert 'parse_row' in globals() and callable(parse_row), 'Start by defining parse_row(row).'",
+    "assert 'total_minutes' in globals() and callable(total_minutes), 'Define total_minutes(records).'",
+    "assert 'focus_sessions' in globals() and callable(focus_sessions), 'Define focus_sessions(records).'",
+    "assert 'format_summary' in globals() and callable(format_summary), 'Define format_summary(n, t, f).'",
+    "assert parse_row({'topic': 'art', 'minutes': 10}) == 'art: 10 min', 'Return the topic, colon, space, minutes and min.'",
+    "assert total_minutes(sessions) == 70, 'Add every duration before returning the total.'",
+    "assert focus_sessions(sessions) == 1, 'Include exactly 30 in your count.'",
+    "assert total_minutes([]) == 0 and focus_sessions([]) == 0, 'Start at zero and return after the loop, even for an empty list.'",
+    "assert format_summary(3, 70, 1) == '3 sessions, 70 minutes, 1 focus session', 'Return the complete summary. Print it just once outside the function.'",
+    "assert format_summary(1, 1, 0) == '1 session, 1 minute, 0 focus sessions', 'Check each noun separately. Use the singular word only at 1.'"
   ].join("\n"),
+  runnerExpectedExact: "3 sessions, 70 minutes, 1 focus session",
   hiddenTests: [
     {
       id: "func-capstone-parse-row",
-      name: "parse_row formats a single row",
-      code: "assert parse_row({'topic': 'test', 'minutes': 10}) == 'test: 10 min', 'parse_row should format topic and minutes'"
-    },
-    {
-      id: "func-capstone-empty-inputs",
-      name: "Functions handle empty input",
-      code: "assert total_minutes([]) == 0, 'total_minutes([]) should be 0'\nassert focus_sessions([]) == 0, 'focus_sessions([]) should be 0'"
+      name: "Preserve each topic and duration",
+      code: [
+        "for title, duration in [('test', 10), ('New Skill', 0), ('New Skill', 65), ('art', 65)]:",
+        "    assert parse_row({'topic': title, 'minutes': duration}) == f'{title}: {duration} min', 'Read the topic and minutes from the row.'"
+      ].join("\n")
     },
     {
       id: "func-capstone-focus-edge",
-      name: "focus_sessions uses >= 30 edge case",
-      code: "assert focus_sessions([{'topic': 'x', 'minutes': 30}]) == 1, '30 minutes should count as focus'\nassert focus_sessions([{'topic': 'x', 'minutes': 29}]) == 0, '29 minutes should not count as focus'"
+      name: "Calculate from the provided records",
+      code: [
+        "for durations in ([], [0], [29], [30], [31], [29, 30, 31], [30, 30], [2, 5, 2], [64, 11, 32, 8], [30, 15, 25]):",
+        "    batch = [{'topic': 'reading', 'minutes': duration} for duration in durations]",
+        "    minutes_answer = total_minutes(batch)",
+        "    focus_answer = focus_sessions(batch)",
+        "    assert type(minutes_answer) is int and minutes_answer == sum(durations), 'Add all records in the supplied list.'",
+        "    assert type(focus_answer) is int and focus_answer == sum(duration >= 30 for duration in durations), 'Count each qualifying session once.'"
+      ].join("\n")
+    },
+    {
+      id: "func-capstone-format",
+      name: "Compose the summary from its arguments",
+      code: [
+        "assert format_summary(0, 0, 0) == '0 sessions, 0 minutes, 0 focus sessions', 'Build the line using each count and its own noun.'",
+        "assert format_summary(1, 34, 1) == '1 session, 34 minutes, 1 focus session', 'Build the line using each count and its own noun.'",
+        "assert format_summary(2, 60, 2) == '2 sessions, 60 minutes, 2 focus sessions', 'Build the line using each count and its own noun.'",
+        "assert format_summary(4, 49, 1) == '4 sessions, 49 minutes, 1 focus session', 'Build the line using each count and its own noun.'"
+      ].join("\n")
     }
   ],
   curriculum: {
     level: 3,
     sequence: 6,
-    version: "1.0.0",
+    version: "2.0.0",
     lessonKind: "proof_pack",
     teaches: ["py.single_responsibility.basic", "py.decomposition.helper_function"],
-    requires: ["py.function.def", "py.parameter", "py.return"],
+    requires: ["py.function.def", "py.parameter", "py.return", "py.for_loop", "py.if_else", "py.record.list_of_dicts", "py.f_string"],
     visibleCodeConcepts: ["py.decomposition.helper_function", "py.single_responsibility.basic", "py.function.def", "py.parameter", "py.return"],
     quizConcepts: ["py.decomposition.helper_function", "py.single_responsibility.basic"],
-    usesButDoesNotTeach: ["py.for_loop", "py.dict.literal", "py.f_string", "py.list.append", "py.assertion"],
+    usesButDoesNotTeach: ["py.assertion"],
     proofOutputs: ["terminal_stdout"]
   },
   codeShape: [
-    "# Flat version (Level 2 capstone): all logic in one block",
+    "# One loop from Level 2 updates both numbers.",
+    "total_minutes = 0",
+    "focus_count = 0",
     "for session in sessions:",
     "    total_minutes += session['minutes']",
     "    if session['minutes'] >= 30:",
     "        focus_count += 1",
     "",
-    "# Decomposed version: each step is its own function",
+    "# Now give each job its own function. Replace the dots with code.",
+    "def parse_row(row):",
+    "    ...  # format one row",
     "def total_minutes(records):",
     "    ...  # loop and sum",
     "def focus_sessions(records):",
@@ -1094,9 +1174,9 @@ functionsCapstoneLesson.depth = {
       definition: "Breaking a larger block of code into smaller, named helper functions, each with a single responsibility.",
       mentalModel: "Think of a chef's kitchen: one person chops (parse_row), one person stirs (total_minutes), one person tastes (focus_sessions), and one person plates (format_summary). Each station is independent but contributes to the same dish.",
       syntaxShape: "def helper_name(inputs):\n    # one job\n    return result",
-      tinyExample: "def total_minutes(records):\n    return sum(r['minutes'] for r in records)",
+      tinyExample: "def total_minutes(records):\n    total = 0\n    for row in records:\n        total = total + row['minutes']\n    return total",
       commonMistake: "Creating a function that does two things at once (e.g., summing minutes AND printing the result inside the same function body).",
-      repairHint: "If you cannot name the function's single job in five words, it does too much. Split it.",
+      repairHint: "Name one rule you might change. If changing how the message looks could also change the sum, separate the two jobs.",
       usedIn: ["learn", "practice", "code_lab"]
     },
     {
@@ -1106,7 +1186,7 @@ functionsCapstoneLesson.depth = {
       syntaxShape: "Not a specific syntax — a design principle applied when choosing what code to put inside a function.",
       tinyExample: "total_minutes only sums minutes; it does not count focus sessions.",
       commonMistake: "Writing a function that aggregates, filters, formats, and prints all at once.",
-      repairHint: "Look at the function body. If you find a for loop, an if statement, AND a print call together, the function likely breaks single responsibility. Extract the output logic into a separate function.",
+      repairHint: "Try calculating a total without displaying it. Can another caller reuse the answer? Move the final print outside the calculation.",
       usedIn: ["learn", "practice"]
     }
   ],
@@ -1124,7 +1204,7 @@ functionsCapstoneLesson.depth = {
         "summary = f\"{len(sessions)} sessions, {total_minutes} minutes, {focus_count} focus session\"",
       ].join("\n"),
       conceptIds: ["py.decomposition.helper_function"],
-      explanation: "The flat version does three things in one loop: sum minutes, count focus sessions, and prepare the summary string. If a bug appears in the focus count, you edit inside the same loop that handles totals.",
+      explanation: "The loop adds minutes and counts focus sessions. The following line builds the summary. The shorter update total_minutes += value means total_minutes = total_minutes + value for this integer counter.",
       learnerShouldBeAbleToSay: "This block mixes summing, counting, and formatting — three responsibilities in one place"
     },
     {
@@ -1166,7 +1246,7 @@ functionsCapstoneLesson.depth = {
   guidedEdits: [
     {
       id: "g-fcap-1",
-      instruction: "Change the focus threshold from 30 to 25 minutes in the focus_sessions function. Re-run and observe the output change from 1 to 2 focus sessions.",
+      instruction: "In Practice, edit the first worked program. Change the focus threshold from 30 to 25 minutes and predict which answer changes.",
       conceptIds: ["py.single_responsibility.basic"],
       targetCodeFragment: "if r['minutes'] >= 30:",
       expectedObservation: "The focus count changes because only the focus_sessions function needs editing. The other three functions are unchanged.",
@@ -1174,7 +1254,7 @@ functionsCapstoneLesson.depth = {
     },
     {
       id: "g-fcap-2",
-      instruction: "Add a new session with minutes 45 to the sessions list. Predict whether focus_sessions changes before running.",
+      instruction: "Restore the 30-minute rule in Practice. Add a session of 45 minutes and predict both new numbers before running.",
       conceptIds: ["py.decomposition.helper_function"],
       targetCodeFragment: '    {"topic": "python", "minutes": 25},',
       expectedObservation: "The total becomes 115 and focus sessions become 2, computed automatically by independent functions.",
@@ -1186,7 +1266,7 @@ functionsCapstoneLesson.depth = {
       id: "e-fcap-1",
       conceptIds: ["py.single_responsibility.basic"],
       brokenExample: "def total_minutes(records):\n    total = 0\n    for r in records:\n        total += r['minutes']\n        if r['minutes'] >= 30:\n            count += 1\n    return total",
-      symptom: "focus_sessions(records) returns 0 or raises NameError because 'count' was defined inside total_minutes.",
+      symptom: "The first long session raises UnboundLocalError. Python tried to add 1 to count before it had a value.",
       likelyCause: "Putting focus-counting logic inside the total_minutes function, which breaks single responsibility.",
       fixStrategy: "Remove the focus-counting block from total_minutes and put it in its own function focus_sessions."
     }
@@ -1195,8 +1275,8 @@ functionsCapstoneLesson.depth = {
     story: "The four helper functions — parse_row, total_minutes, focus_sessions, format_summary — are the foundation of the CLI Study Tracker's data pipeline.",
     usesConcepts: ["py.decomposition.helper_function", "py.single_responsibility.basic"],
     learnerOwns: ["parse_row", "total_minutes", "focus_sessions", "format_summary"],
-    checkerOwns: ["func-capstone-parse-row", "func-capstone-empty-inputs", "func-capstone-focus-edge"],
-    runExpectation: "prints functions-capstone passed"
+    checkerOwns: ["fresh rows and lists", "new combinations of counts and durations"],
+    runExpectation: "Print just 3 sessions, 70 minutes, 1 focus session"
   },
   understandingProofPrompt: "Explain how decomposing the flat tracker script into four functions improves testability. Give one specific example of a bug that would be easier to fix in the decomposed version than in the flat version.",
   exitTicket: [

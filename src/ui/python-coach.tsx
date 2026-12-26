@@ -1,3 +1,4 @@
+import { bridges } from "@/content/python/bridges";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { Link } from "expo-router";
@@ -12,9 +13,22 @@ export function Coach({ lesson, previous, instructor = false }: {
   lesson: Lesson; previous?: Lesson; instructor?: boolean;
 }) {
   const [step, setStep] = useState(0);
+  const [showBridge, setShowBridge] = useState(false);
+  const bridge = bridges[lesson.id.slice("lesson-python-".length)];
   const notes = teachingNotes(lesson);
   if (!notes.opening) return null;
   return <View style={{ gap: spacing.sm }}>
+    {bridge && <>
+      <ButtonShell variant="tertiary" accessibilityState={{ expanded: showBridge }}
+        onPress={() => setShowBridge(value => !value)}>
+        {showBridge ? "Close the short example" : "Preview a new idea"}
+      </ButtonShell>
+      {showBridge && <SubPanel>
+        <BodyText>{bridge.idea}</BodyText>
+        <Text selectable style={{ color: colors.ink, fontFamily: "monospace" }}>{bridge.example}</Text>
+        <MutedText>{bridge.predict}</MutedText>
+      </SubPanel>}
+    </>}
     <ButtonShell variant="tertiary" accessibilityState={{ expanded: step > 0 }}
       onPress={() => setStep(step ? 0 : 1)}>
       {instructor ? (step ? "Close teaching guide" : "Teaching guide") : (step ? "Hide help" : "I need a hint")}

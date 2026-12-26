@@ -22,23 +22,38 @@ export function isCurrentLabLanguage(run: { lessonId: string; language: RunnerLa
   return !convertedLabs.has(run.lessonId) || run.language === "python";
 }
 
-// Earlier checks accepted a constant total or a list of test names. Keep
-// those achievements in history without describing them as current proof.
-const changedStarter = new Set(["lesson-python-loops", "lesson-python-pytest-ci"]);
+// This is a draft-key version, distinct from the assessment version below.
+// The old drafts remain available in the previous-work panel and backups.
+const changedStarter = new Set([
+  "lesson-python-loops", "lesson-python-pytest-ci", "lesson-python-decisions",
+  "lesson-python-foundation-capstone", "lesson-python-api-caching"
+]);
+
+// The two earlier decision labs already have v2 receipts. Treat all new
+// checks as one revision, including the compatible functions draft.
+const currentChecks = new Set([
+  "lesson-python-assignment", "lesson-python-numbers", "lesson-python-strings",
+  "lesson-python-fstrings", "lesson-python-sqlite-persistence",
+  "lesson-python-why-functions", "lesson-python-def-call", "lesson-python-parameters", "lesson-python-print-vs-return",
+  "lesson-python-decisions", "lesson-python-foundation-capstone",
+  "lesson-python-functions-capstone", "lesson-python-api-caching"
+]);
 
 // Keep compatible drafts editable. Every changed same-language grading
 // contract needs a new receipt even when the editor and lesson ID stay put.
 const revised = new Set([
   ...changedStarter,
+  ...currentChecks,
   ...[
     "zero-files-folders", "zero-terminal", "zero-change-rerun", "zero-first-error",
-    "lists", "dicts", "list-of-dicts", "decisions", "foundation-capstone",
+    "lists", "dicts", "list-of-dicts",
     "strings-cleanup", "return", "core-review", "professional-review", "integration-review"
   ].map(slug => "lesson-python-" + slug)
 ]);
 
 export function visibleCheckId(lessonId: string, slug: string): string {
-  return slug + (revised.has(lessonId) ? "-v2" : "") + "-visible-check";
+  const version = currentChecks.has(lessonId) ? "-v3" : revised.has(lessonId) ? "-v2" : "";
+  return slug + version + "-visible-check";
 }
 
 export function needsFreshProof(lessonId: string): boolean {

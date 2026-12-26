@@ -2,7 +2,7 @@ import type { Lesson } from "@/domain/types";
 
 // A familiar situation before the formal vocabulary. Keys follow existing lesson IDs.
 export const introductions: Record<string, string> = {
-  "zero-files-folders": "Start with a message. In print(\"Hi!\") the parentheses hold what to display. Change Hi! inside the quotes, then run it. A file lets you keep those instructions.",
+  "zero-files-folders": "Start with a message. In print(\"Hello!\") the parentheses hold what to display. Change Hello! inside the quotes, then run it. A file lets you keep those instructions.",
   "zero-terminal": "Imagine typing a question and getting a reply. The command is what you type. The output is what the program sends back.",
   "zero-first-script": "Give the computer a message. Can you change just one word and predict what will appear?",
   "zero-change-rerun": "Seeing the old message? Editing the words and running the new instructions are separate steps.",
@@ -17,7 +17,7 @@ export const introductions: Record<string, string> = {
   dicts: "A price tag pairs a label with a value. Look up the price by its label instead of remembering a position.",
   "list-of-dicts": "Imagine a shelf of labeled boxes. Pick a box by position, then read a label on that box.",
   "strings-cleanup": "A stray space can split one name into two groups. Remove extra spaces at the ends before comparing names.",
-  decisions: "A ticket costs less for ages under 12. Try ages 11 and 12 to see exactly where the price changes.",
+  decisions: "A focused session lasts at least 30 minutes. Which of 29, 30 and 31 count? Try to explain your choice before running the program.",
   loops: "Start with $0. Add $10, then $5. The same total grows from 0 to 10 to 15. That running total is called an accumulator.",
   "foundation-capstone": "Track two things on one walk through your records. Add every minute, but count only sessions that meet the goal.",
   "why-functions": "If the price rule changes, would you like to fix it once or in five places? Give the rule a name and reuse it.",

@@ -18,7 +18,7 @@ export const level0Lessons: Lesson[] = [
     slug: "python-zero-files-folders",
     title: "Files, Folders, and Extensions",
     summary: "Make Python display a greeting. Then use the same trick to answer a question about a file.",
-    bodyMarkdown: "Try print(\"Hello!\") in Practice. Python reads print as “show this”. The parentheses hold what to show. The two quotes mark where the text starts and ends. Only Hello! appears on the screen. Change the greeting and run it again. You can always change it back.",
+    bodyMarkdown: "In Practice, run print(\"Hello!\"). Python reads print as “show this”. The parentheses hold what to show. Matching quotes mark the text. Only Hello! appears. Add a second print line with a different greeting. Run again to see both messages, one per line.\n\nA line starting with # is a note for people. Python skips it. Run shows what your program does. In Code Lab, choose Run checks to compare your answer with the task.",
     estimatedMinutes: 5,
     difficulty: "foundation",
     skillIds: ["skill-python-basics"],
@@ -34,7 +34,7 @@ export const level0Lessons: Lesson[] = [
     whyItMatters: "A message lets you see what your code did. A filename helps you find your code again.",
     coreConcept: "A file stores work, like a single document. A folder holds files. A path is the address of a file. The ending .py is a label called an extension. Changing a label never rewrites the contents.",
     workedExample: "print(\"Hello!\") displays Hello! In notes/plan.py, notes is the folder and plan.py is the file. The extension is .py. This exercise asks you to display only the letters py.",
-    guidedExercise: "Run the greeting and change Hello! to a word you like. For the check, replace that word with the letters after the last dot in main.py.",
+    guidedExercise: "Change Hello! to a made-up name and run again. Then look at main.py. What letters follow the last dot? In Code Lab print only those letters.",
     missionConnection: "This helps you locate script files before executing them.",
     reflectionPrompt: "Which characters in print(\"Hi\") appear on the screen? Where would you look for a file called notes/plan.py?",
     practiceStarter: "# Predict what appears. Then run the line below.\nprint(\"Hello!\")",
@@ -65,13 +65,13 @@ export const level0Lessons: Lesson[] = [
       {
         tier: "transfer",
         starterCode: "# New context: your Study Tracker saves session data in /workspace/tracker/sessions.txt\n# Print just the extension of sessions.txt on one line.\nprint(\"\")",
-        expectedOutput: "One line reading exactly txt",
+        expectedOutput: "txt",
         checkYourAnswer: "Same idea, different file type: the extension is the letters after the last dot, so the line should be exactly txt."
       },
       {
         tier: "diagnose",
         starterCode: "# A classmate printed this answer for the main.py extension question:\n# .py\n# The check failed. Print a corrected answer on one line.\nprint(\"\")",
-        expectedOutput: "One line reading exactly py",
+        expectedOutput: "py",
         checkYourAnswer: "The dot separates the name from its ending. The requested answer here is only the letters."
       }
     ],
@@ -115,10 +115,10 @@ export const level0Lessons: Lesson[] = [
     objective: "Tell the prompt, the command and the result apart.",
     whyItMatters: "When you follow instructions on a computer, you need to know which words to type.",
     coreConcept: "The prompt is already on screen. You type the command after it. The program produces the output.",
-    workedExample: "$ python hello.py\nhello\n\nOnly python hello.py was typed. The second line came from print(\"hello\") inside the file.",
-    guidedExercise: "In Practice, change the text between the quotes to show just the command. In a real terminal you would type that command directly.",
+    workedExample: "$ python hello.py\nhello\n\nRead the first line in two parts. The $ is already there. You type python hello.py. The next line shows what the program printed.",
+    guidedExercise: "Remove the prompt symbol and its space from the message. Here print displays your answer. On a computer you would type python hello.py directly into a terminal to run the file.",
     missionConnection: "This prepares you for writing CLI arguments.",
-    reflectionPrompt: "How do you tell a prompt symbol apart from the command itself?",
+    reflectionPrompt: "The terminal shows $ python bell.py and then Ring! on another line. Which words would you type to run it again?",
     practiceStarter: "# Terminal example:\n# $ python hello.py\n# hello\n# Remove the prompt and its space from the message.\nprint(\"$ python hello.py\")",
     practiceExpected: "python hello.py",
     practiceCheck: "Your line should start with python and end with hello.py. The dollar sign belongs to the terminal.",
@@ -147,13 +147,13 @@ export const level0Lessons: Lesson[] = [
       {
         tier: "transfer",
         starterCode: "# New context: your Study Tracker script is named tracker.py.\n# Print the command (without the prompt symbol) that runs it.\nprint(\"\")",
-        expectedOutput: "One line reading exactly python tracker.py",
+        expectedOutput: "python tracker.py",
         checkYourAnswer: "Same command shape, different script: python first, then the script path, so the line should be exactly python tracker.py."
       },
       {
         tier: "diagnose",
         starterCode: "# A classmate typed this at the terminal and got an error:\n# $ python hello.py\n# Print the corrected command on one line.\nprint(\"\")",
-        expectedOutput: "One line reading exactly python hello.py",
+        expectedOutput: "python hello.py",
         checkYourAnswer: "The $ was already on screen as the prompt; typing it again makes the terminal look for a program named $."
       }
     ],
@@ -187,7 +187,7 @@ export const level0Lessons: Lesson[] = [
     skillIds: ["skill-python-basics"],
     quizId: "quiz-python-zero-first-script",
     desktopTask: "Fill in the starter script's missing text and run it to print the literal string.",
-    evidencePrompt: "Provide the terminal transcript showing the printed output.",
+    evidencePrompt: "Copy the exact output and explain why the quote marks disappear.",
     language: "Python",
     tools: ["Python CLI", "Script"],
     synopsis: "You are running your first script file.",
@@ -202,9 +202,9 @@ export const level0Lessons: Lesson[] = [
     whyItMatters: "Every python project runs scripts to perform work.",
     coreConcept: "Each print displays its message. With two print lines, the top message appears first.",
     workedExample: 'print("lake") displays lake. The quotes mark where the text begins and ends. They are not part of the message.',
-    guidedExercise: "Fill in the missing text between the quotes so the print statement outputs 'first run'.",
+    guidedExercise: "Change lake to a word of your choice in Practice. Then use the Code Lab starter and display the two lowercase words first run, with one space between them.",
     missionConnection: "Enables executing files from the command line.",
-    reflectionPrompt: "What does the print function output to?",
+    reflectionPrompt: "If the code has two print lines, which message appears first? How would you swap them?",
     practiceStarter: '# Predict the exact letters that appear.\nprint("lake")',
     practiceExpected: "lake",
     practiceCheck: "The terminal should show lake. The quote marks surround the text in the program only.",
@@ -225,7 +225,7 @@ export const level0Lessons: Lesson[] = [
       {
         tier: "transfer",
         starterCode: "# New context: the Study Tracker greets the learner when it starts.\n# Print the greeting welcome back on one line.\nprint(\"\")",
-        expectedOutput: "The terminal shows the phrase welcome back on its own line",
+        expectedOutput: "welcome back",
         checkYourAnswer: "Same print-a-literal skill, different message: the text between the quotes is exactly what appears on screen."
       }
     ],
@@ -247,14 +247,14 @@ export const level0Lessons: Lesson[] = [
       version: "1.0.0",
       lessonKind: "run_file",
       teaches: ["tool.feedback_loop.rerun"],
-      requires: [],
+      requires: ["py.script.run", "py.print.literal"],
       visibleCodeConcepts: ["tool.feedback_loop.rerun"]
     },
     moduleId: "module-python-core",
     slug: "python-zero-change-rerun",
     title: "The Change-and-Rerun Loop",
-    summary: "Use edit-run-inspect cycle as the core loop of coding.",
-    bodyMarkdown: "Change code, save the file, run the command, inspect stdout or stderr, and repeat.",
+    summary: "Change one line, then check what actually changed on the screen.",
+    bodyMarkdown: "Run the starter once and read the message. Edit just the words between the quotes. Predict the next output before running again. In ProofPath the Run button uses the text in your editor. On a desktop, save the file before you run it from a terminal.",
     estimatedMinutes: 5,
     difficulty: "foundation",
     skillIds: ["skill-python-basics"],
@@ -266,18 +266,18 @@ export const level0Lessons: Lesson[] = [
     synopsis: "You are practicing the fundamental development loop.",
     prerequisites: ["Running script from previous lesson.", "Understanding standard output streams."],
     testingFocus: "You will test that stdout is updated to 'rerun success'.",
-    objective: "Implement edit-save-run cycle.",
+    objective: "Change a message and confirm the next run shows the new text.",
     whyItMatters: "A small change is easy to check. Run again to see how it changed the output.",
     coreConcept: "Making changes requires saving and executing again to see updates.",
-    workedExample: "Editing print('hello') to print('rerun') and executing updates stdout.",
+    workedExample: "print(\"Gate 1\")\n# First run shows Gate 1.\n# Change just 1 to 2 and run again. What will you see?",
     guidedExercise: "Change the printed string to 'rerun success'.",
     missionConnection: "Builds the foundational edit loop.",
-    reflectionPrompt: "Why must you save before running the script?",
+    reflectionPrompt: "If you see the old greeting after an edit, which file and run would you check first?",
     practiceStarter: "# Change the greeting to rerun success.\nprint(\"hello\")",
     practiceExpected: "rerun success",
     practiceCheck: "Check the spelling in the quotes. Run the edited line again. In a desktop editor, save the file before running it.",
     miniTitle: "Change and rerun",
-    miniGoal: "Edit script and rerun.",
+    miniGoal: "Change hello to rerun success and run the program again.",
     miniSteps: ["Print 'rerun success'", "Save the modified script file", "Rerun the script to verify the output"],
     miniDeliverables: ["Script printing 'rerun success'", "Rerun verification check output", "Understanding file save and run cycle"],
     verifierCommand: "python rerun.py",
@@ -293,8 +293,8 @@ export const level0Lessons: Lesson[] = [
       {
         tier: "transfer",
         starterCode: "# The Study Tracker should confirm each save.\n# Edit the printed message to: sessions saved\n# Save, then run again and compare the output.\nprint(\"hello\")",
-        expectedOutput: "After saving, rerunning prints the new phrase sessions saved instead of hello",
-        checkYourAnswer: "The edit-save-run loop is the same in every project: the output only changes once the file is saved and rerun."
+        expectedOutput: "sessions saved",
+        checkYourAnswer: "In this editor, run again after changing the message. On a desktop, also save the file before running it in a terminal."
       }
     ],
     hiddenTests: [
@@ -315,14 +315,14 @@ export const level0Lessons: Lesson[] = [
       lessonKind: "run_file",
       intentionalFailure: true,
       teaches: ["debug.syntax_error.basic", "debug.line_number.basic", "stderr.basic"],
-      requires: [],
+      requires: ["py.print.literal", "tool.feedback_loop.rerun"],
       visibleCodeConcepts: ["debug.syntax_error.basic", "debug.line_number.basic", "stderr.basic"]
     },
     moduleId: "module-python-core",
     slug: "python-zero-first-error",
     title: "Your First Syntax Error",
-    summary: "Read a basic syntax traceback calmly without panic.",
-    bodyMarkdown: "SyntaxError means code violated language rules. Locate the file name, line number, and stderr detail.",
+    summary: "Use an error message to find and fix an unfinished line.",
+    bodyMarkdown: "The starter is broken on purpose. Run it once. A SyntaxError means Python could not read an instruction. The error message, often shown under stderr, is a clue. Find the line number and check where each pair of quotes or parentheses closes. A line beginning with # still counts as a line.",
     estimatedMinutes: 5,
     difficulty: "foundation",
     skillIds: ["skill-python-basics"],
@@ -334,18 +334,18 @@ export const level0Lessons: Lesson[] = [
     synopsis: "You are learning to read syntax errors.",
     prerequisites: ["Running and editing files from previous lesson.", "Be familiar with saving files in editor."],
     testingFocus: "You will test that the syntax error is resolved and stdout is clean.",
-    objective: "Read tracebacks and resolve basic syntax errors.",
+    objective: "Find the unfinished message and fix it with one character.",
     whyItMatters: "An error gives you a clue about where to look. The problem might start earlier than the line Python points to.",
     coreConcept: "Python needs matching quotes. A SyntaxError means it could not read an instruction. Look at the indicated line and the one above it.",
-    workedExample: "print('hello) causes a SyntaxError on that line due to missing quote.",
-    guidedExercise: "Fix the unclosed string syntax error in the starter code.",
+    workedExample: "# Broken line: print(\"Start)\n# The opening quote has no partner.\n# Put the missing quote after the t.\nprint(\"Start\")",
+    guidedExercise: "Read the message before changing anything. Find the opening quote and point to where its partner belongs. Make that single edit, then run again.",
     missionConnection: "Builds debugging confidence.",
     reflectionPrompt: "How does the line number help in tracebacks?",
     practiceStarter: "# First run the line and read the error. Then close the quote.\nprint(\"fixed syntax)",
     practiceExpected: "fixed syntax",
-    practiceCheck: "Verify syntax error is resolved and prints 'fixed syntax' cleanly. Check matching quotes.",
+    practiceCheck: "You should see fixed syntax by itself. If the error remains, check that the two quotes match and that the closing parenthesis is outside them.",
     miniTitle: "Fix syntax error",
-    miniGoal: "Resolve SyntaxError.",
+    miniGoal: "Close the unfinished message so the program prints fixed syntax.",
     miniSteps: ["Locate line with SyntaxError", "Fix unclosed string in print", "Rerun the script to verify the output"],
     miniDeliverables: ["Script printing 'fixed syntax' without errors", "Rerun verification check output", "Understand SyntaxError traceback details"],
     verifierCommand: "python error.py",
@@ -361,7 +361,7 @@ export const level0Lessons: Lesson[] = [
       {
         tier: "transfer",
         starterCode: "# New context: the Study Tracker prints a status line, but this one has\n# the same kind of syntax error you just fixed.\n# Read the error, fix the quote, and make it print: sessions saved\nprint(\"sessions saved)",
-        expectedOutput: "After closing the quote, the script runs and prints sessions saved with no traceback",
+        expectedOutput: "sessions saved",
         checkYourAnswer: "Same diagnosis in a new file: the traceback names the line; every opening quote needs a closing quote."
       }
     ],
@@ -584,9 +584,9 @@ level0Lessons[2].depth = {
   guidedEdits: [
     {
       id: "g-run-1",
-      instruction: "Change print statement string to 'hello' inside the quotes.",
+      instruction: "In Practice, change lake to hello inside the quotes. Predict the letters you will see.",
       conceptIds: ["py.print.literal"],
-      targetCodeFragment: 'print("first run")',
+      targetCodeFragment: 'print("lake")',
       expectedObservation: "The terminal prints hello when run.",
       wrongTurnHint: "Ensure the letters hello are typed inside double quotes."
     }
@@ -608,7 +608,7 @@ level0Lessons[2].depth = {
     checkerOwns: ["check-first-run"],
     runExpectation: "first run"
   },
-  understandingProofPrompt: "What happens when you run a script that does not contain any print statements?",
+  understandingProofPrompt: "What do the quotes tell Python, and which characters appear in the output?",
   exitTicket: [
     "I can print literal values to standard output.",
     "I can execute python scripts from the terminal."
@@ -668,7 +668,7 @@ level0Lessons[3].depth = {
     checkerOwns: ["check-rerun-success"],
     runExpectation: "rerun success"
   },
-  understandingProofPrompt: "Why does running a script without saving it output the old behavior?",
+  understandingProofPrompt: "In a desktop editor, how could you see whether the terminal ran the file you just changed?",
   exitTicket: [
     "I understand the edit-save-run cycle.",
     "I know how to confirm changes are saved before rerunning."
@@ -702,7 +702,7 @@ level0Lessons[4].depth = {
     },
     {
       conceptId: "stderr.basic",
-      definition: "The standard output stream dedicated to printing errors, failures, and diagnostic tracebacks.",
+      definition: "The standard error stream, called stderr, carries error messages. Ordinary printed results go to standard output, called stdout.",
       mentalModel: "Think of stderr as a red warning light flashing on the dashboard separate from normal gauges.",
       syntaxShape: "stderr details",
       tinyExample: "Traceback (most recent call last):",

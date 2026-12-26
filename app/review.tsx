@@ -1,3 +1,6 @@
+import { retrievalTasks } from "@/content/python/retrieval";
+import { pythonReviewDate } from "@/domain/python-review";
+import { PythonRehearsal } from "@/ui/python-rehearsal";
 import { Link, Redirect } from "expo-router";
 import { useState } from "react";
 import { TextInput } from "react-native";
@@ -23,6 +26,11 @@ export default function ReviewQueueScreen() {
   const { isSaving, progress, markReviewHint, recordRecallReview, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const content = getContentForRole(contentPack, roleTarget.id);
+  const weekly = Object.entries(retrievalTasks).flatMap(([id, task]) => {
+    if (!content.lessons.some(lesson => lesson.id === id)) return [];
+    const dueAt = pythonReviewDate(progress, id);
+    return dueAt === undefined ? [] : [{ id, task, dueAt }];
+  });
   const cards = getReviewCards(content, progress);
   const due = cards.filter(card => card.isDue);
   const upcoming = cards.filter(card => !card.isDue).slice(0, 5);
@@ -39,6 +47,13 @@ export default function ReviewQueueScreen() {
 
   return (
     <Screen eyebrow={roleTarget.title} title="Review queue" resetKey={key ?? "done"}>
+      {weekly.length > 0 && <Panel>
+        <SectionTitle>Python follow-ups</SectionTitle>
+        <MutedText>Optional practice seven days after your first local check. You can repeat it. It does not change your review schedule.</MutedText>
+        {weekly.map(({ id, task, dueAt }) => Date.now() >= dueAt
+          ? <PythonRehearsal key={id} id={id + "-weekly"} task={task} delayed />
+          : <MutedText key={id}>{task.title} · available {new Date(dueAt).toLocaleString()}</MutedText>)}
+      </Panel>}
       {event ? (
         <MutedText accessibilityLiveRegion="polite">
           {event.assisted ? "Reviewed with a hint" : "Reviewed without a hint"} · Next recall {new Date(event.nextDueAt).toLocaleDateString()}

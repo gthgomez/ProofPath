@@ -24,7 +24,6 @@ type Repair = [
 
 const repairs: Repair[] = [
   ["zero-first-error", 1, "SyntaxError", [['print("sessions saved)', 'print("sessions saved")']], "sessions saved"],
-  ["assignment", 3, "TypeError", [['minutes = "30"', "minutes = 30"]], "<class 'int'>\nFive more minutes is\n35"],
   ["lists", 3, "IndexError", [["items[3]", "items[0]"]], "Item read from list\n10"],
   ["dicts", 3, "KeyError", [["session['name']", "session['topic']"]], "python"],
   ["def-call", 3, "SyntaxError", [["def log_session()", "def log_session():"]], "study session logged"],
@@ -78,6 +77,29 @@ it.each(repairs)("repairs %s practice %i after the intended %s", async (lesson, 
   const retry = await run(fixed);
   expect(retry.passed, retry.stderr).toBe(true);
   expect(retry.stdout.trim().endsWith(expected), retry.stdout).toBe(true);
+}, 35000);
+
+it("exposes the assignment's wrong type before arithmetic and proves the repair works with addition", async () => {
+  const id = "lesson-python-assignment";
+  const workshop = contentPack.lessons.find(item => item.id === id)!.workshop;
+  const rep = workshop.practiceReps![2]!;
+  const spec = { ...workshop.miniProject.runnerSpec, timeoutMs: 30000,
+    hiddenTests: [], visibleTests: [], expectedOutput: [] };
+  const run = (code: string) => runLessonSandbox(spec, id, code, undefined, "run_file");
+  const original = await run(rep.starterCode);
+  expect(original.passed).toBe(true);
+  expect(original.stdout.trim()).toBe("30\n<class 'str'>");
+  const repaired = rep.starterCode.replace('minutes = "30"', "minutes = 30");
+  const result = await run(repaired);
+  expect(result.passed).toBe(true);
+  expect(result.stdout.trim()).toBe(rep.expectedOutput);
+  const addition = '\nprint("Five more minutes is")\nprint(minutes + 5)';
+  const failure = await run(rep.starterCode + addition);
+  expect(failure.passed).toBe(false);
+  expect(failure.stderr).toContain("TypeError:");
+  const success = await run(repaired + addition);
+  expect(success.passed).toBe(true);
+  expect(success.stdout.trim()).toBe("30\n<class 'int'>\nFive more minutes is\n35");
 }, 35000);
 
 it("checks a different repair and ordered output after a first-script explanation", async () => {

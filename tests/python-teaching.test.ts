@@ -84,7 +84,7 @@ it.each(["loops", "pytest-ci"])("retains old %s drafts separately and requires a
 }, 35000);
 
 it.each(["zero-files-folders", "zero-terminal", "zero-change-rerun", "zero-first-error", "lists", "dicts",
-  "list-of-dicts", "decisions", "foundation-capstone", "strings-cleanup", "return", "core-review",
+  "list-of-dicts", "strings-cleanup", "return", "core-review",
   "professional-review", "integration-review"])("keeps %s drafts but requires current results and artifacts", slug => {
   const lessonId = "lesson-python-" + slug;
   const spec = lessons.find(l => l.id === lessonId)!.workshop.miniProject.runnerSpec;
@@ -96,3 +96,21 @@ it.each(["zero-files-folders", "zero-terminal", "zero-change-rerun", "zero-first
     expect(currentLabAttempt({ ...run, visibleCheckResults: checks })).toBe(current);
   }
 });
+
+it.each(["decisions", "foundation-capstone", "functions-capstone", "api-caching",
+  "why-functions", "def-call", "parameters", "print-vs-return"])(
+  "separates earlier %s drafts and receipts from current checks", slug => {
+    const lessonId = "lesson-python-" + slug;
+    const spec = lessons.find(l => l.id === lessonId)!.workshop.miniProject.runnerSpec;
+    expect(labDraftId(lessonId, "python")).toBe(["decisions", "foundation-capstone", "api-caching"].includes(slug) ? lessonId + ":v2" : lessonId);
+    const run = { lessonId, language: spec.language, runMode: "run_checks", passed: true };
+    const currentId = "python-" + slug + "-v3-visible-check";
+    expect(spec.visibleTests[0].id).toBe(currentId);
+    for (const version of ["", "-v2", "-v3"]) {
+      const checks = [{ id: "python-" + slug + version + "-visible-check", passed: true }];
+      expect(currentLabAttempt({ ...run, testResults: checks })).toBe(version === "-v3");
+      expect(currentLabAttempt({ ...run, visibleCheckResults: checks })).toBe(version === "-v3");
+    }
+    expect(currentLabAttempt({ ...run, testResults: [{ id: currentId, passed: false }] })).toBe(false);
+  }
+);

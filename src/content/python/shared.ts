@@ -362,6 +362,12 @@ export function proofLesson(input: ProofLessonInput): Lesson {
       input.practiceReps
     )
   };
+  // The first four levels already ask for a specific prediction or example.
+  // The general portfolio rubric comes after these learner-facing questions.
+  if (input.id.startsWith("lesson-python-") && input.curriculum && input.curriculum.level <= 3) {
+    baseLesson.workshop.guidedExercise = input.guidedExercise;
+    baseLesson.workshop.reflectionPrompt = input.reflectionPrompt;
+  }
   return baseLesson;
 }
 

@@ -226,7 +226,7 @@ export function buildCiWorkflowDiagnosisTask(): WorkspaceTask {
  */
 export const studyTrackerFullJourneyTask: WorkspaceTask = {
   id: "task-study-tracker-full-journey",
-  version: "2.0.0",
+  version: "2.1.0",
   title: "Full-Stack Study Tracker: Python, SQL, TypeScript & Git",
   requirements: [
     "Python 3.9+ on your PATH (python3 or python)",
@@ -239,7 +239,7 @@ export const studyTrackerFullJourneyTask: WorkspaceTask = {
     "Reconstruct every file below, preserving its path.",
     "Run `npm install` once to fetch the TypeScript compiler.",
     "Read README.md, then run `python3 verify_journey.py`.",
-    "Repair the weekly_summary view in schema.sql so it aggregates by week.",
+    "Repair weekly_summary in schema.sql. Keep one row per ISO week and topic, including weeks that cross New Year.",
     "Re-run the verifier until every check passes, then paste the printed JSON manifest back into ProofPath."
   ],
   files: [
@@ -247,37 +247,41 @@ export const studyTrackerFullJourneyTask: WorkspaceTask = {
       path: "README.md",
       content: `# Full-Stack Study Tracker
 
-One small project that ties four skills together:
+A learner studied Python for 30 minutes on 29 December 2025 and 45 minutes
+on 1 January 2026. The report must show one row for 2026-W01, with two
+sessions and 75 minutes. Another subject studied on those dates needs its own row.
 
-- **Python** - validate session input, persist it, and compute deterministic summaries.
-- **SQL (SQLite)** - a schema with real constraints and a weekly aggregation view.
-- **TypeScript** - a data contract that must match the JSON the backend emits.
-- **Git** - a clean history and reproducible verification commands.
+## Your task
 
-## Your task (required)
+Run the verifier once. Read the diagnostic, then repair the \`weekly_summary\` view
+in \`schema.sql\`. Keep the existing database schema and backend interface. Return
+\`week\` (ISO week-year and two-digit week), \`topic\`, \`session_count\` and
+\`total_minutes\`. Include each session once. The verifier uses a fresh database
+for each run. If you test an existing database, an old view can outlive a schema
+edit. Rehearse upgrades only on a disposable copy.
 
-\`schema.sql\` ships with a \`weekly_summary\` view that groups by topic only, so it
-can never answer "how many minutes did I study each week?". Repair the view so it
-groups by ISO week:
+Before repairing the view, write a regression test for the report above in
+\`test_regression.py\`. Add a second case with Sunday and Monday in different weeks. Explain why January 1
+can belong to the previous ISO year. Include the failing and passing results in
+your review notes.
 
-\`\`\`sql
-CREATE VIEW IF NOT EXISTS weekly_summary AS
-SELECT
-  strftime('%Y-W%W', date) AS week,
-  topic,
-  COUNT(*) AS session_count,
-  SUM(minutes) AS total_minutes
-FROM study_sessions
-GROUP BY week, topic
-ORDER BY week, topic;
-\`\`\`
+### Hint if you get stuck
+
+An ISO week runs from Monday to Sunday. The Thursday of that week determines
+its ISO year. Check your SQLite build with
+\`SELECT strftime('%G-W%V', '2025-12-29')\`. If it returns 2026-W01, those format
+codes are available. For older builds find Thursday with
+\`date(date, '-3 days', 'weekday 4')\`. Use that date's calendar year and
+one-based day of year (\`%j\`). Subtract one, divide by seven with integer
+division, add one and pad to two digits. A calendar year paired with \`%W\`
+can split a single week across New Year.
 
 ## Verify
 
     python3 verify_journey.py
 
 The verifier runs the Python checks, the SQLite weekly-aggregation check, and a
-real \`tsc --noEmit\` type check of the TypeScript contract. It prints a JSON
+real \`tsc --noEmit\` check of a sample against the TypeScript interface. It prints a JSON
 result manifest on stdout; paste that manifest back into ProofPath.
 
 The manifest is self-reported by your machine. It is not signed and does not
@@ -291,7 +295,9 @@ prove independent execution.
 ## Git
 
     git init
-    git add .
+    git add README.md schema.sql backend.py verify_journey.py types.ts contract_check.ts
+    git add package.json package-lock.json tsconfig.json .proofpath-workspace.json
+    git add test_regression.py
     git commit -m "Repair weekly aggregation in study tracker"
 
 Commit the repaired schema alongside the code so a reviewer can see exactly what
@@ -313,8 +319,7 @@ CREATE TABLE IF NOT EXISTS study_sessions (
 );
 
 -- BUG: this groups every session for a topic together and ignores the date,
--- so it can never report per-week totals. Repair it to group by week using
--- strftime('%Y-W%W', date).
+-- so it cannot report totals by ISO week-year and topic. See README.md.
 CREATE VIEW IF NOT EXISTS weekly_summary AS
 SELECT
   topic,
@@ -328,6 +333,7 @@ GROUP BY topic;
       path: "backend.py",
       content: `"""Study tracker backend: validation, persistence, deterministic summaries."""
 import sqlite3
+from datetime import date as CalendarDate
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -345,7 +351,7 @@ def validate_session(topic: str, date: str, minutes: int) -> None:
         raise ValueError("Topic cannot be empty")
     if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes <= 0:
         raise ValueError("Minutes must be a positive whole number")
-    if not isinstance(date, str) or len(date) != 10 or date[4] != "-" or date[7] != "-":
+    if not isinstance(date, str) or CalendarDate.fromisoformat(date).isoformat() != date:
         raise ValueError("Date must be an ISO date such as 2026-10-09")
 
 
@@ -399,8 +405,8 @@ export interface WeeklySummaryRow {
       path: "contract_check.ts",
       content: `import type { WeeklySummaryRow } from "./types";
 
-// A compile-time contract check. If the interface above drifts from the JSON
-// the Python backend emits, tsc --noEmit fails here and the verifier reports it.
+// This checks a representative sample against the interface. The Python
+// verifier separately compares the actual output rows with the required shape.
 const sample: WeeklySummaryRow = {
   week: "2026-W02",
   topic: "python",
@@ -456,6 +462,7 @@ import json
 import shutil
 import subprocess
 import sys
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -472,45 +479,62 @@ def check_python_validation(checks):
     try:
         import backend
 
-        conn = backend.init_db(":memory:")
-        accepted_bad_input = []
-        for topic, date, minutes in (("", "2026-01-05", 30), ("python", "2026-01-05", 0), ("python", "2026-01-05", -5)):
-            try:
-                backend.log_session(conn, topic, date, minutes)
-                accepted_bad_input.append({"topic": topic, "minutes": minutes})
-            except ValueError:
-                pass
-        if accepted_bad_input:
-            record(checks, "python-input-validation", False,
-                   f"log_session accepted invalid input: {accepted_bad_input}")
-        else:
-            record(checks, "python-input-validation", True,
-                   "empty topics and non-positive minutes are rejected with ValueError")
+        invalid = [
+            ("", "2026-01-05", 30), ("python", "2026-01-05", 0),
+            ("python", "2026-01-05", -5), ("python", "2026-01-05", True),
+            ("python", "2026-02-30", 15), ("python", "20260105", 15),
+        ]
+        with closing(backend.init_db(":memory:")) as conn:
+            for args in invalid:
+                try:
+                    backend.log_session(conn, *args)
+                except ValueError:
+                    continue
+                raise AssertionError(f"log_session accepted invalid input {args!r}")
+            if conn.execute("SELECT count(*) FROM study_sessions").fetchone()[0]:
+                raise AssertionError("Rejected sessions must leave the table unchanged")
+        record(checks, "python-input-validation", True,
+               "blank topics, invalid dates and invalid minutes rejected without writes")
     except Exception as error:
         record(checks, "python-input-validation", False, f"{type(error).__name__}: {error}")
 
 
 def check_sql_weekly(checks):
+    # Check labels, group membership, counts and totals together. Sorting the
+    # labels and totals separately would let swapped totals pass.
     try:
         import backend
 
-        conn = backend.init_db(":memory:")
-        backend.log_session(conn, "python", "2026-01-05", 30)
-        backend.log_session(conn, "python", "2026-01-07", 45)
-        backend.log_session(conn, "python", "2026-01-12", 60)
-        rows = [row for row in backend.get_weekly_summary(conn) if row["topic"] == "python"]
-        if len(rows) != 2:
-            record(checks, "sql-weekly-aggregation", False,
-                   f"the weekly_summary view must aggregate each week separately; python rows were {rows}")
-            return
-        totals = sorted(row["totalMinutes"] for row in rows)
-        weeks = sorted(row["week"] for row in rows)
-        if totals != [60, 75] or weeks[0] == weeks[1]:
-            record(checks, "sql-weekly-aggregation", False,
-                   f"weekly totals must be 75 and 60 for two distinct weeks; got {rows}")
-        else:
-            record(checks, "sql-weekly-aggregation", True,
-                   f"weekly aggregation groups by week: {weeks} gives totals {totals}")
+        cases = [
+            ("python", "2026-01-12", 60),
+            ("python", "2026-01-05", 30), ("python", "2026-01-07", 45),
+            ("python", "2025-12-29", 30), ("python", "2026-01-01", 45),
+            ("git", "2026-01-04", 11), ("git", "2026-01-05", 17),
+            ("sql", "2021-01-01", 8), ("sql", "2020-12-31", 12),
+        ]
+        expected = [
+            {"week": week, "topic": topic, "sessionCount": count, "totalMinutes": total}
+            for week, topic, count, total in [
+                ("2020-W53", "sql", 2, 20),
+                ("2026-W01", "git", 1, 11),
+                ("2026-W01", "python", 2, 75),
+                ("2026-W02", "git", 1, 17),
+                ("2026-W02", "python", 2, 75),
+                ("2026-W03", "python", 1, 60),
+            ]
+        ]
+        with closing(backend.init_db(":memory:")) as conn:
+            for entry in cases:
+                backend.log_session(conn, *entry)
+            rows = backend.get_weekly_summary(conn)
+            if rows != expected:
+                raise AssertionError(f"Compare each ISO week and topic with its count and total. Expected {expected}, got {rows}")
+            backend.log_session(conn, "sql", "2021-01-03", 5)
+            expected[0].update(sessionCount=3, totalMinutes=25)
+            if backend.get_weekly_summary(conn) != expected:
+                raise AssertionError("Adding a Sunday session must update its existing ISO week only")
+        record(checks, "sql-weekly-aggregation", True,
+               "ISO week labels, topics, counts and minutes match across year boundaries and an added session")
     except Exception as error:
         record(checks, "sql-weekly-aggregation", False, f"{type(error).__name__}: {error}")
 

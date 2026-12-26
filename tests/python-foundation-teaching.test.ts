@@ -50,7 +50,7 @@ it("requires students to print the requested result in collections and decisions
     ["dicts", 'session = {"minutes": 30, "topic": "python"}', 'print(session["topic"])'],
     ["list-of-dicts", 'sessions = [{"topic":"python", "minutes":30}, {"topic":"git", "minutes":15}]', 'print(sessions[1]["topic"])'],
     ["strings-cleanup", 'raw_topic = "  Python Basics  "\nclean_topic = raw_topic.strip().lower()\nslug = clean_topic.replace(" ", "-")', 'print(clean_topic)\nprint(slug)'],
-    ["decisions", 'minutes = 30\nif minutes >= 30:\n    label = "focus"\nelse:\n    label = "quick"', 'print(f"{label} session planned")']
+    ["decisions", 'def label_session(minutes):\n    return "focus" if minutes >= 30 else "quick"\nminutes = 30\nlabel = label_session(minutes)', 'print(f"{label} session planned")']
   ]) {
     const { run } = exercise(slug);
     expect((await run(body)).passed, slug).toBe(false);

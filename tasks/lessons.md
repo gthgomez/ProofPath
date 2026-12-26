@@ -89,3 +89,10 @@
 - **What went wrong:** The Playwright harness used `addInitScript` to write a blank progress object on every navigation, so reloading erased the saved proof and the "draft survived" assertion failed for the wrong reason.
 - **Why:** `addInitScript` runs on each document; a blind `setItem` overwrites app state.
 - **How to prevent:** Seed only when the storage key is absent. Assert on app-written state after reload, and inspect downloaded bytes rather than only clicking the download button.
+
+## 2026-12-26 — Check the relationship between values
+
+- **Trigger.** A lab expects 50 minutes and accepts 150. A grouped report shows both expected totals assigned to the wrong topics. A threshold matches an example at equality but fails above it.
+- **Cause.** Independent substring checks and a single convenient input can accept different programs with the same visible fragments.
+- **Prevention.** Compare complete records and ordered output where promised. Change the input and test below, at and above the boundary. Keep a second valid solution. Version the receipt whenever a previously accepted answer becomes incorrect.
+- **Scope and evidence.** See the beginner, output and operational integrity tests in `tests/python-*-integrity.test.ts`. Check the separate workspace query across both directions of an ISO year change.

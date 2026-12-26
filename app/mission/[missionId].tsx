@@ -1,3 +1,4 @@
+import { projects } from "@/content/python/fieldwork";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useState, type ReactElement } from "react";
 import { Columns, Feature } from "@/ui/feature";
@@ -49,6 +50,9 @@ export default function MissionDetailScreen(): ReactElement {
   const supported = getMissionSupportedLessonIds(mission, role.lessons, role);
   const missing = supported.filter(id => !isLessonSatisfied(progress, id));
   const next = role.lessons.find(lesson => missing.includes(lesson.id));
+  const brief = projects[mission.id];
+  const practice = brief?.prepare.map(slug => role.lessons.find(l => l.id === "lesson-python-" + slug));
+  const nextSkill = practice?.find(l => l && !isLessonSatisfied(progress, l.id));
   const summary = summarizeMissionProof(progress, mission);
   const completed = summary.checklist.filter(item => item.complete).length;
   const onPath = role.projectMissions.some(item => item.id === mission.id);
@@ -70,6 +74,15 @@ export default function MissionDetailScreen(): ReactElement {
                   </Link>
                 )}
             </Feature>
+            {brief && <Panel>
+              <SectionTitle>Before an independent review</SectionTitle>
+              <BodyText>{brief.preview}</BodyText>
+              {onPath && nextSkill && <Link href={{ pathname: "/lesson/[lessonId]", params: { lessonId: nextSkill.id } }} asChild>
+                <ButtonShell variant="secondary">Build the skill · {nextSkill.title}</ButtonShell>
+              </Link>}
+              <BodyText>{brief.review}</BodyText>
+              <MutedText>The original award tracks preparation and evidence. Keep the reviewer's independent result separate.</MutedText>
+            </Panel>}
             <Panel accessibilityLabel="Mission status summary">
               <SectionTitle>Tracked gates</SectionTitle>
               {onPath ? (
