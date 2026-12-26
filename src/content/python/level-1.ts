@@ -7,7 +7,7 @@ import { proofLesson, checkpointQuiz, codeReadingQuiz } from "./shared";
 
 const literalsPracticeReps: LessonPracticeBlock[] = [
   {
-    starterCode: "# Which line below stores a whole number?\n# a) count = \"5\"\n# b) count = 5\n# c) count = 5.0\ncount = 5\nprint(\"Type check result is below\")\nprint(type(count))",
+    starterCode: '# Predict the type of 5. Then try "5" and predict again.\nprint("Type check result is below")\nprint(type(5))',
     expectedOutput: "Type check result is below\n<class 'int'>",
     checkYourAnswer: "type() returns the data type. An integer has no quotes and no decimal. The string '5' looks like a number but behaves like text.",
     tier: "replicate"
@@ -19,9 +19,9 @@ const literalsPracticeReps: LessonPracticeBlock[] = [
     tier: "replicate"
   },
   {
-    starterCode: 'count = "5"\nprint("Count type is below")\nprint(type(count))',
+    starterCode: '# Show the type of a whole number.\nprint("Count type is below")\nprint(type("5"))',
     expectedOutput: "Count type is below\n<class 'int'>",
-    checkYourAnswer: "The bug is that count holds the string '5', not the integer 5. Remove the quotes around 5 so type() reports <class 'int'>.",
+    checkYourAnswer: "Quotes make the digit text. Remove them from '5' inside type() and predict which short name appears.",
     tier: "diagnose"
   },
   {
@@ -46,9 +46,9 @@ const assignmentPracticeReps: LessonPracticeBlock[] = [
     tier: "replicate"
   },
   {
-    starterCode: '# The + sign adds two numbers. Text in quotes cannot add 5.\n# Fix the value assigned to minutes so the addition works.\nminutes = "30"\nprint("The minutes type is")\nprint(type(minutes))\nprint("Five more minutes is")\nprint(minutes + 5)',
-    expectedOutput: "The minutes type is\n<class 'int'>\nFive more minutes is\n35",
-    checkYourAnswer: "The bug is that minutes holds the string '30'. A string and an integer can print identically, so check the type: type(minutes) reports <class 'str'> for text. A TypeError means this operation cannot use those kinds of values together. Remove the quotes to make minutes an integer.",
+    starterCode: '# The value looks right. Is it a whole number?\n# Fix the assignment so the first line stays the same and the second shows int.\nminutes = "30"\nprint(minutes)\nprint(type(minutes))',
+    expectedOutput: "30\n<class 'int'>",
+    checkYourAnswer: "The text '30' and the number 30 look the same when printed. Remove the quotes from the assignment. Which line proves the type changed?",
     tier: "diagnose"
   },
   {
@@ -69,7 +69,7 @@ const printValuesPracticeReps: LessonPracticeBlock[] = [
   {
     starterCode: "score = 100\npassed = True\nprint(\"Score value is\")\nprint(score)\nprint(\"Passed value is\")\nprint(passed)",
     expectedOutput: "Score value is\n100\nPassed value is\nTrue",
-    checkYourAnswer: "Printing a boolean shows True or False. This is different from printing the string 'True'.",
+    checkYourAnswer: "True and 'True' look the same when printed. Use type() on each one to see which is a yes-or-no value.",
     tier: "replicate"
   },
   {
@@ -80,7 +80,7 @@ const printValuesPracticeReps: LessonPracticeBlock[] = [
   },
   {
     starterCode: '# Assign a variable called session_name with the value "review" and\n# a variable called duration with the value 20. Print both on separate lines.\n',
-    expectedOutput: "session name is review\nduration is 20",
+    expectedOutput: "review\n20",
     checkYourAnswer: "Assign session_name = \"review\" and duration = 20, then call print() with each variable name — not a string literal.",
     tier: "synthesize"
   }
@@ -90,7 +90,7 @@ const numbersPracticeReps: LessonPracticeBlock[] = [
   {
     starterCode: "sessions = 3\nminutes_each = 20\ntotal = sessions * minutes_each\nprint(\"Total calculated sum is\")\nprint(total)",
     expectedOutput: "Total calculated sum is\n60",
-    checkYourAnswer: "Multiplication uses *. The result is a new integer, not a string. If total was 0 the right-hand side didn't run.",
+    checkYourAnswer: "The * multiplies the number of sessions by their duration. Try zero sessions and explain why the result is zero.",
     tier: "replicate"
   },
   {
@@ -226,9 +226,9 @@ const literalsLesson = proofLesson({
   whyItMatters: "You can add minutes as numbers. Adding two pieces of text joins them instead.",
   coreConcept: "A string is text surrounded by quotes. An integer is a whole number with no quotes. A boolean is exactly True or False with a capital first letter and no quotes.",
   workedExample: "print(type(\"30\")) displays <class 'str'>. Remove the quotes around 30 and the result becomes <class 'int'>. Read the word inside the single quotes.",
-  guidedExercise: "Call type() on three values and compare the output.",
+  guidedExercise: "Predict which quoted values count as text. Compare print(type(\"5\")) with print(type(5)). Change only the quotes around the digits before you run again.",
   missionConnection: "Every CLI Study Tracker value is one of these three types at the boundary.",
-  reflectionPrompt: "What would change if you put quotes around False? Predict, then run the line.",
+  reflectionPrompt: "False and \"False\" can look the same on screen. Which type() result would tell you the value is text?",
   practiceStarter: "print(type(\"python\"))\nprint(type(30))\nprint(type(False))",
   practiceExpected: "<class 'str'>\n<class 'int'>\n<class 'bool'>",
   practiceCheck: "If any line says <class 'str'> when you expected int, check whether the value is wrapped in quotes.",
@@ -293,7 +293,7 @@ literalsLesson.depth = {
       mentalModel: "Think of an integer as a plain counter token: 30, not '30' or 30.0.",
       syntaxShape: "123 or -5",
       tinyExample: "30",
-      commonMistake: "Wrapping a number in quotes, which turns it into a string Python cannot add.",
+      commonMistake: "Wrapping a number in quotes makes it text. Adding two pieces of text joins them together.",
       repairHint: "Remove the quotes from numeric values you intend to use in arithmetic.",
       usedIn: ["learn", "practice"]
     },
@@ -348,25 +348,25 @@ literalsLesson.depth = {
     {
       id: "e-lit-1",
       conceptIds: ["py.string"],
-      brokenExample: 'x = "hello',
-      symptom: "SyntaxError: EOL while scanning string literal",
+      brokenExample: 'print("hello)',
+      symptom: "Python reports a SyntaxError because it reached the line ending inside the message.",
       likelyCause: "The opening quote has no matching closing quote.",
-      fixStrategy: 'Add the missing closing quote: x = "hello"'
+      fixStrategy: 'Place the missing closing quote before the parenthesis in print("hello").'
     },
     {
       id: "e-lit-2",
       conceptIds: ["py.boolean"],
-      brokenExample: 'active = "True"',
+      brokenExample: 'print(type("True"))',
       symptom: "The boolean check fails because the value is a string, not a bool.",
       likelyCause: "Putting quotes around True makes it the four-character string 'True', not the boolean.",
-      fixStrategy: "Remove the quotes: active = True"
+      fixStrategy: "Remove the quotes around True and compare the result of print(type(True))."
     }
   ],
   codeLabBridge: {
     story: "Before the Study Tracker reads CSV rows it needs to know which fields are strings, which are integers, and which become booleans.",
     usesConcepts: ["py.string", "py.integer", "py.boolean"],
-    learnerOwns: [],
-    checkerOwns: ["types-are-distinct"],
+    learnerOwns: ["the quoted text, whole number and boolean"],
+    checkerOwns: ["the order of the three displayed types"],
     runExpectation: "prints str int bool passed"
   },
   understandingProofPrompt: "Without running Python, state the type of each value: 42, 'hello', True, \"3\". Explain one case where the type surprised you.",
@@ -386,7 +386,7 @@ const assignmentLesson = proofLesson({
   slug: "python-assignment",
   title: "Give Values a Name",
   summary: "Use = to store a value under a name so your program can reuse it.",
-  bodyMarkdown: "Read minutes = 30 from right to left. Python takes the value 30 and gives it the name minutes. Later, minutes = 45 makes the name refer to 45. This operation is called assignment. Write print(minutes) without quotes to see the value behind the name.",
+  bodyMarkdown: "Read minutes = 30 from right to left. Python takes 30 and gives it the name minutes. This is assignment. You can use letters, digits and the underscore _ in a name like lesson_2. Start the name with a letter or underscore. The names minutes and Minutes are different.\n\nNow try minutes = 45 on the next line. Predict what print(minutes) will show.",
   estimatedMinutes: 5,
   difficulty: "foundation",
   skillIds: ["skill-python-basics"],
@@ -410,7 +410,7 @@ const assignmentLesson = proofLesson({
   practiceCheck: "If minutes prints 0, you forgot to change the assignment. The name on the left should stay the same; only the value on the right changes.",
   practiceReps: assignmentPracticeReps,
   miniTitle: "Name one study session",
-  miniGoal: "Store topic, minutes, and completed as named Python values and print each one.",
+  miniGoal: "Store the text python in topic, the whole number 30 in minutes and the yes-or-no value False in completed. Print each on its own line in that order.",
   miniSteps: ["Assign topic as a string", "Assign minutes as an integer", "Assign completed as a boolean", "Print all three"],
   miniDeliverables: ["Python file with three assignments", "Printed output showing all three values", "One reflection note on why variable names should be descriptive"],
   verifierCommand: "python study_session.py",
@@ -420,6 +420,7 @@ const assignmentLesson = proofLesson({
   requiredOutputIncludes: ["python", "30", "False"],
   runnerLanguage: "python",
   runnerStarterCode: "topic = \"python\"\nminutes = 0\ncompleted = False\n# Change minutes to 30, then print all three.\nprint(topic)\nprint(minutes)\nprint(completed)",
+  runnerExpectedExact: "python\n30\nFalse\npassed",
   runnerTestCode: [
     "assert topic == 'python', 'topic should be the string python'",
     "assert minutes == 30, 'Change minutes to 30'",
@@ -554,7 +555,7 @@ const printValuesLesson = proofLesson({
   slug: "python-print-values",
   title: "Print What You Named",
   summary: "Use print() to display the value stored in a variable.",
-  bodyMarkdown: "print() sends its argument to the terminal. When you pass a variable name, Python looks up the stored value and displays it. This is how you inspect your program while it runs.",
+  bodyMarkdown: "Compare print(\"score\") with print(score). The quotes tell Python to display the letters s, c, o, r, e. Without quotes Python looks up the name score. That name must have a value before Python reaches this line.",
   estimatedMinutes: 4,
   difficulty: "foundation",
   skillIds: ["skill-python-basics"],
@@ -567,9 +568,9 @@ const printValuesLesson = proofLesson({
   prerequisites: ["Know how to assign a variable (previous lesson).", "Know how running scripts produces output in the terminal."],
   testingFocus: "The test confirms the output matches the stored values, not a hardcoded string.",
   objective: "Use print() to display the value of a variable.",
-  whyItMatters: "print() is your first debugging tool. If the output is wrong, the variable holds the wrong value.",
-  coreConcept: "print(name) displays the value stored in name. Each print() call produces one output line. Printing nothing is how bugs hide.",
-  workedExample: "topic = 'python' then print(topic) displays python. Changing topic to 'git' and re-running makes print display git.",
+  whyItMatters: "Printing a value before and after a change helps you see when a result first went wrong.",
+  coreConcept: "print(name) displays the value at that point in the program. The next print normally starts a new line. Check both the value you stored and the name you printed.",
+  workedExample: "score = 10\nprint(\"score\")\nprint(score)\nscore = 12\nprint(score)\n# Predict all three lines before running.",
   guidedExercise: "Assign topic and minutes, change one value, run and observe the output change.",
   missionConnection: "The Study Tracker uses print to show the session summary before it is written to a file.",
   reflectionPrompt: "What happens if you call print(topic) before assigning topic? How does the error message help?",
@@ -645,7 +646,7 @@ printValuesLesson.depth = {
   guidedEdits: [
     {
       id: "g-pv-1",
-      instruction: "Change topic to 'git' and observe the output change.",
+      instruction: "In Practice change topic to 'git' and observe the output. Keep 'python' in Code Lab.",
       conceptIds: ["py.print.variable"],
       targetCodeFragment: 'topic = "python"',
       expectedObservation: "The output changes from python to git.",
@@ -686,7 +687,7 @@ const numbersLesson = proofLesson({
   slug: "python-numbers",
   title: "Numbers and Arithmetic",
   summary: "Use +, -, *, and // to calculate with integers.",
-  bodyMarkdown: "Python can add, subtract, multiply, and divide integers. The result of integer arithmetic is another integer (// for floor division). Storing results in variables lets you reuse calculated totals.",
+  bodyMarkdown: "Use + to add, - to subtract and * to multiply. The right side of total = 8 + 4 runs first. The name total then holds 12.\n\nDivision has two common forms. If 7 minutes are split evenly, 7 / 2 gives 3.5. If you want complete two-minute rounds, 7 // 2 gives 3. The // operation rounds down.",
   estimatedMinutes: 5,
   difficulty: "foundation",
   skillIds: ["skill-python-basics"],
@@ -700,8 +701,8 @@ const numbersLesson = proofLesson({
   testingFocus: "The test checks that the computed total equals the sum of the inputs.",
   objective: "Calculate a total using integer arithmetic and store the result.",
   whyItMatters: "The Study Tracker adds minutes across sessions to produce weekly totals. Arithmetic is the core of that calculation.",
-  coreConcept: "Arithmetic operators work on integer variables. + adds, - subtracts, * multiplies, // divides and drops the remainder. The result is stored in a new variable.",
-  workedExample: "You studied 30 minutes yesterday and 20 today. Predict the last line.\nsession_a = 30\nsession_b = 20\ntotal = session_a + session_b\nprint(total)\nThe answer is 50. What changes if today takes 25 minutes?",
+  coreConcept: "With whole-number inputs, +, - and * give whole-number answers. Ordinary division / gives a floating-point number, even for 8 / 2, which gives 4.0. Floor division // rounds down, so -7 // 2 is -4.",
+  workedExample: "session_a = 30\nsession_b = 20\ntotal = session_a + session_b\nprint(total)\n# Predict the change if session_b is 25.",
   guidedExercise: "Add two session_minutes values and print the total.",
   missionConnection: "The Study Tracker sums minutes across sessions using exactly this pattern.",
   reflectionPrompt: "What would happen if you used / instead of // when you need a whole number result?",
@@ -710,7 +711,7 @@ const numbersLesson = proofLesson({
   practiceCheck: "total should equal 50. If it is still 0, the arithmetic line is missing or not assigned to total.",
   practiceReps: numbersPracticeReps,
   miniTitle: "Sum two sessions",
-  miniGoal: "Add two study-minute values together and print the total.",
+  miniGoal: "Add the two study durations. Print only the total on its own line.",
   miniSteps: ["Assign two session minute values", "Calculate total with +", "Print total"],
   miniDeliverables: ["Python file with arithmetic expression", "Correct total printed to the terminal", "Short comment explaining the difference between // and / division"],
   verifierCommand: "python sum_sessions.py",
@@ -720,6 +721,7 @@ const numbersLesson = proofLesson({
   requiredOutputIncludes: ["50"],
   runnerLanguage: "python",
   runnerStarterCode: "session_a = 30\nsession_b = 20\ntotal = 0\n# Compute total as the sum of session_a and session_b.\nprint(total)",
+  runnerExpectedExact: "50\npassed",
   runnerTestCode: [
     "assert session_a == 30, 'session_a should stay 30'",
     "assert session_b == 20, 'session_b should stay 20'",
@@ -778,7 +780,7 @@ numbersLesson.depth = {
   guidedEdits: [
     {
       id: "g-num-1",
-      instruction: "Change session_b to 25 and predict the new total before running.",
+      instruction: "First get 50 in Practice. Change session_b to 25 and predict the new total before running. Restore 20 in Code Lab.",
       conceptIds: ["py.arithmetic"],
       targetCodeFragment: "session_b = 20",
       expectedObservation: "The total becomes 55.",
@@ -805,7 +807,7 @@ numbersLesson.depth = {
   understandingProofPrompt: "What is the difference between 7 / 2 and 7 // 2 in Python?",
   exitTicket: [
     "I can add two integer variables and store the result.",
-    "I know // produces a whole number and / may produce a decimal."
+    "I can explain why 7 / 2 gives 3.5 and 7 // 2 gives 3."
   ]
 };
 
@@ -819,7 +821,7 @@ const stringsLesson = proofLesson({
   slug: "python-strings",
   title: "Text, Quotes, and String Operations",
   summary: "Join, clean, and inspect strings using + and built-in methods.",
-  bodyMarkdown: "### What is a method?\nA method is a built-in action that belongs to a specific type of value. You've already used a function: print(). A method is like a function, but it's attached to the value it works on.\n\nYou write it with a dot after the value, followed by parentheses: \"hello\".upper(). The dot means \"this action belongs to this value.\" The parentheses mean \"run the action now.\"\n\nThink of a TV remote: the buttons are methods. The remote (the object) has buttons you press. You don't need to know how the remote works inside — you just press the button you need.\n\nStrings have methods you can call with a dot: .strip() removes leading and trailing spaces, .lower() converts to lowercase, and len() counts characters. You can join two strings with +.",
+  bodyMarkdown: "In raw.strip(), the dot picks an action that belongs to the text in raw. The parentheses run it. This action is called a method. strip removes spaces from the ends. lower changes letters to lowercase and upper changes them to uppercase. Each gives you new text, so store the answer.\n\nUse + to join two strings. To count characters, pass the text to the separate function len, as in len(\"Hi\").",
   estimatedMinutes: 5,
   difficulty: "foundation",
   skillIds: ["skill-python-basics"],
@@ -834,8 +836,8 @@ const stringsLesson = proofLesson({
   objective: "Join strings and apply .strip() and .lower() to normalise input.",
   whyItMatters: "Real CSV input contains inconsistent spacing and capitalisation. Cleaning strings before the tracker groups sessions prevents silent duplicates.",
   coreConcept: "Strings are objects with methods. .strip() returns a new string with edge whitespace removed. .lower() returns a new lowercase string. + joins two strings end to end.",
-  workedExample: "'  Python  '.strip() returns 'Python'. '  Python  '.strip().lower() returns 'python'. 'hello' + ' ' + 'world' returns 'hello world'.",
-  guidedExercise: "Strip and lowercase a raw topic, then join it with ' session' to produce a clean label.",
+  workedExample: "raw = \"  HI  \"\nclean = raw.strip()\nprint(len(raw))   # 6, including spaces\nprint(len(clean)) # 2\nprint(clean.lower() + \"!\") # hi!",
+  guidedExercise: "Save the trimmed lowercase text in clean and print it. In Practice, try adding a space and a second word. Print only the single cleaned topic in Code Lab.",
   missionConnection: "The Study Tracker normalises topics before grouping so 'Python' and '  python  ' count as the same topic.",
   reflectionPrompt: "Why does calling .strip() first and then .lower() produce the same result as .lower() first and then .strip()?",
   practiceStarter: "raw = \"  Python  \"\nclean = \"\"\n# Strip whitespace and convert to lowercase.\nprint(clean)",
@@ -843,7 +845,7 @@ const stringsLesson = proofLesson({
   practiceCheck: "clean should be 'python' with no spaces and all lowercase. If it shows '  Python  ' the methods were not called.",
   practiceReps: stringsPracticeReps,
   miniTitle: "Clean a topic string",
-  miniGoal: "Strip and lowercase a raw topic string to produce a normalised value.",
+  miniGoal: "Strip and lowercase the supplied topic. Print only the cleaned label.",
   miniSteps: ["Start with a string that has spaces or mixed capitalisation", "Apply .strip() then .lower()", "Print the result"],
   miniDeliverables: ["Python file with strip and lower calls", "Cleaned terminal output", "One sentence explaining why normalising topics prevents duplicates"],
   verifierCommand: "python clean_topic.py",
@@ -853,6 +855,7 @@ const stringsLesson = proofLesson({
   requiredOutputIncludes: ["python"],
   runnerLanguage: "python",
   runnerStarterCode: "raw = \"  Python  \"\nclean = \"\"\n# Strip whitespace and convert to lowercase.\nprint(clean)",
+  runnerExpectedExact: "python\npassed",
   runnerTestCode: [
     "assert clean == 'python', 'clean should be lowercase python with no spaces'",
     "print('passed')"
@@ -959,7 +962,7 @@ const fstringsLesson = proofLesson({
   slug: "python-fstrings",
   title: "Build Output with f-strings",
   summary: "Use f-strings to embed variable values directly inside a readable output string.",
-  bodyMarkdown: "An f-string starts with f before the opening quote. Inside the string, curly braces {} act as slots: Python replaces each slot with the variable's current value. You can combine text, numbers, and booleans in one line without manual conversion.",
+  bodyMarkdown: "Put f just before the opening quote. Inside the text, {topic} tells Python to put the current value of topic there. Curly braces mark the part Python fills in. To start another line inside the same message, type a backslash followed by n, written \\n. The backslash goes in the code. The line break appears when you print.",
   estimatedMinutes: 6,
   difficulty: "foundation",
   skillIds: ["skill-python-basics"],
@@ -974,10 +977,10 @@ const fstringsLesson = proofLesson({
   objective: "Use an f-string to build a multiline session summary.",
   whyItMatters: "The Study Tracker's summary report is an f-string that combines topic, minutes, and status into one inspectable line per session.",
   coreConcept: "f'{name}' evaluates to the string value of name at runtime. You can embed any variable type. \\n inside an f-string produces a newline.",
-  workedExample: "Try this example.\ntopic = \"python\"\nminutes = 30\nprint(f\"{topic}: {minutes} minutes\")\nThe result is python: 30 minutes. Replace the colon and space with \\n to split the message across two lines.",
+  workedExample: "name = \"Sky\"\npoints = 8\nprint(f\"{name}\\n{points} points\")\n# Predict which text goes on each line.",
   guidedExercise: "Keep completed as False. Use two slots for topic and minutes, then write the word planned on the third line.",
   missionConnection: "This is the exact format the Study Tracker uses when printing one session summary to the terminal.",
-  reflectionPrompt: "What is the difference between f'{minutes}' and '{minutes}'? Run both and describe what you see.",
+  reflectionPrompt: "Try changing points after building a message. Does a message stored earlier update on its own? Rebuild it and compare.",
   practiceStarter: "topic = \"python\"\nminutes = 30\ncompleted = False\n\nsummary = \"\"\n# Build summary as: \"python\\n30\\nplanned\"\nprint(summary)",
   practiceExpected: "python\n30\nplanned",
   practiceCheck: "Use {topic} and {minutes} inside the quotes. Separate each line with \\n. The last line should read planned. If the braces appear in the output, look for the f before the opening quote.",
@@ -993,6 +996,7 @@ const fstringsLesson = proofLesson({
   requiredOutputIncludes: ["python", "30", "planned"],
   runnerLanguage: "python",
   runnerStarterCode: "topic = \"python\"\nminutes = 30\ncompleted = False\n\nsummary = \"\"\n# Build summary as: \"python\\n30\\nplanned\"\nprint(summary)",
+  runnerExpectedExact: "python\n30\nplanned\npassed",
   runnerTestCode: [
     "assert topic == 'python', 'topic should stay python'",
     "assert minutes == 30, 'Change minutes to 30'",
@@ -1084,7 +1088,7 @@ fstringsLesson.depth = {
     checkerOwns: ["fstring-summary-correct"],
     runExpectation: "prints passed"
   },
-  understandingProofPrompt: "What is the difference between f\"{minutes}\" and str(minutes)? When would you prefer the f-string approach?",
+  understandingProofPrompt: "What happens if you leave out the f? Which characters make a new line appear when you print the message?",
   exitTicket: [
     "I can write an f-string that embeds two or more variables.",
     "I know the f prefix is required and {} marks variable slots."

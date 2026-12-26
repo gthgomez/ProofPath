@@ -168,7 +168,8 @@ async function main() {
       /CREATE VIEW IF NOT EXISTS weekly_summary AS[\s\S]*$/m,
       `CREATE VIEW IF NOT EXISTS weekly_summary AS
 SELECT
-  strftime('%Y-W%W', date) AS week,
+  strftime('%Y', date, '-3 days', 'weekday 4') ||
+    printf('-W%02d', (CAST(strftime('%j', date, '-3 days', 'weekday 4') AS INTEGER) - 1) / 7 + 1) AS week,
   topic,
   COUNT(*) AS session_count,
   SUM(minutes) AS total_minutes

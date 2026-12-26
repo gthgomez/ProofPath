@@ -483,7 +483,7 @@ for (const lesson of contentPack.lessons) {
     errors.push(`lesson ${lesson.id} needs starter code or a starter artifact before the quiz`);
   }
 
-  if (lesson.workshop.practice.expectedOutput.length < 1) { // Adjusted from 20 to 1 to accommodate short Level 0 answers like 'py'
+  if (!lesson.workshop.practice.expectedOutput.trim()) {
     errors.push(`lesson ${lesson.id} needs expected output before the quiz`);
   }
 
@@ -496,7 +496,10 @@ for (const lesson of contentPack.lessons) {
       errors.push(`lesson ${lesson.id} practice rep ${repIndex + 1} needs starter code`);
     }
 
-    if (practiceRep.expectedOutput.length < 20) {
+    // A Python program can correctly print just "py" or "0". Keep the
+    // explanation in checkYourAnswer so the output can match the terminal.
+    const output = practiceRep.expectedOutput.trim();
+    if (!output || (!lesson.id.startsWith("lesson-python-") && output.length < 20)) {
       errors.push(`lesson ${lesson.id} practice rep ${repIndex + 1} needs expected output`);
     }
 

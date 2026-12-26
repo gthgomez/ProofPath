@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { skillEvidence } from "@/content/python/fieldwork";
 import { Link, Redirect } from "expo-router";
 import { contentPack } from "@/content/seed";
 import { getContentForRole } from "@/domain/role-routing";
@@ -9,6 +11,7 @@ import { useOnboardingGate } from "@/ui/onboarding-guard";
 import { useProgress } from "@/state/progress-provider";
 
 export default function ReadinessScreen() {
+  const [showSamples, setShowSamples] = useState(false);
   const { progress, readiness, roleTarget } = useProgress();
   const { isCheckingOnboarding, needsOnboarding } = useOnboardingGate();
   const role = getContentForRole(contentPack, roleTarget.id);
@@ -38,6 +41,20 @@ export default function ReadinessScreen() {
               <MutedText>{readiness.blockingProofRequirement}</MutedText>
               <Link href="/projects" asChild><ButtonShell>Explore projects</ButtonShell></Link>
             </Panel>
+            {role.tracks.some(track => track.id === "track-python") && <Panel>
+              <SectionTitle>Python work samples</SectionTitle>
+              <BodyText>On a computer, open learning/python/README.md. Start the workshop after functions and try the mock interviews after SQL. After the recovery drill, use delivery.md to build a tool from a blank folder.</BodyText>
+              <ButtonShell variant="secondary" accessibilityState={{ expanded: showSamples }}
+                onPress={() => setShowSamples(value => !value)}>
+                {showSamples ? "Hide review criteria" : "See nine review criteria"}
+              </ButtonShell>
+              {showSamples && <>
+                <MutedText>Use two different tasks for each skill. Keep independent attempts separate from coached and AI-assisted work.</MutedText>
+                {skillEvidence.map(([name, description]) =>
+                  <BodyText key={name}>{name} · {description}</BodyText>)}
+                <MutedText>Reviewers can check the record with learning/python/assessment/review.py. A practice score cannot establish interview or job performance.</MutedText>
+              </>}
+            </Panel>}
             <Panel>
               <SectionTitle>How the score works</SectionTitle>
               <BodyText>Each label gives its weight. The bars show your progress in that area. A path with no awarded mission is capped at 59%, and one without evidence points at 69%.</BodyText>

@@ -54,7 +54,8 @@ function runVerifier(dir: string, script: string): { code: number; stdout: strin
 
 const REPAIRED_VIEW = `CREATE VIEW IF NOT EXISTS weekly_summary AS
 SELECT
-  strftime('%Y-W%W', date) AS week,
+  strftime('%Y', date, '-3 days', 'weekday 4') ||
+    printf('-W%02d', (CAST(strftime('%j', date, '-3 days', 'weekday 4') AS INTEGER) - 1) / 7 + 1) AS week,
   topic,
   COUNT(*) AS session_count,
   SUM(minutes) AS total_minutes
@@ -96,6 +97,21 @@ describe("study tracker workspace journey", () => {
     expect(run.stderr).not.toContain("FAIL");
     expect(run.code).toBe(0);
     expect(validateResultManifest(task, run.stdout.trim())).toEqual({ status: "valid", passed: true, problems: [] });
+  });
+
+  it.each([
+    ["calendar year plus week 00", REPAIRED_VIEW.replace(/strftime[\s\S]*? AS week/, "strftime('%Y-W%W', date) AS week")],
+    ["invented labels", REPAIRED_VIEW.replace("printf('-W%02d'", "printf('-X%02d'")],
+    ["wrong count", REPAIRED_VIEW.replace("COUNT(*)", "1")],
+    ["wrong total", REPAIRED_VIEW.replace("SUM(minutes)", "MAX(minutes)")]
+  ])("rejects %s even when multiple weeks appear", (_, view) => {
+    const task = buildStudyTrackerFullJourneyTask();
+    const dir = materialize(task, files => {
+      files.set("schema.sql", files.get("schema.sql")!.replace(/CREATE VIEW[\s\S]*?;/, view));
+    });
+    const run = runVerifier(dir, "verify_journey.py");
+    expect(run.stderr).toContain("[FAIL] sql-weekly-aggregation");
+    expect(validateResultManifest(task, run.stdout.trim()).passed).toBe(false);
   });
 
   it("fails the verifier when the learner breaks input validation", () => {
