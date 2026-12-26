@@ -80,6 +80,25 @@ describe("content pack", () => {
   });
 
   it("frames each lesson for a brand-new learner", () => {
+    // Short terminal responses must match their actual transcript. Keep the
+    // general length requirement for every other exercise and its guidance.
+    const shortTranscripts: Record<string, string> = {
+      "lesson-python-zero-files-folders:0": "txt",
+      "lesson-python-zero-files-folders:1": "py",
+      "lesson-python-zero-terminal:0": "python tracker.py",
+      "lesson-python-zero-terminal:1": "python hello.py",
+      "lesson-python-zero-first-script:0": "welcome back",
+      "lesson-python-zero-change-rerun:0": "sessions saved",
+      "lesson-python-zero-first-error:0": "sessions saved",
+      "lesson-python-assignment:2": "30\n<class 'int'>",
+      "lesson-python-print-values:3": "review\n20",
+      "lesson-python-dicts:2": "python",
+      "lesson-python-dicts:3": "python",
+      "lesson-python-list-of-dicts:1": "git",
+      "lesson-python-why-functions:2": "40\n30",
+      "lesson-python-return:3": "total: 45"
+    };
+    const checked = new Set<string>();
     for (const lesson of contentPack.lessons) {
       expect(lesson.workshop.language.length).toBeGreaterThan(0);
       expect(lesson.workshop.tools.length).toBeGreaterThanOrEqual(2);
@@ -89,9 +108,15 @@ describe("content pack", () => {
       expect(lesson.workshop.practice.starterCode.length).toBeGreaterThanOrEqual(40);
       expect(lesson.workshop.practice.expectedOutput.length).toBeGreaterThanOrEqual(1);
       expect(lesson.workshop.practice.checkYourAnswer.length).toBeGreaterThanOrEqual(50);
-      for (const practiceRep of lesson.workshop.practiceReps ?? []) {
+      for (const [index, practiceRep] of (lesson.workshop.practiceReps ?? []).entries()) {
         expect(practiceRep.starterCode.length).toBeGreaterThanOrEqual(40);
-        expect(practiceRep.expectedOutput.length).toBeGreaterThanOrEqual(20);
+        const key = `${lesson.id}:${index}`;
+        if (key in shortTranscripts) {
+          expect(practiceRep.expectedOutput, key).toBe(shortTranscripts[key]);
+          checked.add(key);
+        } else {
+          expect(practiceRep.expectedOutput.trim().length, key).toBeGreaterThanOrEqual(20);
+        }
         expect(practiceRep.checkYourAnswer.length).toBeGreaterThanOrEqual(50);
       }
       expect(lesson.workshop.miniProject.steps.length).toBeGreaterThanOrEqual(3);
@@ -127,6 +152,7 @@ describe("content pack", () => {
       expect(lesson.workshop.miniProject.runnerSpec.expectedOutput.length).toBeGreaterThan(0);
     }
 
+    expect(checked).toEqual(new Set(Object.keys(shortTranscripts)));
     const firstPythonLesson = contentPack.lessons.find((lesson) => lesson.id === "lesson-python-values");
     expect(firstPythonLesson?.workshop.language).toBe("Python");
     expect(firstPythonLesson?.workshop.tools).toContain("Python 3");

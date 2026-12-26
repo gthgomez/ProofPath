@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { contentPack } from "@/content/seed";
 import { createInitialProgress, recordCodeRunAttempt } from "@/domain/progress";
 import { runLessonSandbox } from "@/sandbox/runner";
+import { canRunNativePythonProof, runNativePythonProof } from "@/sandbox/native-python-proof-runner";
 
 beforeAll(() => { globalThis.__proofpathImportRuntimeModuleForTests = name => import(name); });
 afterAll(() => { globalThis.__proofpathImportRuntimeModuleForTests = undefined; });
@@ -142,6 +143,23 @@ it.each([
   expect(solved.stdout.trim()).toBe(exercise.workshop.practice.expectedOutput);
   expect((await exercise.run(exercise.starter)).passed).toBe(false);
   expect((await exercise.run(misleading)).passed).toBe(false);
+}, 35000);
+
+it("checks both allowances offline and in Python even when the printed totals look correct", async () => {
+  const exercise = lab("why-functions");
+  const spec = exercise.workshop.miniProject.runnerSpec;
+  const solution = exercise.workshop.practice.starterCode;
+  const wrongInput = solution.replace("minutes_b = 20", "minutes_b = 21")
+    .replace("minutes_b + 10", "minutes_b + 9");
+  const wrongType = solution.replace("minutes_a + 10", "'40'");
+  expect(new Set([solution, wrongInput, wrongType]).size).toBe(3);
+  for (const code of [solution, wrongInput, wrongType]) {
+    const expected = code === solution;
+    expect(canRunNativePythonProof(spec, code)).toBe(true);
+    expect(runNativePythonProof(spec, exercise.id, code).passed).toBe(expected);
+    expect((await exercise.practice(code)).stdout.trim()).toBe(exercise.workshop.practice.expectedOutput);
+    expect((await exercise.run(code)).passed).toBe(expected);
+  }
 }, 35000);
 
 it("checks the same topic twice with different durations and accepts positional inputs", async () => {

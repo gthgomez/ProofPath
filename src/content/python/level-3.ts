@@ -331,9 +331,13 @@ const whyFunctionsLesson = proofLesson({
   runnerLanguage: "python",
   runnerStarterCode: "# Apply the same 10 minute allowance to both sessions.\nminutes_a = 30\noverage_a = minutes_a + 10\nprint(f\"session a: {overage_a} minutes\")\n\nminutes_b = 20\noverage_b = minutes_b + 1\nprint(f\"session b: {overage_b} minutes\")",
   runnerTestCode: [
-    "assert minutes_a == 30 and minutes_b == 20, 'Keep the original session lengths and change the allowance.'",
-    "assert type(overage_a) is int and overage_a == minutes_a + 10, 'Add 10 to the first duration.'",
-    "assert type(overage_b) is int and overage_b == minutes_b + 10, 'Check the two copies of the allowance.'"
+    // The offline runner evaluates one comparison per assertion.
+    "assert minutes_a == 30, 'Keep the first session at 30 minutes.'",
+    "assert minutes_b == 20, 'Keep the second session at 20 minutes.'",
+    "assert isinstance(overage_a, int), 'Use a whole number for the first total.'",
+    "assert isinstance(overage_b, int), 'Use a whole number for the second total.'",
+    "assert overage_a == minutes_a + 10, 'Add 10 to the first duration.'",
+    "assert overage_b == minutes_b + 10, 'Check the two copies of the allowance.'"
   ].join("\n"),
   runnerExpectedExact: "session a: 40 minutes\nsession b: 30 minutes",
   hiddenTests: [],
